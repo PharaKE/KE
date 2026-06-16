@@ -1,108 +1,94 @@
 /* ════════════════════════════════
    KE · Admin Dashboard — admin.js
+   Real API version — all live data
 ════════════════════════════════ */
 
-/* ──────────────────────────────
-   1. MOCK DATA STORE
-────────────────────────────── */
-const Store = {
-  /* Registered users */
-  users: [
-    { id:1, name:"Sophea Kem",      email:"sophea@example.com",  role:"Entrepreneur", org:"KE Hub",          status:"active",   joined:"2025-01-10", lastSeen:"2025-07-14 09:22", location:"Phnom Penh" },
-    { id:2, name:"Dara Chan",       email:"dara@startup.kh",     role:"Mentor",       org:"StartupCambodia", status:"active",   joined:"2025-02-03", lastSeen:"2025-07-13 16:45", location:"Siem Reap" },
-    { id:3, name:"Maly Heng",       email:"maly.h@invest.kh",    role:"Investor",     org:"Mekong Cap",      status:"pending",  joined:"2025-03-22", lastSeen:"2025-07-12 11:00", location:"Phnom Penh" },
-    { id:4, name:"Pisey Nhem",      email:"pisey@sme.gov.kh",    role:"ESO",          org:"MOE Cambodia",    status:"active",   joined:"2025-04-05", lastSeen:"2025-07-14 07:58", location:"Battambang" },
-    { id:5, name:"Rathana Vong",    email:"rathana@tech.kh",     role:"Entrepreneur", org:"TechBridge KH",   status:"inactive", joined:"2025-04-18", lastSeen:"2025-06-30 14:22", location:"Phnom Penh" },
-    { id:6, name:"Bopha Lim",       email:"bopha@finance.kh",    role:"Investor",     org:"Dragon Cap",      status:"active",   joined:"2025-05-09", lastSeen:"2025-07-13 10:12", location:"Siem Reap" },
-    { id:7, name:"Vuthy Sao",       email:"vuthy@agri.kh",       role:"Entrepreneur", org:"AgriTech KH",     status:"active",   joined:"2025-05-20", lastSeen:"2025-07-14 08:45", location:"Kampong Cham" },
-    { id:8, name:"Chenda Ros",      email:"chenda@sna.kh",       role:"Researcher",   org:"RUPP",            status:"pending",  joined:"2025-06-01", lastSeen:"2025-07-11 13:30", location:"Phnom Penh" },
-  ],
+const API = 'http://localhost:3000/api';
 
-  /* Ecosystem matching submissions */
-  matchSubmissions: [
-    { id:1, user:"Sophea Kem",    type:"Funding",       sector:"FinTech",    stage:"Early",   need:"$50k seed",       status:"matched",  submitted:"2025-07-01", matchedWith:"Mekong Cap" },
-    { id:2, user:"Vuthy Sao",     type:"Mentorship",    sector:"AgriTech",   stage:"Scaling", need:"Export strategy", status:"matched",  submitted:"2025-07-02", matchedWith:"Dara Chan" },
-    { id:3, user:"Rathana Vong",  type:"Partnership",   sector:"EdTech",     stage:"Early",   need:"Tech partner",    status:"pending",  submitted:"2025-07-05", matchedWith:"—" },
-    { id:4, user:"Chenda Ros",    type:"Funding",       sector:"HealthTech", stage:"Ideation",need:"Grant $20k",       status:"reviewing",submitted:"2025-07-08", matchedWith:"—" },
-    { id:5, user:"Pisey Nhem",    type:"ESO Support",   sector:"General",    stage:"Scaling", need:"Policy advisory",  status:"matched",  submitted:"2025-07-10", matchedWith:"MOE Cambodia" },
-    { id:6, user:"Bopha Lim",     type:"Funding",       sector:"Tourism",    stage:"Early",   need:"$80k Series A",   status:"pending",  submitted:"2025-07-12", matchedWith:"—" },
-  ],
+// ── Auth token ──────────────────────────────────────────────────────
+function getToken() { return localStorage.getItem('ess_token'); }
 
-  /* System access logs */
-  accessLogs: [
-    { id:1,  ip:"103.7.184.12",  user:"Sophea Kem",   action:"Login",         module:"SNA Dashboard",    time:"2025-07-14 09:22:10", status:"success" },
-    { id:2,  ip:"203.81.56.44",  user:"Dara Chan",    action:"View",          module:"GEI Index",        time:"2025-07-14 09:18:03", status:"success" },
-    { id:3,  ip:"103.7.184.77",  user:"Unknown",      action:"Login Attempt", module:"Admin Panel",      time:"2025-07-14 09:15:55", status:"failed" },
-    { id:4,  ip:"112.213.88.22", user:"Pisey Nhem",   action:"Export",        module:"SNA Data",         time:"2025-07-14 08:58:30", status:"success" },
-    { id:5,  ip:"103.7.184.12",  user:"Vuthy Sao",    action:"Submit",        module:"Ecosystem Match",  time:"2025-07-14 08:45:17", status:"success" },
-    { id:6,  ip:"119.93.45.67",  user:"Bopha Lim",    action:"Login",         module:"Portal",           time:"2025-07-13 16:50:22", status:"success" },
-    { id:7,  ip:"203.81.56.44",  user:"Dara Chan",    action:"Update",        module:"Profile",          time:"2025-07-13 16:45:40", status:"success" },
-    { id:8,  ip:"103.7.184.77",  user:"Unknown",      action:"Login Attempt", module:"Admin Panel",      time:"2025-07-13 14:22:05", status:"failed" },
-    { id:9,  ip:"112.213.88.30", user:"Maly Heng",    action:"Login",         module:"Portal",           time:"2025-07-13 11:05:18", status:"success" },
-    { id:10, ip:"103.7.200.15",  user:"Chenda Ros",   action:"View",          module:"SNA Dashboard",    time:"2025-07-13 10:30:44", status:"success" },
-  ],
-
-  /* GEI countries — first 20 shown in table */
-  gei: [
-    { country:"Cambodia",    region:"East Asia & Pacific",        income:"Lower middle income", index:36, economic:28, human_capital:40, connectedness:41, governance:27, market_potential:43 },
-    { country:"Singapore",   region:"East Asia & Pacific",        income:"High income",         index:87, economic:90, human_capital:88, connectedness:89, governance:95, market_potential:75 },
-    { country:"Thailand",    region:"East Asia & Pacific",        income:"Upper middle income",  index:59, economic:54, human_capital:60, connectedness:66, governance:57, market_potential:57 },
-    { country:"Vietnam",     region:"East Asia & Pacific",        income:"Lower middle income",  index:49, economic:46, human_capital:63, connectedness:55, governance:41, market_potential:39 },
-    { country:"Indonesia",   region:"East Asia & Pacific",        income:"Upper middle income",  index:52, economic:45, human_capital:56, connectedness:57, governance:46, market_potential:55 },
-    { country:"Malaysia",    region:"East Asia & Pacific",        income:"Upper middle income",  index:68, economic:66, human_capital:70, connectedness:76, governance:72, market_potential:57 },
-    { country:"Philippines", region:"East Asia & Pacific",        income:"Lower middle income",  index:50, economic:42, human_capital:58, connectedness:56, governance:44, market_potential:50 },
-    { country:"Myanmar",     region:"East Asia & Pacific",        income:"Lower middle income",  index:33, economic:27, human_capital:38, connectedness:32, governance:24, market_potential:44 },
-    { country:"Laos",        region:"East Asia & Pacific",        income:"Lower middle income",  index:31, economic:26, human_capital:36, connectedness:29, governance:22, market_potential:42 },
-    { country:"Australia",   region:"East Asia & Pacific",        income:"High income",          index:82, economic:89, human_capital:92, connectedness:74, governance:93, market_potential:63 },
-  ],
-
-  /* SNA summary data */
-  sna: {
-    cities: ["Phnom Penh", "Siem Reap", "Battambang"],
-    totals: [270, 60, 60],
-    registered: [160, 50, 30],
-    mentorship: [98, 21, 41],
-    funding: [84, 25, 29],
-    peerExchange: [90, 29, 39],
+async function apiCall(endpoint, options = {}) {
+  const token = getToken();
+  if (!token) { window.location.href = 'login.html'; return null; }
+  const res = await fetch(`${API}${endpoint}`, {
+    ...options,
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${token}`,
+      ...(options.headers || {}),
+    },
+  });
+  if (res.status === 401 || res.status === 403) {
+    localStorage.clear();
+    window.location.href = 'login.html';
+    return null;
   }
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+// multipart/form-data upload (no Content-Type header so browser sets boundary)
+async function apiUpload(endpoint, formData) {
+  const token = getToken();
+  const res = await fetch(`${API}${endpoint}`, {
+    method: 'POST',
+    headers: { 'Authorization': `Bearer ${token}` },
+    body: formData,
+  });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Upload failed');
+  return data;
+}
+
+/* ── Navigation ─────────────────────────────────────────────────── */
+const NAV_TITLES = {
+  dashboard: 'Dashboard <span>Overview</span>',
+  users:     'User <span>Management</span>',
+  gei:       'GEI <span>Data</span>',
+  sna:       'SNA <span>Data</span>',
+  kumu:      'Kumu &amp; EDA <span>Manager</span>',
+  reports:   'Reports &amp; Research <span>Manager</span>',
+  images:    'Image <span>Library</span>',
+  chatbot:   'Chatbot <span>Configuration</span>',
+  settings:  'Admin <span>Settings</span>',
 };
 
-/* ──────────────────────────────
-   2. NAVIGATION
-────────────────────────────── */
+const SECTION_LOADERS = {
+  dashboard: loadDashboard,
+  users:     loadUsers,
+  gei:       loadGEIData,
+  sna:       loadSNAData,
+  kumu:      loadKumuContent,
+  reports:   loadReports,
+  images:    loadImages,
+  chatbot:   loadChatbotAnalytics,
+  settings:  loadAdminProfile,
+};
+
+let _loadedSections = new Set();
+
 function navigate(section) {
   document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
   document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
   const sec = document.getElementById('sec-' + section);
   if (sec) sec.classList.add('active');
-  document.querySelectorAll('.nav-item[data-nav="' + section + '"]').forEach(n => n.classList.add('active'));
-
-  // Update header title
-  const titles = {
-    dashboard:  'Dashboard <span>Overview</span>',
-    users:      'User <span>Management</span>',
-    ecosystem:  'Ecosystem <span>Matching</span>',
-    gei:        'GEI <span>Index</span>',
-    sna:        'SNA <span>Data</span>',
-    logs:       'System <span>Logs</span>',
-    settings:   'Admin <span>Settings</span>',
-  };
-  document.getElementById('header-title').innerHTML = titles[section] || section;
-
-  // Close mobile sidebar
+  document.querySelectorAll(`.nav-item[data-nav="${section}"]`).forEach(n => n.classList.add('active'));
+  document.getElementById('header-title').innerHTML = NAV_TITLES[section] || section;
   closeMobileSidebar();
+  // load once (or always for dashboard)
+  if (!_loadedSections.has(section) || section === 'dashboard') {
+    _loadedSections.add(section);
+    SECTION_LOADERS[section]?.();
+  }
 }
 
-/* ──────────────────────────────
-   3. SIDEBAR TOGGLE
-────────────────────────────── */
+/* ── Sidebar ─────────────────────────────────────────────────────── */
 function toggleSidebar() {
-  const sb = document.getElementById('sidebar');
-  const mw = document.getElementById('main-wrap');
-  sb.classList.toggle('collapsed');
-  mw.classList.toggle('expanded');
+  document.getElementById('sidebar').classList.toggle('collapsed');
+  document.getElementById('main-wrap').classList.toggle('expanded');
 }
-
 function openMobileSidebar() {
   document.getElementById('sidebar').classList.add('mobile-open');
   document.getElementById('sidebar-overlay').classList.add('open');
@@ -112,553 +98,2620 @@ function closeMobileSidebar() {
   document.getElementById('sidebar-overlay').classList.remove('open');
 }
 
-/* ──────────────────────────────
-   4. DASHBOARD RENDER
-────────────────────────────── */
-function renderDashboard() {
-  // Recent activity log
-  const logs = [
-    { dot:'green', text:'<strong>Sophea Kem</strong> logged in from Phnom Penh',    time:'9m ago' },
-    { dot:'blue',  text:'<strong>Dara Chan</strong> viewed GEI Index data',          time:'18m ago' },
-    { dot:'red',   text:'<strong>Failed login attempt</strong> on Admin Panel',       time:'21m ago' },
-    { dot:'green', text:'<strong>Pisey Nhem</strong> exported SNA data',             time:'28m ago' },
-    { dot:'amber', text:'<strong>Vuthy Sao</strong> submitted Ecosystem Match form', time:'45m ago' },
-    { dot:'green', text:'<strong>Bopha Lim</strong> registered new account',         time:'2h ago' },
-  ];
-  const logHtml = logs.map(l =>
-    `<div class="log-item">
-      <div class="log-dot ${l.dot}"></div>
-      <div class="log-text">${l.text}</div>
-      <div class="log-time">${l.time}</div>
-    </div>`).join('');
-  const logEl = document.getElementById('dash-activity');
-  if (logEl) logEl.innerHTML = logHtml;
-
-  // Top GEI countries
-  const top = [...Store.gei].sort((a,b)=>b.index - a.index).slice(0,5);
-  const topHtml = top.map((c,i) =>
-    `<div class="ov-list-item">
-      <div class="ov-num">${i+1}</div>
-      <div style="flex:1;font-size:12.5px;font-weight:600;color:var(--text-dark)">${c.country}</div>
-      <div class="mini-bar-wrap" style="width:120px">
-        <div class="mini-bar-track" style="height:6px">
-          <div class="mini-bar-fill green" style="width:${c.index}%"></div>
-        </div>
-        <span class="mini-bar-pct">${c.index}</span>
-      </div>
-    </div>`).join('');
-  const topEl = document.getElementById('dash-top-gei');
-  if (topEl) topEl.innerHTML = topHtml;
-
-  // Recent match submissions
-  const recentMatch = Store.matchSubmissions.slice(0,4);
-  const matchHtml = recentMatch.map(m =>
-    `<div class="ov-list-item">
-      <div style="flex:1">
-        <div style="font-size:12.5px;font-weight:700;color:var(--text-dark)">${m.user}</div>
-        <div style="font-size:10.5px;color:var(--text-light)">${m.type} · ${m.sector}</div>
-      </div>
-      <span class="badge badge-${m.status==='matched'?'green':m.status==='reviewing'?'amber':'blue'}">${m.status}</span>
-    </div>`).join('');
-  const matchEl = document.getElementById('dash-recent-match');
-  if (matchEl) matchEl.innerHTML = matchHtml;
+/* ── Toast ───────────────────────────────────────────────────────── */
+let _toastTimer;
+function showToast(msg, success = true) {
+  const t   = document.getElementById('toast');
+  const ic  = document.getElementById('toast-icon-wrap');
+  const svg = ic.querySelector('svg');
+  document.getElementById('toast-msg').textContent = msg;
+  t.style.borderColor    = success ? 'rgba(26,155,95,0.28)' : 'rgba(220,50,50,0.28)';
+  ic.style.background    = success ? 'rgba(26,155,95,0.12)' : 'rgba(220,50,50,0.10)';
+  svg.style.stroke       = success ? 'var(--green-dark)' : '#dc3232';
+  svg.innerHTML          = success
+    ? '<polyline points="20 6 9 17 4 12"/>'
+    : '<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>';
+  t.classList.add('show');
+  clearTimeout(_toastTimer);
+  _toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
 }
 
-/* ──────────────────────────────
-   5. USERS TABLE
-────────────────────────────── */
-let userFilter = '';
-let userRoleFilter = 'all';
+/* ── Modal ───────────────────────────────────────────────────────── */
+let _modalConfirmFn = null;
+function openModal(title, bodyHtml, confirmFn, confirmLabel = 'Save Changes', footHtml = null) {
+  document.getElementById('modal-title').innerHTML = title;
+  document.getElementById('modal-body').innerHTML  = bodyHtml;
+  _modalConfirmFn = confirmFn;
+  const btn = document.getElementById('modal-confirm');
+  btn.textContent = confirmLabel;
+  btn.onclick = confirmFn ? () => confirmFn() : null;
+  btn.style.display = confirmFn ? '' : 'none';
+  if (footHtml) document.getElementById('modal-foot').innerHTML = footHtml;
+  document.getElementById('modal-overlay').classList.add('open');
+  setTimeout(() => updateContentFormFields(), 0);
+}
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.getElementById('modal-foot').innerHTML = `
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" id="modal-confirm">Save Changes</button>`;
+}
+document.addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+  if (e.target === document.getElementById('sidebar-overlay')) closeMobileSidebar();
+});
+
+/* ── Logout ──────────────────────────────────────────────────────── */
+async function handleAdminLogout() {
+  try { await apiCall('/auth/logout', { method: 'POST' }); } catch {}
+  localStorage.clear();
+  window.location.href = 'index.html';
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   1. DASHBOARD
+═══════════════════════════════════════════════════════════════════ */
+async function loadDashboard() {
+  // Date
+  document.getElementById('dash-date').textContent =
+    "Here's what's happening in the KE Ecosystem — " +
+    new Date().toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+
+  try {
+    const [users, geiData, snaData, content, health] = await Promise.all([
+      apiCall('/admin/users?limit=5'),
+      fetch(`${API}/all-data`).then(r => r.json()),
+      fetch(`${API}/sna/city-stats`).then(r => r.json()),
+      apiCall('/content'),
+      fetch(`${API}/health`).then(r => r.json()),
+    ]);
+
+    // Stats
+    if (users) document.getElementById('ds-users').textContent = users.total || users.users?.length || '—';
+    document.getElementById('ds-gei').textContent = geiData.countries?.length || '—';
+    const totalSNA = snaData.reduce?.((s, r) => s + (r.total_entrepreneurs || 0), 0) || '—';
+    document.getElementById('ds-sna').textContent = totalSNA;
+    document.getElementById('ds-reports').textContent = Array.isArray(content) ? content.length : '—';
+
+    // Chatbot conversations count
+    const convs = await apiCall('/admin/conversations/stats');
+    if (convs) document.getElementById('ds-convs').textContent = convs.total_conversations || '—';
+
+    // Recent users
+    if (users?.users?.length) {
+      document.getElementById('dash-recent-users').innerHTML = users.users.map(u => `
+        <div class="log-item">
+          <div class="user-avatar" style="width:30px;height:30px;border-radius:8px;font-size:11px;flex-shrink:0">${(u.full_name||'?')[0].toUpperCase()}</div>
+          <div style="flex:1">
+            <div style="font-size:12.5px;font-weight:700;color:var(--text-dark)">${u.full_name}</div>
+            <div style="font-size:11px;color:var(--text-light)">${u.position || '—'} · ${u.organization || '—'}</div>
+          </div>
+          <span class="badge ${u.is_active ? 'badge-green' : 'badge-gray'}">${u.is_active ? 'Active' : 'Inactive'}</span>
+        </div>`).join('');
+    }
+
+    // System health
+    const ragOk = health?.rag_backend?.reachable;
+    document.getElementById('dash-health').innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:rgba(26,155,95,0.06);border:1px solid rgba(26,155,95,0.12)">
+          <span style="font-size:12.5px;font-weight:600;color:var(--text-dark)">Node.js API Server</span>
+          <span class="badge badge-green">Online</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:${ragOk ? 'rgba(26,155,95,0.06)' : 'rgba(231,76,60,0.06)'};border:1px solid ${ragOk ? 'rgba(26,155,95,0.12)' : 'rgba(231,76,60,0.12)'}">
+          <div>
+            <div style="font-size:12.5px;font-weight:600;color:var(--text-dark)">Python RAG Backend</div>
+            ${ragOk ? `<div style="font-size:10px;color:var(--text-light)">Chunks: ${health.rag_backend.chunks || '—'} · RAG ready: ${health.rag_backend.rag_ready}</div>` : '<div style="font-size:10px;color:var(--red)">Unreachable — start uvicorn</div>'}
+          </div>
+          <span class="badge ${ragOk ? 'badge-green' : 'badge-red'}">${ragOk ? 'Online' : 'Offline'}</span>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-radius:10px;background:rgba(26,155,95,0.06);border:1px solid rgba(26,155,95,0.12)">
+          <span style="font-size:12.5px;font-weight:600;color:var(--text-dark)">PostgreSQL Database</span>
+          <span class="badge badge-green">Connected</span>
+        </div>
+      </div>`;
+
+    // Content overview
+    if (Array.isArray(content)) {
+      const types = {};
+      content.forEach(c => { types[c.type] = (types[c.type] || 0) + 1; });
+      document.getElementById('dash-content').innerHTML = Object.entries(types).map(([t, n]) => `
+        <div class="log-item">
+          <div class="log-dot blue"></div>
+          <div class="log-text"><strong>${n}</strong> ${t} item${n !== 1 ? 's' : ''}</div>
+        </div>`).join('') || '<div style="color:var(--text-light);font-size:12px">No content items yet</div>';
+    }
+
+    // Active model
+    const models = await apiCall('/chat/models');
+    if (models) {
+      const active = models.find(m => m.is_active) || models[0];
+      document.getElementById('dash-model').innerHTML = active ? `
+        <div style="display:flex;align-items:center;gap:14px;padding:16px;background:rgba(26,107,181,0.04);border-radius:12px;border:1.5px solid rgba(26,107,181,0.10)">
+          <div style="width:44px;height:44px;border-radius:12px;background:var(--grad-main);display:flex;align-items:center;justify-content:center;flex-shrink:0">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </div>
+          <div>
+            <div style="font-size:13px;font-weight:800;color:var(--text-dark)">${active.model_name}</div>
+            <div style="font-size:11px;color:var(--text-light);margin-top:2px">${active.description || active.api_endpoint || ''}</div>
+            <span class="badge badge-green" style="margin-top:4px;display:inline-flex">Active</span>
+          </div>
+        </div>` : '<div class="loading-pulse">No models configured</div>';
+    }
+
+    // RAG status dot in header
+    const ragBtn = document.getElementById('rag-status-btn');
+    if (ragBtn) {
+      ragBtn.title = ragOk ? 'All systems online' : 'RAG backend offline';
+      ragBtn.querySelector('svg').style.stroke = ragOk ? 'var(--green)' : 'var(--red)';
+    }
+
+  } catch (err) {
+    console.error('Dashboard load error:', err);
+    showToast('Failed to load dashboard data', false);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   2. USER MANAGEMENT
+═══════════════════════════════════════════════════════════════════ */
+let _allUsers = [];
+let _userPage = 1;
+const USERS_PER_PAGE = 15;
+
+async function loadUsers() {
+  try {
+    const data = await apiCall('/admin/users');
+    if (!data) return;
+    _allUsers = data.users || [];
+    document.getElementById('users-count').textContent = `${_allUsers.length} total`;
+    renderUsers();
+  } catch (err) {
+    showToast('Failed to load users', false);
+  }
+}
 
 function renderUsers() {
-  const tbody = document.getElementById('users-tbody');
-  if (!tbody) return;
-  let filtered = Store.users.filter(u => {
-    const matchSearch = u.name.toLowerCase().includes(userFilter) ||
-                        u.email.toLowerCase().includes(userFilter) ||
-                        u.org.toLowerCase().includes(userFilter);
-    const matchRole   = userRoleFilter === 'all' || u.role === userRoleFilter;
-    return matchSearch && matchRole;
+  const search  = (document.getElementById('user-search')?.value || '').toLowerCase();
+  const status  = document.getElementById('user-status-filter')?.value || '';
+  const access  = document.getElementById('user-access-filter')?.value || '';
+
+  let filtered = _allUsers.filter(u => {
+    const q = (u.full_name + ' ' + (u.organization || '') + ' ' + (u.position || '')).toLowerCase();
+    const matchSearch = !search || q.includes(search);
+    const matchStatus = !status || (status === 'active' ? u.is_active : !u.is_active);
+    const matchAccess = !access || u.access_level === access;
+    return matchSearch && matchStatus && matchAccess;
   });
-  tbody.innerHTML = filtered.map(u => `
+
+  document.getElementById('users-count').textContent = `${filtered.length} of ${_allUsers.length} total`;
+
+  const totalPages = Math.ceil(filtered.length / USERS_PER_PAGE);
+  const page = Math.min(_userPage, totalPages || 1);
+  const slice = filtered.slice((page - 1) * USERS_PER_PAGE, page * USERS_PER_PAGE);
+
+  document.getElementById('users-tbody').innerHTML = slice.length ? slice.map(u => `
     <tr>
       <td>
         <div style="display:flex;align-items:center;gap:10px">
-          <div class="user-avatar" style="width:32px;height:32px;border-radius:9px;font-size:11px">${u.name.charAt(0)}</div>
+          <div class="user-avatar" style="width:30px;height:30px;border-radius:8px;font-size:11px;flex-shrink:0">${(u.full_name||'?')[0].toUpperCase()}</div>
           <div>
-            <div style="font-weight:700;font-size:12.5px">${u.name}</div>
-            <div style="font-size:10.5px;color:var(--text-light)">${u.email}</div>
+            <div style="font-size:12.5px;font-weight:700;color:var(--text-dark)">${u.full_name}</div>
+            <div style="font-size:11px;color:var(--text-light)">#${u.id}</div>
           </div>
         </div>
       </td>
-      <td><span class="badge badge-${roleColor(u.role)}">${u.role}</span></td>
-      <td style="font-size:12px;color:var(--text-mid)">${u.org}</td>
-      <td style="font-size:11.5px;color:var(--text-light)">${u.location}</td>
-      <td><span class="badge badge-${u.status==='active'?'green':u.status==='pending'?'amber':'gray'}">${u.status}</span></td>
-      <td style="font-size:11px;color:var(--text-light)">${u.joined}</td>
-      <td style="font-size:11px;color:var(--text-light)">${u.lastSeen}</td>
+      <td style="font-size:12px;color:var(--text-mid)">${u.position || '—'}</td>
+      <td style="font-size:12px;color:var(--text-mid)">${u.organization || '—'}</td>
+      <td><span class="badge ${u.access_level === 'admin' ? 'badge-purple' : 'badge-blue'}">${u.access_level || 'user'}</span></td>
+      <td><span class="badge ${u.is_active ? 'badge-green' : 'badge-gray'}">${u.is_active ? 'Active' : 'Inactive'}</span></td>
+      <td style="font-size:11px;color:var(--text-light)">${u.created_at ? new Date(u.created_at).toLocaleDateString() : '—'}</td>
       <td>
         <div class="action-btns">
-          <div class="icon-btn view" onclick="viewUser(${u.id})" title="View"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg></div>
-          <div class="icon-btn edit" onclick="editUser(${u.id})" title="Edit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>
-          <div class="icon-btn delete" onclick="deleteUser(${u.id})" title="Delete"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></div>
+          <div class="icon-btn edit" title="Edit user" onclick="openEditUser(${u.id})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </div>
+          <div class="icon-btn" title="${u.is_active ? 'Disable account' : 'Enable account'}" onclick="toggleUserStatus(${u.id}, ${!u.is_active})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${u.is_active ? '<path d="M18.36 6.64A9 9 0 0 1 20.77 15"/><path d="M6.16 6.16a9 9 0 1 0 12.68 12.68"/><line x1="2" y1="2" x2="22" y2="22"/>' : '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>'}</svg>
+          </div>
+          <div class="icon-btn delete" title="Delete user" onclick="deleteUser(${u.id}, '${u.full_name.replace(/'/g, "\\'")}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+          </div>
         </div>
       </td>
-    </tr>`).join('');
-  document.getElementById('users-count').textContent = `${filtered.length} users`;
+    </tr>`).join('') : `<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-light);font-size:13px">No users found</td></tr>`;
+
+  // Pagination
+  renderPagination('users-pagination', page, totalPages, p => { _userPage = p; renderUsers(); });
 }
 
-function roleColor(r) {
-  return {Entrepreneur:'green',Mentor:'blue',Investor:'purple',ESO:'amber',Researcher:'gray'}[r] || 'gray';
-}
-
-function viewUser(id) {
-  const u = Store.users.find(x => x.id === id);
+function openEditUser(id) {
+  const u = _allUsers.find(x => x.id === id);
   if (!u) return;
-  openModal('User Profile', `
-    <div style="display:flex;flex-direction:column;gap:16px">
-      <div style="display:flex;align-items:center;gap:16px">
-        <div class="user-avatar" style="width:56px;height:56px;border-radius:14px;font-size:20px">${u.name.charAt(0)}</div>
-        <div>
-          <div style="font-size:18px;font-weight:800;color:var(--text-dark)">${u.name}</div>
-          <div style="font-size:12px;color:var(--text-light)">${u.email}</div>
-          <span class="badge badge-${u.status==='active'?'green':u.status==='pending'?'amber':'gray'}" style="margin-top:4px;display:inline-flex">${u.status}</span>
-        </div>
-      </div>
+  
+  // Check if this is the protected admin account (adminke)
+  const isProtectedAdmin = u.full_name === 'adminke' && u.access_level === 'admin';
+  
+  // For protected admin, show read-only view instead of editable form
+  if (isProtectedAdmin) {
+    openModal(`View User — ${u.full_name}`, `
       <div class="form-grid">
-        <div class="form-group"><span class="form-label">Role</span><div class="form-input" style="background:rgba(26,107,181,0.04)">${u.role}</div></div>
-        <div class="form-group"><span class="form-label">Organisation</span><div class="form-input" style="background:rgba(26,107,181,0.04)">${u.org}</div></div>
-        <div class="form-group"><span class="form-label">Location</span><div class="form-input" style="background:rgba(26,107,181,0.04)">${u.location}</div></div>
-        <div class="form-group"><span class="form-label">Joined</span><div class="form-input" style="background:rgba(26,107,181,0.04)">${u.joined}</div></div>
-        <div class="form-group full"><span class="form-label">Last Seen</span><div class="form-input" style="background:rgba(26,107,181,0.04)">${u.lastSeen}</div></div>
-      </div>
-    </div>`);
-}
-
-function editUser(id) {
-  const u = Store.users.find(x => x.id === id);
-  if (!u) return;
-  openModal('Edit User', `
+        <div class="form-group full" style="text-align:center;padding:16px;background:rgba(231,76,60,0.08);border-radius:12px;margin-bottom:16px">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin:0 auto 10px;display:block"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <div style="font-weight:800;color:var(--red);margin-bottom:4px">Protected Super Admin Account</div>
+          <div style="font-size:11px;color:var(--text-light)">This account cannot be edited, disabled, or deleted for security reasons.</div>
+        </div>
+        <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" value="${u.full_name || ''}" disabled style="opacity:0.6"></div>
+        <div class="form-group"><label class="form-label">Gender</label><input class="form-input" value="${u.gender || '—'}" disabled style="opacity:0.6"></div>
+        <div class="form-group"><label class="form-label">Position</label><input class="form-input" value="${u.position || '—'}" disabled style="opacity:0.6"></div>
+        <div class="form-group"><label class="form-label">Organization</label><input class="form-input" value="${u.organization || '—'}" disabled style="opacity:0.6"></div>
+        <div class="form-group"><label class="form-label">Access Level</label><input class="form-input" value="${u.access_level || 'admin'}" disabled style="opacity:0.6"></div>
+        <div class="form-group"><label class="form-label">Status</label><input class="form-input" value="${u.is_active ? 'Active' : 'Inactive'}" disabled style="opacity:0.6"></div>
+      </div>`, null, 'Close', '<button class="btn btn-primary" onclick="closeModal()">Close</button>');
+    return;
+  }
+  
+  // Normal editable form for non-admin users
+  openModal(`Edit User — ${u.full_name}`, `
     <div class="form-grid">
-      <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="eu-name" value="${u.name}"></div>
-      <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="eu-email" value="${u.email}"></div>
-      <div class="form-group"><label class="form-label">Role</label>
-        <select class="form-select" id="eu-role">
-          ${['Entrepreneur','Mentor','Investor','ESO','Researcher'].map(r => `<option ${r===u.role?'selected':''}>${r}</option>`).join('')}
+      <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="eu-name" value="${u.full_name || ''}"></div>
+      <div class="form-group"><label class="form-label">Gender</label>
+        <select class="form-select" id="eu-gender">
+          <option ${u.gender==='Male'?'selected':''}>Male</option>
+          <option ${u.gender==='Female'?'selected':''}>Female</option>
+          <option ${u.gender==='Other'?'selected':''}>Other</option>
+          <option value="" ${!u.gender?'selected':''}>Not specified</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Position</label><input class="form-input" id="eu-position" value="${u.position || ''}"></div>
+      <div class="form-group"><label class="form-label">Organization</label><input class="form-input" id="eu-org" value="${u.organization || ''}"></div>
+      <div class="form-group"><label class="form-label">Access Level</label>
+        <select class="form-select" id="eu-access">
+          <option value="standard" ${u.access_level==='standard'?'selected':''}>Standard</option>
+          <option value="pro" ${u.access_level==='pro'?'selected':''}>Pro</option>
         </select>
       </div>
       <div class="form-group"><label class="form-label">Status</label>
         <select class="form-select" id="eu-status">
-          ${['active','pending','inactive'].map(s => `<option ${s===u.status?'selected':''}>${s}</option>`).join('')}
+          <option value="true" ${u.is_active?'selected':''}>Active</option>
+          <option value="false" ${!u.is_active?'selected':''}>Inactive</option>
         </select>
       </div>
-      <div class="form-group"><label class="form-label">Organisation</label><input class="form-input" id="eu-org" value="${u.org}"></div>
-      <div class="form-group"><label class="form-label">Location</label><input class="form-input" id="eu-loc" value="${u.location}"></div>
-    </div>`,
-    () => {
-      u.name   = document.getElementById('eu-name').value;
-      u.email  = document.getElementById('eu-email').value;
-      u.role   = document.getElementById('eu-role').value;
-      u.status = document.getElementById('eu-status').value;
-      u.org    = document.getElementById('eu-org').value;
-      u.location = document.getElementById('eu-loc').value;
-      renderUsers();
-      showToast('User updated successfully');
-      closeModal();
-    });
-}
-
-function deleteUser(id) {
-  const u = Store.users.find(x => x.id === id);
-  if (!u) return;
-  openModal('Confirm Delete', `<p style="font-size:14px;color:var(--text-mid);line-height:1.6">Are you sure you want to remove <strong>${u.name}</strong> from the system? This action cannot be undone.</p>`,
-    () => {
-      Store.users = Store.users.filter(x => x.id !== id);
-      renderUsers();
-      showToast('User deleted', false);
-      closeModal();
-    }, 'Delete', true);
-}
-
-/* ──────────────────────────────
-   6. ECOSYSTEM MATCHING TABLE
-────────────────────────────── */
-function renderEcosystem() {
-  const tbody = document.getElementById('eco-tbody');
-  if (!tbody) return;
-  tbody.innerHTML = Store.matchSubmissions.map(m => `
-    <tr>
-      <td style="font-weight:700;font-size:12.5px">${m.user}</td>
-      <td><span class="badge badge-${typeColor(m.type)}">${m.type}</span></td>
-      <td style="font-size:12px;color:var(--text-mid)">${m.sector}</td>
-      <td style="font-size:11.5px;color:var(--text-light)">${m.stage}</td>
-      <td style="font-size:12px;color:var(--text-dark)">${m.need}</td>
-      <td style="font-size:11px;color:var(--text-light)">${m.submitted}</td>
-      <td><span class="badge badge-${m.status==='matched'?'green':m.status==='reviewing'?'amber':'blue'}">${m.status}</span></td>
-      <td style="font-size:12px;color:var(--text-mid)">${m.matchedWith}</td>
-      <td>
-        <div class="action-btns">
-          <div class="icon-btn edit" onclick="editMatch(${m.id})" title="Edit Status">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </div>
-        </div>
-      </td>
-    </tr>`).join('');
-}
-
-function typeColor(t) {
-  return {Funding:'purple',Mentorship:'blue','ESO Support':'green',Partnership:'amber'}[t] || 'gray';
-}
-
-function editMatch(id) {
-  const m = Store.matchSubmissions.find(x => x.id === id);
-  if (!m) return;
-  openModal('Update Match Status', `
-    <div class="form-grid">
-      <div class="form-group full"><label class="form-label">Applicant</label><div class="form-input" style="background:rgba(26,107,181,0.04)">${m.user}</div></div>
-      <div class="form-group"><label class="form-label">Status</label>
-        <select class="form-select" id="em-status">
-          ${['pending','reviewing','matched'].map(s=>`<option ${s===m.status?'selected':''}>${s}</option>`).join('')}
-        </select>
+      <div class="form-group full" style="border-top:1px solid rgba(26,107,181,0.08);padding-top:14px;margin-top:4px">
+        <label class="form-label">Reset Password (optional)</label>
+        <input class="form-input" id="eu-pw" type="password" placeholder="Leave blank to keep current password">
       </div>
-      <div class="form-group"><label class="form-label">Matched With</label><input class="form-input" id="em-match" value="${m.matchedWith}"></div>
-      <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="em-notes" placeholder="Add admin notes…"></textarea></div>
-    </div>`,
-    () => {
-      m.status     = document.getElementById('em-status').value;
-      m.matchedWith = document.getElementById('em-match').value;
-      renderEcosystem();
-      showToast('Match record updated');
-      closeModal();
+    </div>`, 
+    async () => {
+      // Get the values first
+      const fullName = document.getElementById('eu-name').value.trim();
+      const gender = document.getElementById('eu-gender').value;
+      const position = document.getElementById('eu-position').value.trim();
+      const organization = document.getElementById('eu-org').value.trim();
+      const accessLevel = document.getElementById('eu-access').value;
+      const isActive = document.getElementById('eu-status').value === 'true';
+      const newPassword = document.getElementById('eu-pw').value;
+      
+      // Show proper modal confirmation
+      const confirmSave = await new Promise((resolve) => {
+        openModal('Confirm Changes', `
+          <div style="text-align:center;padding:8px 0">
+            <div style="width:56px;height:56px;border-radius:50%;background:rgba(26,155,95,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </div>
+            <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Save Changes?</div>
+            <div style="font-size:12.5px;color:var(--text-light);margin-bottom:12px">Are you sure you want to update this user's information?</div>
+            <div style="background:rgba(26,107,181,0.05);border-radius:10px;padding:12px;text-align:left;font-size:12px;margin-top:8px">
+              <div><strong>Full Name:</strong> ${escapeHtml(fullName)}</div>
+              <div><strong>Gender:</strong> ${gender}</div>
+              <div><strong>Position:</strong> ${escapeHtml(position)}</div>
+              <div><strong>Organization:</strong> ${escapeHtml(organization)}</div>
+              <div><strong>Access Level:</strong> ${accessLevel}</div>
+              <div><strong>Status:</strong> ${isActive ? 'Active' : 'Inactive'}</div>
+              ${newPassword ? '<div><strong>Password:</strong> Will be updated</div>' : ''}
+            </div>
+            <div style="font-size:11px;color:var(--text-light);margin-top:12px">This action will update the database permanently.</div>
+          </div>`,
+          () => { resolve(true); closeModal(); },
+          'Save Changes'
+        );
+        // Set custom buttons
+        const modalFoot = document.getElementById('modal-foot');
+        modalFoot.innerHTML = `
+          <button class="btn btn-ghost" onclick="closeModal(); resolve(false)">Cancel</button>
+          <button class="btn btn-primary" onclick="closeModal(); resolve(true)">Save Changes</button>
+        `;
+      });
+      
+      if (!confirmSave) return;
+      
+      try {
+        await apiCall(`/admin/users/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify({
+            fullName: fullName,
+            gender: gender,
+            position: position,
+            organization: organization,
+            accessLevel: accessLevel,
+            isActive: isActive,
+            newPassword: newPassword || undefined,
+          }),
+        });
+        showToast('User updated successfully');
+        closeModal();
+        _loadedSections.delete('users');
+        loadUsers();
+      } catch (err) { showToast(err.message, false); }
     });
 }
 
-/* ──────────────────────────────
-   7. GEI TABLE
-────────────────────────────── */
-let geiFilter = '';
-
-function renderGEI() {
-  const tbody = document.getElementById('gei-tbody');
-  if (!tbody) return;
-  let data = Store.gei.filter(c =>
-    c.country.toLowerCase().includes(geiFilter) ||
-    c.region.toLowerCase().includes(geiFilter)
-  );
-  tbody.innerHTML = data.map(c => `
-    <tr>
-      <td style="font-weight:700;font-size:12.5px">${c.country}</td>
-      <td style="font-size:11.5px;color:var(--text-light)">${c.region}</td>
-      <td><span class="badge badge-${incomeColor(c.income)}">${c.income}</span></td>
-      <td class="${scoreClass(c.index)}">${c.index}</td>
-      <td style="font-size:12px">${c.economic}</td>
-      <td style="font-size:12px">${c.human_capital}</td>
-      <td style="font-size:12px">${c.connectedness}</td>
-      <td style="font-size:12px">${c.governance}</td>
-      <td style="font-size:12px">${c.market_potential}</td>
-      <td>
-        <div class="action-btns">
-          <div class="icon-btn edit" onclick="editGEI('${c.country}')" title="Edit">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </div>
-        </div>
-      </td>
-    </tr>`).join('');
-}
-
-function incomeColor(i) {
-  return {'High income':'green','Upper middle income':'blue','Lower middle income':'amber','Low income':'red'}[i] || 'gray';
-}
-function scoreClass(s) {
-  return s >= 65 ? 'score-high' : s >= 40 ? 'score-mid' : 'score-low';
-}
-
-function editGEI(country) {
-  const c = Store.gei.find(x => x.country === country);
-  if (!c) return;
-  const fields = ['economic','human_capital','connectedness','governance','market_potential'];
-  openModal(`Edit GEI — ${c.country}`, `
-    <div class="form-grid">
-      <div class="form-group full"><label class="form-label">Country</label><div class="form-input" style="background:rgba(26,107,181,0.04)">${c.country} · ${c.region}</div></div>
-      <div class="form-group"><label class="form-label">Index Score</label><input class="form-input" id="gei-index" type="number" min="0" max="100" value="${c.index}"></div>
-      <div class="form-group"><label class="form-label">Income Level</label>
-        <select class="form-select" id="gei-income">
-          ${['High income','Upper middle income','Lower middle income','Low income'].map(i=>`<option ${i===c.income?'selected':''}>${i}</option>`).join('')}
-        </select>
-      </div>
-      ${fields.map(f=>`<div class="form-group"><label class="form-label">${f.replace(/_/g,' ')}</label><input class="form-input" id="gei-${f}" type="number" min="0" max="100" value="${c[f]}"></div>`).join('')}
-    </div>`,
-    () => {
-      c.index          = +document.getElementById('gei-index').value;
-      c.income         = document.getElementById('gei-income').value;
-      fields.forEach(f => { c[f] = +document.getElementById(`gei-${f}`).value; });
-      renderGEI();
-      showToast('GEI data updated');
-      closeModal();
-    });
-}
-
-/* ──────────────────────────────
-   8. SNA DATA
-────────────────────────────── */
-function renderSNA() {
-  const tbody = document.getElementById('sna-tbody');
-  if (!tbody) return;
-  const { cities, totals, registered, mentorship, funding, peerExchange } = Store.sna;
-  tbody.innerHTML = cities.map((city, i) => `
-    <tr>
-      <td style="font-weight:700;font-size:13px">${city}</td>
-      <td style="font-weight:700;font-size:13px">${totals[i]}</td>
-      <td>
-        <div class="mini-bar-wrap">
-          <div class="mini-bar-track"><div class="mini-bar-fill green" style="width:${Math.round(registered[i]/totals[i]*100)}%"></div></div>
-          <span class="mini-bar-pct">${registered[i]}</span>
-        </div>
-      </td>
-      <td>
-        <div class="mini-bar-wrap">
-          <div class="mini-bar-track"><div class="mini-bar-fill blue" style="width:${Math.round(mentorship[i]/totals[i]*100)}%"></div></div>
-          <span class="mini-bar-pct">${mentorship[i]}</span>
-        </div>
-      </td>
-      <td>
-        <div class="mini-bar-wrap">
-          <div class="mini-bar-track"><div class="mini-bar-fill amber" style="width:${Math.round(peerExchange[i]/totals[i]*100)}%"></div></div>
-          <span class="mini-bar-pct">${peerExchange[i]}</span>
-        </div>
-      </td>
-      <td>
-        <div class="mini-bar-wrap">
-          <div class="mini-bar-track"><div class="mini-bar-fill red" style="width:${Math.round(funding[i]/totals[i]*100)}%"></div></div>
-          <span class="mini-bar-pct">${funding[i]}</span>
-        </div>
-      </td>
-      <td>
-        <div class="action-btns">
-          <div class="icon-btn edit" onclick="editSNA(${i})" title="Edit">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-          </div>
-        </div>
-      </td>
-    </tr>`).join('');
-}
-
-function editSNA(i) {
-  const { cities, totals, registered, mentorship, peerExchange, funding } = Store.sna;
-  openModal(`Edit SNA — ${cities[i]}`, `
-    <div class="form-grid">
-      <div class="form-group full"><label class="form-label">City</label><div class="form-input" style="background:rgba(26,107,181,0.04)">${cities[i]}</div></div>
-      <div class="form-group"><label class="form-label">Total Entrepreneurs</label><input class="form-input" id="sna-total" type="number" value="${totals[i]}"></div>
-      <div class="form-group"><label class="form-label">Registered</label><input class="form-input" id="sna-reg" type="number" value="${registered[i]}"></div>
-      <div class="form-group"><label class="form-label">Mentorship Received</label><input class="form-input" id="sna-ment" type="number" value="${mentorship[i]}"></div>
-      <div class="form-group"><label class="form-label">Peer Exchange</label><input class="form-input" id="sna-peer" type="number" value="${peerExchange[i]}"></div>
-      <div class="form-group"><label class="form-label">External Funding</label><input class="form-input" id="sna-fund" type="number" value="${funding[i]}"></div>
-    </div>`,
-    () => {
-      Store.sna.totals[i]       = +document.getElementById('sna-total').value;
-      Store.sna.registered[i]   = +document.getElementById('sna-reg').value;
-      Store.sna.mentorship[i]   = +document.getElementById('sna-ment').value;
-      Store.sna.peerExchange[i] = +document.getElementById('sna-peer').value;
-      Store.sna.funding[i]      = +document.getElementById('sna-fund').value;
-      renderSNA();
-      showToast('SNA data updated');
-      closeModal();
-    });
-}
-
-/* ──────────────────────────────
-   9. ACCESS LOGS
-────────────────────────────── */
-function renderLogs() {
-  const tbody = document.getElementById('logs-tbody');
-  if (!tbody) return;
-  tbody.innerHTML = Store.accessLogs.map(l => `
-    <tr>
-      <td style="font-family:monospace;font-size:11.5px;color:var(--text-mid)">${l.ip}</td>
-      <td style="font-weight:600;font-size:12.5px">${l.user}</td>
-      <td><span class="badge badge-${l.action.includes('Attempt')?'red':l.action==='Login'?'green':l.action==='Export'?'purple':'blue'}">${l.action}</span></td>
-      <td style="font-size:12px;color:var(--text-mid)">${l.module}</td>
-      <td style="font-size:11px;color:var(--text-light);font-family:monospace">${l.time}</td>
-      <td><span class="badge badge-${l.status==='success'?'green':'red'}">${l.status}</span></td>
-    </tr>`).join('');
-}
-
-/* ──────────────────────────────
-   10. MODAL HELPERS
-────────────────────────────── */
-let _confirmCb = null;
-
-function openModal(title, bodyHtml, confirmCb, confirmLabel = 'Save Changes', isDanger = false) {
-  document.getElementById('modal-title').textContent = title;
-  document.getElementById('modal-body').innerHTML = bodyHtml;
-  const confirmBtn = document.getElementById('modal-confirm');
-  confirmBtn.textContent = confirmLabel;
-  confirmBtn.className = 'btn ' + (isDanger ? 'btn-danger' : 'btn-primary');
-  _confirmCb = confirmCb || null;
-  if (!confirmCb) confirmBtn.style.display = 'none';
-  else confirmBtn.style.display = '';
-  document.getElementById('modal-overlay').classList.add('open');
-}
-
-function closeModal() {
-  document.getElementById('modal-overlay').classList.remove('open');
-  _confirmCb = null;
-}
-
-function modalConfirm() {
-  if (_confirmCb) _confirmCb();
-}
-
-/* ──────────────────────────────
-   11. TOAST
-────────────────────────────── */
-function showToast(msg, success = true) {
-  const t = document.getElementById('toast');
-  document.getElementById('toast-msg').textContent = msg;
-  t.style.borderColor = success ? 'rgba(26,155,95,0.28)' : 'rgba(220,50,50,0.28)';
-  t.querySelector('.toast-icon-wrap').style.background = success ? 'rgba(26,155,95,0.12)' : 'rgba(220,50,50,0.10)';
-  t.querySelector('.toast-icon-wrap svg').style.stroke = success ? 'var(--green-dark)' : '#dc3232';
-  t.classList.add('show');
-  setTimeout(() => t.classList.remove('show'), 2800);
-}
-
-/* ──────────────────────────────
-   12. EXPORT CSV
-────────────────────────────── */
-function exportCSV(type) {
-  let csv = '', filename = '';
-  if (type === 'users') {
-    filename = 'ke_users.csv';
-    csv = 'Name,Email,Role,Org,Location,Status,Joined,Last Seen\n' +
-      Store.users.map(u => `"${u.name}","${u.email}","${u.role}","${u.org}","${u.location}","${u.status}","${u.joined}","${u.lastSeen}"`).join('\n');
-  } else if (type === 'ecosystem') {
-    filename = 'ke_ecosystem_matches.csv';
-    csv = 'User,Type,Sector,Stage,Need,Submitted,Status,Matched With\n' +
-      Store.matchSubmissions.map(m => `"${m.user}","${m.type}","${m.sector}","${m.stage}","${m.need}","${m.submitted}","${m.status}","${m.matchedWith}"`).join('\n');
-  } else if (type === 'logs') {
-    filename = 'ke_access_logs.csv';
-    csv = 'IP,User,Action,Module,Time,Status\n' +
-      Store.accessLogs.map(l => `"${l.ip}","${l.user}","${l.action}","${l.module}","${l.time}","${l.status}"`).join('\n');
-  } else if (type === 'gei') {
-    filename = 'ke_gei_data.csv';
-    csv = 'Country,Region,Income,Index,Economic,Human Capital,Connectedness,Governance,Market Potential\n' +
-      Store.gei.map(c => `"${c.country}","${c.region}","${c.income}",${c.index},${c.economic},${c.human_capital},${c.connectedness},${c.governance},${c.market_potential}`).join('\n');
+async function toggleUserStatus(id, newStatus) {
+  // Find the user first
+  const u = _allUsers.find(x => x.id === id);
+  if (u && u.full_name === 'adminke' && u.access_level === 'admin') {
+    showToast('Cannot change status of protected admin account', false);
+    return;
   }
-  const blob = new Blob([csv], { type:'text/csv' });
+  try {
+    await apiCall(`/admin/users/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify({ isActive: newStatus }),
+    });
+    if (u) u.is_active = newStatus;
+    renderUsers();
+    showToast(`User ${newStatus ? 'activated' : 'deactivated'}`);
+  } catch (err) { showToast(err.message, false); }
+}
+
+function deleteUser(id, name) {
+  // Check if trying to delete protected admin
+  const u = _allUsers.find(x => x.id === id);
+  if (u && u.full_name === 'adminke' && u.access_level === 'admin') {
+    showToast('Cannot delete the protected super admin account', false);
+    return;
+  }
+  openModal('Delete User', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${name}"?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This action cannot be undone. All user data including sessions and conversations will be removed.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/users/${id}`, { method: 'DELETE' });
+        showToast('User deleted');
+        closeModal();
+        _allUsers = _allUsers.filter(u => u.id !== id);
+        renderUsers();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete User');
+}
+
+function exportUsersCSV() {
+  const csv = 'ID,Name,Position,Organization,Access Level,Status,Joined\n' +
+    _allUsers.map(u => `${u.id},"${u.full_name}","${u.position||''}","${u.organization||''}","${u.access_level}","${u.is_active?'Active':'Inactive'}","${u.created_at?new Date(u.created_at).toLocaleDateString():''}"`).join('\n');
+  downloadBlob(csv, 'ke_users.csv', 'text/csv');
+  showToast('Users exported');
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   3. GEI & SNA DATA
+═══════════════════════════════════════════════════════════════════ */
+let _geiData = [];
+let _snaData = [];
+let _geiHistRows = [];    // ← ADD THIS
+let _geiGroupRows = [];   // ← ADD THIS
+
+async function loadGEIData() {
+  try {
+    const [gei, sna, snaYears, geiHist, geiGroup] = await Promise.all([
+      fetch(`${API}/all-data`).then(r => r.json()),
+      fetch(`${API}/sna/city-stats`).then(r => r.json()),
+      fetch(`${API}/sna/years`).then(r => r.json()),
+      apiCall('/admin/gei/historical'),        // new
+      apiCall('/admin/gei/group-historical'),  // new
+    ]);
+
+    _geiData = gei.countries || [];
+    _snaData = Array.isArray(sna) ? sna : [];
+    const latestYear = snaYears.years?.[0] || '—';
+
+    document.getElementById('gei-stat-count').textContent = _geiData.length;
+    const totalEnt = _snaData.reduce((s, r) => s + (r.total_entrepreneurs || 0), 0);
+    document.getElementById('sna-stat-total').textContent = totalEnt;
+    document.getElementById('sna-stat-year').textContent = latestYear;
+    document.getElementById('sna-stat-cities').textContent = _snaData.length;
+    document.getElementById('sna-year-label').textContent = `Survey Year ${latestYear}`;
+
+    renderGEITable();
+    renderSNATable();
+    renderGEIHistTable(geiHist?.data || geiHist || []);
+    renderGEIGroupTable(geiGroup?.data || geiGroup || []);
+  } catch (err) {
+    showToast('Failed to load GEI/SNA data', false);
+  }
+}
+
+
+function renderGEITable(filter = '') {
+  const rows = filter
+    ? _geiData.filter(c => (c.country + c.region + c.income).toLowerCase().includes(filter))
+    : _geiData;
+
+  const scoreClass = s => s >= 70 ? 'score-high' : s >= 45 ? 'score-mid' : 'score-low';
+
+  document.getElementById('gei-tbody').innerHTML = rows.length ? rows.map(c => `
+    <tr>
+      <td style="font-weight:700;color:var(--text-dark)">${escapeHtml(c.country)}</td>
+      <td style="font-size:11.5px;color:var(--text-mid)">${escapeHtml(c.region)}</td>
+      <td><span class="badge badge-gray" style="font-size:9.5px">${escapeHtml(c.income)}</span></td>
+      <td class="${scoreClass(c.index_score)}">${c.index_score}</td>
+      <td>${c.economic}</td>
+      <td>${c.human_capital}</td>
+      <td>${c.connectedness}</td>
+      <td>${c.governance}</td>
+      <td>${c.market_potential}</td>
+      <td style="font-size:11px;color:var(--text-light)">${c.latitude ?? '—'}</td>
+      <td style="font-size:11px;color:var(--text-light)">${c.longitude ?? '—'}</td>
+      <td style="font-size:11px;color:var(--text-light);max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(c.detail || '')}">${c.detail ? c.detail.slice(0,40)+'…' : '—'}</td>
+      <td style="font-size:11px;color:var(--text-light)">${c.created_at ? new Date(c.created_at).toLocaleDateString() : '—'}</td>
+      <td>
+        <div class="action-btns">
+          <div class="icon-btn edit" title="Edit" onclick="openEditGEICountry('${c.country.replace(/'/g, "\\'")}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </div>
+          <div class="icon-btn delete" title="Delete" onclick="deleteGEICountry('${c.country.replace(/'/g, "\\'")}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </div>
+        </div>
+       </td>
+    </tr>`).join('') : `<tr><td colspan="14" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+function renderSNATable() {
+  document.getElementById('sna-tbody').innerHTML = _snaData.length ? _snaData.map(r => `
+    <tr>
+      <td style="font-weight:700;color:var(--text-dark)">${r.city}</td>
+      <td>${r.total_entrepreneurs}</td>
+      <td>${r.registered}</td>
+      <td>${r.not_registered}</td>
+      <td>${r.mentorship_received}</td>
+      <td>${r.peer_exchange}</td>
+      <td>${r.external_funding_received}</td>
+    </tr>`).join('') : `<tr><td colspan="7" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+
+function renderGEIHistTable(rows) {
+  _geiHistRows = rows;
+  const el = document.getElementById('gei-hist-tbody');
+  if (!el) return;
+  el.innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td style="font-weight:600">${escapeHtml(r.country || r.country_id)}</td>
+      <td>${r.year}</td>
+      <td class="${r.index_score >= 70 ? 'score-high' : r.index_score >= 45 ? 'score-mid' : 'score-low'}">${r.index_score}</td>
+      <td style="font-size:11px;color:var(--text-light)">${r.created_at ? new Date(r.created_at).toLocaleDateString() : '—'}</td>
+      <td>
+        <div class="action-btns">
+          <div class="icon-btn edit" title="Edit" onclick="openEditGEIHist(${r.id})">${PENCIL_ICON}</div>
+          <div class="icon-btn delete" title="Delete" onclick="deleteGEIHist(${r.id}, '${escapeHtml(r.country)}', ${r.year})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </div>
+        </div>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+function renderGEIGroupTable(rows) {
+  _geiGroupRows = rows;
+  const el = document.getElementById('gei-group-tbody');
+  if (!el) return;
+  el.innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td><span class="badge ${r.group_type === 'region' ? 'badge-blue' : 'badge-amber'}">${r.group_type}</span></td>
+      <td style="font-weight:600">${escapeHtml(r.group_name)}</td>
+      <td>${r.year}</td>
+      <td>${r.avg_score}</td>
+      <td>
+        <div class="action-btns">
+          <div class="icon-btn edit" title="Edit" onclick="openEditGEIGroup(${r.id})">${PENCIL_ICON}</div>
+          <div class="icon-btn delete" title="Delete" onclick="deleteGEIGroup(${r.id}, '${escapeHtml(r.group_name)}', ${r.year})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </div>
+        </div>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+function openEditGEICountry(country) {
+  const c = _geiData.find(x => x.country === country);
+  if (!c) return;
+  openModal(`Edit Country — ${escapeHtml(c.country)}`, `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Country</label><input class="form-input" id="ec-country" value="${escapeHtml(c.country || '')}" disabled style="opacity:0.6"></div>
+      <div class="form-group"><label class="form-label">Region</label><input class="form-input" id="ec-region" value="${escapeHtml(c.region || '')}"></div>
+      <div class="form-group"><label class="form-label">Income</label><input class="form-input" id="ec-income" value="${escapeHtml(c.income || '')}"></div>
+      <div class="form-group"><label class="form-label">Index Score</label><input class="form-input" id="ec-score" type="number" min="0" max="100" value="${c.index_score ?? ''}"></div>
+      <div class="form-group"><label class="form-label">Economic</label><input class="form-input" id="ec-economic" type="number" min="0" max="100" value="${c.economic ?? ''}"></div>
+      <div class="form-group"><label class="form-label">Human Capital</label><input class="form-input" id="ec-hc" type="number" min="0" max="100" value="${c.human_capital ?? ''}"></div>
+      <div class="form-group"><label class="form-label">Connectedness</label><input class="form-input" id="ec-conn" type="number" min="0" max="100" value="${c.connectedness ?? ''}"></div>
+      <div class="form-group"><label class="form-label">Governance</label><input class="form-input" id="ec-gov" type="number" min="0" max="100" value="${c.governance ?? ''}"></div>
+      <div class="form-group"><label class="form-label">Market Potential</label><input class="form-input" id="ec-market" type="number" min="0" max="100" value="${c.market_potential ?? ''}"></div>
+      <div class="form-group"><label class="form-label">Latitude</label><input class="form-input" id="ec-lat" type="number" step="0.000001" value="${c.latitude ?? ''}"></div>
+      <div class="form-group"><label class="form-label">Longitude</label><input class="form-input" id="ec-lng" type="number" step="0.000001" value="${c.longitude ?? ''}"></div>
+      <div class="form-group full"><label class="form-label">Detail</label><textarea class="form-input form-textarea" id="ec-detail">${escapeHtml(c.detail || '')}</textarea></div>
+    </div>`, async () => {
+    try {
+      await apiCall(`/admin/gei/countries/${encodeURIComponent(country)}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          region:           document.getElementById('ec-region').value.trim(),
+          income:           document.getElementById('ec-income').value.trim(),
+          index_score:      parseInt(document.getElementById('ec-score').value) || null,
+          economic:         parseInt(document.getElementById('ec-economic').value) || null,
+          human_capital:    parseInt(document.getElementById('ec-hc').value) || null,
+          connectedness:    parseInt(document.getElementById('ec-conn').value) || null,
+          governance:       parseInt(document.getElementById('ec-gov').value) || null,
+          market_potential: parseInt(document.getElementById('ec-market').value) || null,
+          latitude:         parseFloat(document.getElementById('ec-lat').value) || null,
+          longitude:        parseFloat(document.getElementById('ec-lng').value) || null,
+          detail:           document.getElementById('ec-detail').value.trim(),
+        }),
+      });
+      showToast('Country updated');
+      closeModal();
+      _loadedSections.delete('gei');
+      loadGEIData();
+    } catch (err) { showToast(err.message, false); }
+  });
+}
+
+function openEditGEIHist(id) {
+  const r = _geiHistRows.find(x => x.id === id);
+  if (!r) return;
+  openModal(`Edit Historical — ${escapeHtml(r.country)} ${r.year}`, `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Country</label><input class="form-input" value="${escapeHtml(r.country || '')}" disabled style="opacity:0.6"></div>
+      <div class="form-group"><label class="form-label">Year</label><input class="form-input" id="gh-year" type="number" value="${r.year}"></div>
+      <div class="form-group"><label class="form-label">Index Score</label><input class="form-input" id="gh-score" type="number" step="0.01" value="${r.index_score}"></div>
+    </div>`, async () => {
+    try {
+      await apiCall(`/admin/gei/historical/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          year:        parseInt(document.getElementById('gh-year').value),
+          index_score: parseFloat(document.getElementById('gh-score').value),
+        }),
+      });
+      showToast('Historical row updated');
+      closeModal();
+      _loadedSections.delete('gei');
+      loadGEIData();
+    } catch (err) { showToast(err.message, false); }
+  });
+}
+
+
+function openEditGEIGroup(id) {
+  const r = _geiGroupRows.find(x => x.id === id);
+  if (!r) return;
+  openModal(`Edit Group Historical — ${escapeHtml(r.group_name)} ${r.year}`, `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Group Type</label>
+        <select class="form-select" id="gg-type">
+          <option value="region" ${r.group_type === 'region' ? 'selected' : ''}>region</option>
+          <option value="income" ${r.group_type === 'income' ? 'selected' : ''}>income</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Group Name</label><input class="form-input" id="gg-name" value="${escapeHtml(r.group_name || '')}"></div>
+      <div class="form-group"><label class="form-label">Year</label><input class="form-input" id="gg-year" type="number" value="${r.year}"></div>
+      <div class="form-group"><label class="form-label">Avg Score</label><input class="form-input" id="gg-score" type="number" step="0.01" value="${r.avg_score}"></div>
+    </div>`, async () => {
+    try {
+      await apiCall(`/admin/gei/group-historical/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          group_type: document.getElementById('gg-type').value,
+          group_name: document.getElementById('gg-name').value.trim(),
+          year:       parseInt(document.getElementById('gg-year').value),
+          avg_score:  parseFloat(document.getElementById('gg-score').value),
+        }),
+      });
+      showToast('Group historical row updated');
+      closeModal();
+      _loadedSections.delete('gei');
+      loadGEIData();
+    } catch (err) { showToast(err.message, false); }
+  });
+}
+
+function switchDataTab(tabId, btn) {
+  ['gei-tab','gei-hist-tab','gei-group-tab','gei-upload-tab'].forEach(t => {
+    const el = document.getElementById(t);
+    if (el) el.style.display = t === tabId ? '' : 'none';
+  });
+  document.querySelectorAll('#sec-gei .inner-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function switchSNATab(tabId, btn) {
+  ['sna-entrepreneurs-tab','sna-city-tab','sna-eso-received-tab','sna-eso-needed-tab',
+   'sna-gap-tab','sna-providers-tab','sna-mentorship-tab','sna-funding-tab','sna-upload-tab'].forEach(t => {
+    const el = document.getElementById(t);
+    if (el) el.style.display = t === tabId ? '' : 'none';
+  });
+  document.querySelectorAll('#sec-sna .inner-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function openSNAUpload() {
+  switchSNATab('sna-upload-tab', document.querySelectorAll('#sec-sna .inner-tab')[8]);
+}
+
+let _snaAllData = {};
+let _snaEntPage = 1;
+const SNA_ENT_PER_PAGE = 20;
+
+async function loadSNAData() {
+  try {
+    const [entrepreneurs, cityStats, esoReceived, esoNeeded, gapAnalysis, providers, mentorship, funding] = await Promise.all([
+      apiCall('/admin/sna/entrepreneurs'),
+      apiCall('/admin/sna/city-stats'),
+      apiCall('/admin/sna/eso-received'),
+      apiCall('/admin/sna/eso-needed'),
+      apiCall('/admin/sna/gap-analysis'),
+      apiCall('/admin/sna/providers'),
+      apiCall('/admin/sna/mentorship'),
+      apiCall('/admin/sna/funding'),
+    ]);
+
+    _snaAllData.entrepreneurs = entrepreneurs?.data || entrepreneurs || [];
+    _snaAllData.cityStats     = cityStats?.data    || cityStats    || [];
+    _snaAllData.esoReceived   = esoReceived?.data  || esoReceived  || [];
+    _snaAllData.esoNeeded     = esoNeeded?.data    || esoNeeded    || [];
+    _snaAllData.gapAnalysis   = gapAnalysis?.data  || gapAnalysis  || [];
+    _snaAllData.providers     = providers?.data    || providers    || [];
+    _snaAllData.mentorship    = mentorship?.data   || mentorship   || [];
+    _snaAllData.funding       = funding?.data      || funding      || [];
+
+    renderSNAEntrepreneurs();
+    renderSNACityStats();
+    renderSNAEsoReceived();
+    renderSNAEsoNeeded();
+    renderSNAGapAnalysis();
+    renderSNAProviders();
+    renderSNAMentorship();
+    renderSNAFunding();
+  } catch (err) {
+    showToast('Failed to load SNA data', false);
+  }
+}
+
+function renderSNASimpleTable(tbodyId, rows, rowFn) {
+  const el = document.getElementById(tbodyId);
+  if (!el) return;
+  el.innerHTML = rows.length ? rows.map(rowFn).join('') : `<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+function renderSNAEntrepreneurs(filter = '') {
+  let rows = _snaAllData.entrepreneurs || [];
+  if (filter) rows = rows.filter(r => (r.name + r.city + r.sector + r.business).toLowerCase().includes(filter));
+  const totalPages = Math.ceil(rows.length / SNA_ENT_PER_PAGE);
+  const page = Math.min(_snaEntPage, totalPages || 1);
+  const slice = rows.slice((page - 1) * SNA_ENT_PER_PAGE, page * SNA_ENT_PER_PAGE);
+  document.getElementById('sna-ent-tbody').innerHTML = slice.length ? slice.map(r => `
+    <tr>
+      <td style="font-weight:600;font-size:12px;white-space:nowrap">${escapeHtml(r.name)}</td>
+      <td style="font-size:11.5px">${escapeHtml(r.business || '—')}</td>
+      <td style="font-size:11.5px">${escapeHtml(r.position || '—')}</td>
+      <td>${escapeHtml(r.gender || '—')}</td>
+      <td style="font-size:11.5px">${r.age || '—'}</td>
+      <td style="font-size:11.5px">${escapeHtml(r.business_type || '—')}</td>
+      <td><span class="badge badge-blue" style="font-size:9.5px">${escapeHtml(r.stage || '—')}</span></td>
+      <td>${escapeHtml(r.city || '—')}</td>
+      <td style="font-size:11.5px">${escapeHtml(r.sector || '—')}</td>
+      <td style="font-size:11.5px">${r.co_founders || '—'}</td>
+      <td style="font-size:11.5px">${r.employees || '—'}</td>
+      <td style="font-size:11.5px">${r.year_established || '—'}</td>
+      <td style="font-size:11.5px">${escapeHtml(r.registration_status || '—')}</td>
+      <td style="font-size:11.5px">${escapeHtml(r.eso_support || '—')}</td>
+      <td style="font-size:11.5px">${escapeHtml(r.peer_exchange || '—')}</td>
+      <td style="font-size:11.5px">${escapeHtml(r.mentorship || '—')}</td>
+      <td style="font-size:11.5px">${escapeHtml(r.external_funding || '—')}</td>
+      <td style="font-size:11.5px">${r.survey_year || '—'}</td>
+      <td style="font-size:11px;color:var(--text-light)">${r.created_at ? new Date(r.created_at).toLocaleDateString() : '—'}</td>
+      <td>
+        <div class="action-btns">
+          <div class="icon-btn edit" title="Edit" onclick="openEditSNAEntrepreneur(${r.id})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </div>
+          <div class="icon-btn delete" title="Delete" onclick="deleteSNAEntrepreneur(${r.id}, '${escapeHtml(r.name).replace(/'/g, "\\'")}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </div>
+        </div>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="20" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+  renderPagination('sna-ent-pagination', page, totalPages, p => { _snaEntPage = p; renderSNAEntrepreneurs(); });
+}
+
+/* ── GEI DELETE FUNCTIONS ── */
+
+// Delete GEI Country
+async function deleteGEICountry(country) {
+  openModal('Delete Country', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${escapeHtml(country)}"?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete the country record from GEI data. This action cannot be undone.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/gei/countries/${encodeURIComponent(country)}`, { method: 'DELETE' });
+        showToast(`Deleted: ${country}`);
+        _loadedSections.delete('gei');
+        loadGEIData();
+        closeModal();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete');
+}
+
+// Delete GEI Historical Record
+async function deleteGEIHist(id, country, year) {
+  openModal('Delete Historical Record', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete ${escapeHtml(country)} (${year})?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete the historical GEI score for ${escapeHtml(country)} from year ${year}. This action cannot be undone.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/gei/historical/${id}`, { method: 'DELETE' });
+        showToast(`Deleted: ${country} ${year}`);
+        _loadedSections.delete('gei');
+        loadGEIData();
+        closeModal();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete');
+}
+
+// Delete GEI Group Historical Record
+async function deleteGEIGroup(id, groupName, year) {
+  openModal('Delete Group Historical Record', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${escapeHtml(groupName)}" (${year})?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete this group historical record. This action cannot be undone.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/gei/group-historical/${id}`, { method: 'DELETE' });
+        showToast(`Deleted: ${groupName} ${year}`);
+        _loadedSections.delete('gei');
+        loadGEIData();
+        closeModal();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete');
+}
+
+
+/* ── SNA DELETE FUNCTIONS ── */
+
+// Delete Entrepreneur
+async function deleteSNAEntrepreneur(id, name) {
+  openModal('Delete Entrepreneur', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${name}"?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This action cannot be undone. The entrepreneur record will be permanently removed from the database.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/sna/entrepreneurs/${id}`, { method: 'DELETE' });
+        showToast(`Deleted: ${name}`);
+        _loadedSections.delete('sna');
+        loadSNAData();
+        closeModal();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete');
+}
+
+// Delete City Stat
+async function deleteSNACityStat(id, city, year) {
+  openModal('Delete City Stat', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete ${city} (${year})?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete the city statistics for ${city} from year ${year}.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/sna/city-stats/${id}`, { method: 'DELETE' });
+        showToast(`Deleted: ${city} ${year}`);
+        _loadedSections.delete('sna');
+        loadSNAData();
+        closeModal();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete');
+}
+
+// Delete ESO Received
+async function deleteSNAESOReceived(id, category, city, year) {
+  openModal('Delete ESO Record', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${category}" (${city}, ${year})?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete this ESO support received record.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/sna/eso-received/${id}`, { method: 'DELETE' });
+        showToast(`Deleted: ${category}`);
+        _loadedSections.delete('sna');
+        loadSNAData();
+        closeModal();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete');
+}
+
+// Delete ESO Needed
+async function deleteSNAESONeeded(id, category, city, year) {
+  openModal('Delete ESO Record', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${category}" (${city}, ${year})?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete this ESO support needed record.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/sna/eso-needed/${id}`, { method: 'DELETE' });
+        showToast(`Deleted: ${category}`);
+        _loadedSections.delete('sna');
+        loadSNAData();
+        closeModal();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete');
+}
+
+// Delete Gap Analysis
+async function deleteSNAGap(id, category, city, year) {
+  openModal('Delete Gap Analysis', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete Gap Analysis for "${category}" (${city}, ${year})?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete this gap analysis record.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/sna/gap-analysis/${id}`, { method: 'DELETE' });
+        showToast(`Deleted: ${category}`);
+        _loadedSections.delete('sna');
+        loadSNAData();
+        closeModal();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete');
+}
+
+// Delete ESO Provider
+async function deleteSNAProvider(id, esoName, city, year) {
+  openModal('Delete ESO Provider', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${esoName}" (${city}, ${year})?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete this ESO provider record.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/sna/providers/${id}`, { method: 'DELETE' });
+        showToast(`Deleted: ${esoName}`);
+        _loadedSections.delete('sna');
+        loadSNAData();
+        closeModal();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete');
+}
+
+// Delete Mentorship Benefit
+async function deleteSNAMentorship(id, benefit, city, year) {
+  openModal('Delete Mentorship Record', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${benefit}" (${city}, ${year})?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete this mentorship benefit record.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/sna/mentorship/${id}`, { method: 'DELETE' });
+        showToast(`Deleted: ${benefit}`);
+        _loadedSections.delete('sna');
+        loadSNAData();
+        closeModal();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete');
+}
+
+// Delete External Funding
+async function deleteSNAFunding(id, fundingType, city, year) {
+  openModal('Delete Funding Record', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${fundingType}" (${city}, ${year})?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete this external funding record.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/sna/funding/${id}`, { method: 'DELETE' });
+        showToast(`Deleted: ${fundingType}`);
+        _loadedSections.delete('sna');
+        loadSNAData();
+        closeModal();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Delete');
+}
+
+// Helper function to escape HTML to prevent XSS
+function escapeHtml(str) {
+  if (!str) return str;
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// ── Shared pencil icon ──────────────────────────────────────────────
+const PENCIL_ICON = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`;
+
+// ── 1. City Stats ───────────────────────────────────────────────────
+function renderSNACityStats() {
+  const rows = _snaAllData.cityStats || [];
+  document.getElementById('sna-city-tbody').innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td>${r.survey_year}</td>
+      <td style="font-weight:600">${r.city}</td>
+      <td>${r.total_entrepreneurs}</td>
+      <td>${r.registered}</td>
+      <td>${r.not_registered}</td>
+      <td>${r.mentorship_received}</td>
+      <td>${r.peer_exchange}</td>
+      <td>${r.external_funding_received}</td>
+      <td><div class="action-btns">
+        <div class="icon-btn edit" title="Edit" onclick="openEditSNACityStat(${r.id})">${PENCIL_ICON}</div>
+        <div class="icon-btn delete" title="Delete" onclick="deleteSNACityStat(${r.id}, '${r.city}', ${r.survey_year})">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </div>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="9" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+function openEditSNACityStat(id) {
+  const r = (_snaAllData.cityStats || []).find(x => x.id === id);
+  if (!r) return;
+  openModal(`Edit City Stat — ${r.city} ${r.survey_year}`, `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Survey Year</label><input class="form-input" id="cs-year" type="number" value="${r.survey_year}"></div>
+      <div class="form-group"><label class="form-label">City</label><input class="form-input" id="cs-city" value="${r.city || ''}"></div>
+      <div class="form-group"><label class="form-label">Total Entrepreneurs</label><input class="form-input" id="cs-total" type="number" value="${r.total_entrepreneurs || 0}"></div>
+      <div class="form-group"><label class="form-label">Registered</label><input class="form-input" id="cs-reg" type="number" value="${r.registered || 0}"></div>
+      <div class="form-group"><label class="form-label">Not Registered</label><input class="form-input" id="cs-noreg" type="number" value="${r.not_registered || 0}"></div>
+      <div class="form-group"><label class="form-label">No Answer</label><input class="form-input" id="cs-noanswer" type="number" value="${r.no_answer || 0}"></div>
+      <div class="form-group"><label class="form-label">Ideation/Prototype</label><input class="form-input" id="cs-ideation" type="number" value="${r.ideation_prototype || 0}"></div>
+      <div class="form-group"><label class="form-label">Early Operational</label><input class="form-input" id="cs-early" type="number" value="${r.early_operational || 0}"></div>
+      <div class="form-group"><label class="form-label">Scaling</label><input class="form-input" id="cs-scaling" type="number" value="${r.scaling || 0}"></div>
+      <div class="form-group"><label class="form-label">Innovative Venture</label><input class="form-input" id="cs-innov" type="number" value="${r.innovative_venture || 0}"></div>
+      <div class="form-group"><label class="form-label">Livelihood Sustaining</label><input class="form-input" id="cs-livelihood" type="number" value="${r.livelihood_sustaining || 0}"></div>
+      <div class="form-group"><label class="form-label">Social Business</label><input class="form-input" id="cs-social" type="number" value="${r.social_business || 0}"></div>
+      <div class="form-group"><label class="form-label">Traditional Business</label><input class="form-input" id="cs-trad" type="number" value="${r.traditional_business || 0}"></div>
+      <div class="form-group"><label class="form-label">Mentorship Received</label><input class="form-input" id="cs-mentor" type="number" value="${r.mentorship_received || 0}"></div>
+      <div class="form-group"><label class="form-label">Peer Exchange</label><input class="form-input" id="cs-peer" type="number" value="${r.peer_exchange || 0}"></div>
+      <div class="form-group"><label class="form-label">External Funding</label><input class="form-input" id="cs-extfund" type="number" value="${r.external_funding_received || 0}"></div>
+    </div>`, async () => {
+    try {
+      await apiCall(`/admin/sna/city-stats/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          survey_year: parseInt(document.getElementById('cs-year').value),
+          city: document.getElementById('cs-city').value.trim(),
+          total_entrepreneurs: parseInt(document.getElementById('cs-total').value),
+          registered: parseInt(document.getElementById('cs-reg').value),
+          not_registered: parseInt(document.getElementById('cs-noreg').value),
+          no_answer: parseInt(document.getElementById('cs-noanswer').value),
+          ideation_prototype: parseInt(document.getElementById('cs-ideation').value),
+          early_operational: parseInt(document.getElementById('cs-early').value),
+          scaling: parseInt(document.getElementById('cs-scaling').value),
+          innovative_venture: parseInt(document.getElementById('cs-innov').value),
+          livelihood_sustaining: parseInt(document.getElementById('cs-livelihood').value),
+          social_business: parseInt(document.getElementById('cs-social').value),
+          traditional_business: parseInt(document.getElementById('cs-trad').value),
+          mentorship_received: parseInt(document.getElementById('cs-mentor').value),
+          peer_exchange: parseInt(document.getElementById('cs-peer').value),
+          external_funding_received: parseInt(document.getElementById('cs-extfund').value),
+        }),
+      });
+      showToast('City stat updated');
+      closeModal();
+      _loadedSections.delete('sna');
+      loadSNAData();
+    } catch (err) { showToast(err.message, false); }
+  });
+}
+
+// ── 2. ESO Support Received ─────────────────────────────────────────
+function renderSNAEsoReceived() {
+  const rows = _snaAllData.esoReceived || [];
+  document.getElementById('sna-eso-received-tbody').innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td>${r.survey_year}</td>
+      <td>${r.city}</td>
+      <td>${r.support_category}</td>
+      <td>${r.count}</td>
+      <td><div class="action-btns">
+        <div class="icon-btn edit" title="Edit" onclick="openEditSNAEsoReceived(${r.id})">${PENCIL_ICON}</div>
+        <div class="icon-btn delete" title="Delete" onclick="deleteSNAESOReceived(${r.id}, '${r.support_category}', '${r.city}', ${r.survey_year})">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </div>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+function openEditSNAEsoReceived(id) {
+  const r = (_snaAllData.esoReceived || []).find(x => x.id === id);
+  if (!r) return;
+  openModal(`Edit ESO Received — ${r.city} ${r.survey_year}`, `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Survey Year</label><input class="form-input" id="er-year" type="number" value="${r.survey_year}"></div>
+      <div class="form-group"><label class="form-label">City</label><input class="form-input" id="er-city" value="${r.city || ''}"></div>
+      <div class="form-group full"><label class="form-label">Support Category</label><input class="form-input" id="er-cat" value="${r.support_category || ''}"></div>
+      <div class="form-group"><label class="form-label">Count</label><input class="form-input" id="er-count" type="number" value="${r.count || 0}"></div>
+    </div>`, async () => {
+    try {
+      await apiCall(`/admin/sna/eso-received/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          survey_year: parseInt(document.getElementById('er-year').value),
+          city: document.getElementById('er-city').value.trim(),
+          support_category: document.getElementById('er-cat').value.trim(),
+          count: parseInt(document.getElementById('er-count').value),
+        }),
+      });
+      showToast('ESO received updated');
+      closeModal();
+      _loadedSections.delete('sna');
+      loadSNAData();
+    } catch (err) { showToast(err.message, false); }
+  });
+}
+
+// ── 3. ESO Support Needed ───────────────────────────────────────────
+function renderSNAEsoNeeded() {
+  const rows = _snaAllData.esoNeeded || [];
+  document.getElementById('sna-eso-needed-tbody').innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td>${r.survey_year}</td>
+      <td>${r.city}</td>
+      <td>${r.support_category}</td>
+      <td>${r.count}</td>
+      <td><div class="action-btns">
+        <div class="icon-btn edit" title="Edit" onclick="openEditSNAEsoNeeded(${r.id})">${PENCIL_ICON}</div>
+        <div class="icon-btn delete" title="Delete" onclick="deleteSNAESONeeded(${r.id}, '${r.support_category}', '${r.city}', ${r.survey_year})">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </div>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+function openEditSNAEsoNeeded(id) {
+  const r = (_snaAllData.esoNeeded || []).find(x => x.id === id);
+  if (!r) return;
+  openModal(`Edit ESO Needed — ${r.city} ${r.survey_year}`, `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Survey Year</label><input class="form-input" id="en-year" type="number" value="${r.survey_year}"></div>
+      <div class="form-group"><label class="form-label">City</label><input class="form-input" id="en-city" value="${r.city || ''}"></div>
+      <div class="form-group full"><label class="form-label">Support Category</label><input class="form-input" id="en-cat" value="${r.support_category || ''}"></div>
+      <div class="form-group"><label class="form-label">Count</label><input class="form-input" id="en-count" type="number" value="${r.count || 0}"></div>
+    </div>`, async () => {
+    try {
+      await apiCall(`/admin/sna/eso-needed/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          survey_year: parseInt(document.getElementById('en-year').value),
+          city: document.getElementById('en-city').value.trim(),
+          support_category: document.getElementById('en-cat').value.trim(),
+          count: parseInt(document.getElementById('en-count').value),
+        }),
+      });
+      showToast('ESO needed updated');
+      closeModal();
+      _loadedSections.delete('sna');
+      loadSNAData();
+    } catch (err) { showToast(err.message, false); }
+  });
+}
+
+// ── 4. Gap Analysis ─────────────────────────────────────────────────
+function renderSNAGapAnalysis() {
+  const rows = _snaAllData.gapAnalysis || [];
+  document.getElementById('sna-gap-tbody').innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td>${r.survey_year}</td>
+      <td>${r.city}</td>
+      <td>${r.support_category}</td>
+      <td>${r.delivered_count}</td>
+      <td>${r.needed_count}</td>
+      <td><div class="action-btns">
+        <div class="icon-btn edit" title="Edit" onclick="openEditSNAGap(${r.id})">${PENCIL_ICON}</div>
+        <div class="icon-btn delete" title="Delete" onclick="deleteSNAGap(${r.id}, '${r.support_category}', '${r.city}', ${r.survey_year})">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </div>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+function openEditSNAGap(id) {
+  const r = (_snaAllData.gapAnalysis || []).find(x => x.id === id);
+  if (!r) return;
+  openModal(`Edit Gap Analysis — ${r.city} ${r.survey_year}`, `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Survey Year</label><input class="form-input" id="ga-year" type="number" value="${r.survey_year}"></div>
+      <div class="form-group"><label class="form-label">City</label><input class="form-input" id="ga-city" value="${r.city || ''}"></div>
+      <div class="form-group full"><label class="form-label">Support Category</label><input class="form-input" id="ga-cat" value="${r.support_category || ''}"></div>
+      <div class="form-group"><label class="form-label">Delivered Count</label><input class="form-input" id="ga-delivered" type="number" value="${r.delivered_count || 0}"></div>
+      <div class="form-group"><label class="form-label">Needed Count</label><input class="form-input" id="ga-needed" type="number" value="${r.needed_count || 0}"></div>
+    </div>`, async () => {
+    try {
+      await apiCall(`/admin/sna/gap-analysis/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          survey_year: parseInt(document.getElementById('ga-year').value),
+          city: document.getElementById('ga-city').value.trim(),
+          support_category: document.getElementById('ga-cat').value.trim(),
+          delivered_count: parseInt(document.getElementById('ga-delivered').value),
+          needed_count: parseInt(document.getElementById('ga-needed').value),
+        }),
+      });
+      showToast('Gap analysis updated');
+      closeModal();
+      _loadedSections.delete('sna');
+      loadSNAData();
+    } catch (err) { showToast(err.message, false); }
+  });
+}
+
+// ── 5. ESO Providers ────────────────────────────────────────────────
+function renderSNAProviders() {
+  const rows = _snaAllData.providers || [];
+  document.getElementById('sna-providers-tbody').innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td>${r.survey_year}</td>
+      <td>${r.city}</td>
+      <td style="font-weight:600">${r.eso_name}</td>
+      <td>${r.reach_count}</td>
+      <td><div class="action-btns">
+        <div class="icon-btn edit" title="Edit" onclick="openEditSNAProvider(${r.id})">${PENCIL_ICON}</div>
+        <div class="icon-btn delete" title="Delete" onclick="deleteSNAProvider(${r.id}, '${r.eso_name}', '${r.city}', ${r.survey_year})">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </div>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+function openEditSNAProvider(id) {
+  const r = (_snaAllData.providers || []).find(x => x.id === id);
+  if (!r) return;
+  openModal(`Edit ESO Provider — ${r.eso_name}`, `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Survey Year</label><input class="form-input" id="ep-year" type="number" value="${r.survey_year}"></div>
+      <div class="form-group"><label class="form-label">City</label><input class="form-input" id="ep-city" value="${r.city || ''}"></div>
+      <div class="form-group full"><label class="form-label">ESO Name</label><input class="form-input" id="ep-name" value="${r.eso_name || ''}"></div>
+      <div class="form-group"><label class="form-label">Reach Count</label><input class="form-input" id="ep-reach" type="number" value="${r.reach_count || 0}"></div>
+    </div>`, async () => {
+    try {
+      await apiCall(`/admin/sna/providers/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          survey_year: parseInt(document.getElementById('ep-year').value),
+          city: document.getElementById('ep-city').value.trim(),
+          eso_name: document.getElementById('ep-name').value.trim(),
+          reach_count: parseInt(document.getElementById('ep-reach').value),
+        }),
+      });
+      showToast('ESO provider updated');
+      closeModal();
+      _loadedSections.delete('sna');
+      loadSNAData();
+    } catch (err) { showToast(err.message, false); }
+  });
+}
+
+// ── 6. Mentorship Benefits ──────────────────────────────────────────
+function renderSNAMentorship() {
+  const rows = _snaAllData.mentorship || [];
+  document.getElementById('sna-mentorship-tbody').innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td>${r.survey_year}</td>
+      <td>${r.city}</td>
+      <td>${r.benefit}</td>
+      <td>${r.count}</td>
+      <td><div class="action-btns">
+        <div class="icon-btn edit" title="Edit" onclick="openEditSNAMentorship(${r.id})">${PENCIL_ICON}</div>
+        <div class="icon-btn delete" title="Delete" onclick="deleteSNAMentorship(${r.id}, '${r.benefit}', '${r.city}', ${r.survey_year})">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </div>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="5" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+function openEditSNAMentorship(id) {
+  const r = (_snaAllData.mentorship || []).find(x => x.id === id);
+  if (!r) return;
+  openModal(`Edit Mentorship — ${r.city} ${r.survey_year}`, `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Survey Year</label><input class="form-input" id="mb-year" type="number" value="${r.survey_year}"></div>
+      <div class="form-group"><label class="form-label">City</label><input class="form-input" id="mb-city" value="${r.city || ''}"></div>
+      <div class="form-group full"><label class="form-label">Benefit</label><input class="form-input" id="mb-benefit" value="${r.benefit || ''}"></div>
+      <div class="form-group"><label class="form-label">Count</label><input class="form-input" id="mb-count" type="number" value="${r.count || 0}"></div>
+    </div>`, async () => {
+    try {
+      await apiCall(`/admin/sna/mentorship/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          survey_year: parseInt(document.getElementById('mb-year').value),
+          city: document.getElementById('mb-city').value.trim(),
+          benefit: document.getElementById('mb-benefit').value.trim(),
+          count: parseInt(document.getElementById('mb-count').value),
+        }),
+      });
+      showToast('Mentorship updated');
+      closeModal();
+      _loadedSections.delete('sna');
+      loadSNAData();
+    } catch (err) { showToast(err.message, false); }
+  });
+}
+
+// ── 7. External Funding ─────────────────────────────────────────────
+function renderSNAFunding() {
+  const rows = _snaAllData.funding || [];
+  document.getElementById('sna-funding-tbody').innerHTML = rows.length ? rows.map(r => `
+    <tr>
+      <td>${r.survey_year}</td>
+      <td>${r.city}</td>
+      <td>${r.funding_type}</td>
+      <td>${r.count}</td>
+      <td>${r.business_count}</td>
+      <td><div class="action-btns">
+        <div class="icon-btn edit" title="Edit" onclick="openEditSNAFunding(${r.id})">${PENCIL_ICON}</div>
+        <div class="icon-btn delete" title="Delete" onclick="deleteSNAFunding(${r.id}, '${r.funding_type}', '${r.city}', ${r.survey_year})">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </div>
+      </div></td>
+    </tr>`).join('') : `<tr><td colspan="6" style="text-align:center;padding:24px;color:var(--text-light)">No data</td></tr>`;
+}
+
+function openEditSNAFunding(id) {
+  const r = (_snaAllData.funding || []).find(x => x.id === id);
+  if (!r) return;
+  openModal(`Edit External Funding — ${r.city} ${r.survey_year}`, `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Survey Year</label><input class="form-input" id="ef-year" type="number" value="${r.survey_year}"></div>
+      <div class="form-group"><label class="form-label">City</label><input class="form-input" id="ef-city" value="${r.city || ''}"></div>
+      <div class="form-group full"><label class="form-label">Funding Type</label><input class="form-input" id="ef-type" value="${r.funding_type || ''}"></div>
+      <div class="form-group"><label class="form-label">Count</label><input class="form-input" id="ef-count" type="number" value="${r.count || 0}"></div>
+      <div class="form-group"><label class="form-label">Business Count</label><input class="form-input" id="ef-bizcount" type="number" value="${r.business_count || 0}"></div>
+    </div>`, async () => {
+    try {
+      await apiCall(`/admin/sna/funding/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          survey_year: parseInt(document.getElementById('ef-year').value),
+          city: document.getElementById('ef-city').value.trim(),
+          funding_type: document.getElementById('ef-type').value.trim(),
+          count: parseInt(document.getElementById('ef-count').value),
+          business_count: parseInt(document.getElementById('ef-bizcount').value),
+        }),
+      });
+      showToast('Funding updated');
+      closeModal();
+      _loadedSections.delete('sna');
+      loadSNAData();
+    } catch (err) { showToast(err.message, false); }
+  });
+}
+
+function filterSNAEntrepreneurs() {
+  _snaEntPage = 1;
+  renderSNAEntrepreneurs(document.getElementById('sna-ent-search').value.toLowerCase());
+}
+
+function openEditSNAEntrepreneur(id) {
+  const r = (_snaAllData.entrepreneurs || []).find(x => x.id === id);
+  if (!r) return;
+  openModal(`Edit Entrepreneur — ${escapeHtml(r.name)}`, `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="se-name" value="${escapeHtml(r.name || '')}"></div>
+      <div class="form-group"><label class="form-label">Business</label><input class="form-input" id="se-business" value="${escapeHtml(r.business || '')}"></div>
+      <div class="form-group"><label class="form-label">Position</label><input class="form-input" id="se-position" value="${escapeHtml(r.position || '')}"></div>
+      <div class="form-group"><label class="form-label">Gender</label><input class="form-input" id="se-gender" value="${escapeHtml(r.gender || '')}"></div>
+      <div class="form-group"><label class="form-label">Age</label><input class="form-input" id="se-age" value="${escapeHtml(r.age || '')}"></div>
+      <div class="form-group"><label class="form-label">Business Type</label><input class="form-input" id="se-biz-type" value="${escapeHtml(r.business_type || '')}"></div>
+      <div class="form-group"><label class="form-label">Stage</label><input class="form-input" id="se-stage" value="${escapeHtml(r.stage || '')}"></div>
+      <div class="form-group"><label class="form-label">City</label><input class="form-input" id="se-city" value="${escapeHtml(r.city || '')}"></div>
+      <div class="form-group"><label class="form-label">Sector</label><input class="form-input" id="se-sector" value="${escapeHtml(r.sector || '')}"></div>
+      <div class="form-group"><label class="form-label">Co-founders</label><input class="form-input" id="se-cofounders" value="${escapeHtml(r.co_founders || '')}"></div>
+      <div class="form-group"><label class="form-label">Employees</label><input class="form-input" id="se-employees" value="${escapeHtml(r.employees || '')}"></div>
+      <div class="form-group"><label class="form-label">Year Established</label><input class="form-input" id="se-yearest" value="${escapeHtml(r.year_established || '')}"></div>
+      <div class="form-group"><label class="form-label">Registration</label><input class="form-input" id="se-reg" value="${escapeHtml(r.registration_status || '')}"></div>
+      <div class="form-group"><label class="form-label">ESO Support</label><input class="form-input" id="se-eso" value="${escapeHtml(r.eso_support || '')}"></div>
+      <div class="form-group"><label class="form-label">Peer Exchange</label><input class="form-input" id="se-peer" value="${escapeHtml(r.peer_exchange || '')}"></div>
+      <div class="form-group"><label class="form-label">Mentorship</label><input class="form-input" id="se-mentorship" value="${escapeHtml(r.mentorship || '')}"></div>
+      <div class="form-group"><label class="form-label">External Funding</label><input class="form-input" id="se-extfund" value="${escapeHtml(r.external_funding || '')}"></div>
+      <div class="form-group"><label class="form-label">Survey Year</label><input class="form-input" id="se-year" type="number" value="${r.survey_year || ''}"></div>
+    </div>
+    `, async () => {
+    try {
+      await apiCall(`/admin/sna/entrepreneurs/${id}`, {
+        method: 'PUT',
+        body: JSON.stringify({
+          name:                document.getElementById('se-name').value.trim(),
+          business:            document.getElementById('se-business').value.trim(),
+          position:            document.getElementById('se-position').value.trim(),
+          gender:              document.getElementById('se-gender').value.trim(),
+          age:                 document.getElementById('se-age').value.trim(),
+          business_type:       document.getElementById('se-biz-type').value.trim(),
+          stage:               document.getElementById('se-stage').value.trim(),
+          city:                document.getElementById('se-city').value.trim(),
+          sector:              document.getElementById('se-sector').value.trim(),
+          co_founders:         document.getElementById('se-cofounders').value.trim(),
+          employees:           document.getElementById('se-employees').value.trim(),
+          year_established:    document.getElementById('se-yearest').value.trim(),
+          registration_status: document.getElementById('se-reg').value.trim(),
+          eso_support:         document.getElementById('se-eso').value.trim(),
+          peer_exchange:       document.getElementById('se-peer').value.trim(),
+          mentorship:          document.getElementById('se-mentorship').value.trim(),
+          external_funding:    document.getElementById('se-extfund').value.trim(),
+          survey_year:         parseInt(document.getElementById('se-year').value),
+        }),
+      });
+      showToast('Entrepreneur updated');
+      closeModal();
+      _loadedSections.delete('sna');
+      loadSNAData();
+    } catch (err) { showToast(err.message, false); }
+  });
+}
+
+async function uploadSNACSV2() {
+  const file = _csvFiles['sna2'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const year = document.getElementById('sna-upload-year2').value;
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'sna');
+  fd.append('year', year);
+  try {
+    await apiUpload('/admin/upload-csv', fd);
+    showToast(`SNA CSV uploaded for year ${year}!`);
+    _loadedSections.delete('sna');
+    loadSNAData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+async function refreshGEI() {
+  _loadedSections.delete('gei');
+  await loadGEIData();
+  showToast('GEI & SNA data refreshed');
+}
+
+function openGEIUpload() {
+  // Find the Upload CSV tab by text content
+  const tabs = document.querySelectorAll('#sec-gei .inner-tab');
+  for (let i = 0; i < tabs.length; i++) {
+    if (tabs[i].textContent.trim() === 'Upload CSV') {
+      switchDataTab('gei-upload-tab', tabs[i]);
+      break;
+    }
+  }
+}
+
+// CSV preview
+let _csvFiles = {};
+function previewCSV(input, type) {
+  const file = input.files[0];
+  if (!file) return;
+  _csvFiles[type] = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const lines = e.target.result.split('\n').slice(0, 4);
+    const previewDiv = document.getElementById(`${type}-csv-preview`);
+    if (previewDiv) {
+      previewDiv.innerHTML = `
+        <div style="background:rgba(26,107,181,0.04);border:1px solid rgba(26,107,181,0.12);border-radius:8px;padding:8px 10px;font-size:10px;font-family:monospace;overflow-x:auto;white-space:nowrap;color:var(--text-mid)">
+          ${lines.map(l => `<div>${l.substring(0, 100)}${l.length > 100 ? '...' : ''}</div>`).join('')}
+          <div style="color:var(--text-light);margin-top:4px">${file.name} (${(file.size/1024).toFixed(1)} KB)</div>
+        </div>`;
+    }
+  };
+  reader.readAsText(file);
+}
+
+async function uploadGEICSV() {
+  const file = _csvFiles['gei'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'gei');
+  try {
+    await apiUpload('/admin/upload-csv', fd);
+    showToast('GEI CSV uploaded and data refreshed!');
+    _loadedSections.delete('gei');
+    loadGEIData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+async function uploadSNACSV() {
+  const file = _csvFiles['sna'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const year = document.getElementById('sna-upload-year').value;
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'sna');
+  fd.append('year', year);
+  try {
+    await apiUpload('/admin/upload-csv', fd);
+    showToast(`SNA CSV uploaded for year ${year}!`);
+    _loadedSections.delete('gei');
+    loadGEIData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+
+
+
+/* ── CSV TEMPLATE DOWNLOADS ── */
+function downloadTemplate(tableName) {
+  const templates = {
+    // GEI Templates
+    gei_countries: {
+      filename: 'gei_countries_template.csv',
+      headers: ['country', 'region', 'income', 'index_score', 'economic', 'human_capital', 'connectedness', 'governance', 'market_potential'],
+      example: ['Cambodia', 'Southeast Asia', 'Lower middle income', '58.5', '65.2', '48.3', '52.1', '61.4', '54.7']
+    },
+    gei_historical: {
+      filename: 'gei_historical_template.csv',
+      headers: ['country', 'year', 'index_score'],
+      example: ['Cambodia', '2023', '56.2']
+    },
+    gei_group_historical: {
+      filename: 'gei_group_historical_template.csv',
+      headers: ['group_type', 'group_name', 'year', 'avg_score'],
+      example: ['region', 'Southeast Asia', '2023', '62.5']
+    },
+    // SNA Templates
+    sna_entrepreneurs: {
+      filename: 'sna_entrepreneurs_template.csv',
+      headers: ['name', 'business', 'position', 'gender', 'age', 'business_type', 'stage', 'city', 'sector', 'registration_status', 'eso_support', 'peer_exchange', 'mentorship', 'external_funding', 'survey_year'],
+      example: ['Sophea Chan', 'Digital Solutions', 'Founder', 'Female', '35', 'Technology', 'Scaling', 'Phnom Penh', 'IT', 'Registered', 'Yes', 'Yes', 'Yes', 'Yes', '2024']
+    },
+    sna_city_stats: {
+      filename: 'sna_city_stats_template.csv',
+      headers: ['survey_year', 'city', 'total_entrepreneurs', 'registered', 'not_registered', 'no_answer', 'ideation_prototype', 'early_operational', 'scaling', 'innovative_venture', 'livelihood_sustaining', 'social_business', 'traditional_business', 'mentorship_received', 'peer_exchange', 'external_funding_received'],
+      example: ['2024', 'Phnom Penh', '150', '120', '25', '5', '30', '45', '35', '20', '15', '10', '25', '80', '70', '45']
+    },
+    sna_eso_support_received: {
+      filename: 'sna_eso_received_template.csv',
+      headers: ['survey_year', 'city', 'support_category', 'count'],
+      example: ['2024', 'Phnom Penh', 'Business Advisory', '45']
+    },
+    sna_eso_support_needed: {
+      filename: 'sna_eso_needed_template.csv',
+      headers: ['survey_year', 'city', 'support_category', 'count'],
+      example: ['2024', 'Phnom Penh', 'Access to Finance', '60']
+    },
+    sna_eso_gap_analysis: {
+      filename: 'sna_gap_analysis_template.csv',
+      headers: ['survey_year', 'city', 'support_category', 'delivered_count', 'needed_count'],
+      example: ['2024', 'Phnom Penh', 'Mentorship', '80', '95']
+    },
+    sna_eso_providers: {
+      filename: 'sna_providers_template.csv',
+      headers: ['survey_year', 'city', 'eso_name', 'reach_count'],
+      example: ['2024', 'Phnom Penh', 'Khmer Enterprise', '120']
+    },
+    sna_mentorship_benefits: {
+      filename: 'sna_mentorship_template.csv',
+      headers: ['survey_year', 'city', 'benefit', 'count'],
+      example: ['2024', 'Phnom Penh', 'Strategic Guidance', '65']
+    },
+    sna_external_funding: {
+      filename: 'sna_funding_template.csv',
+      headers: ['survey_year', 'city', 'funding_type', 'count', 'business_count'],
+      example: ['2024', 'Phnom Penh', 'Grant', '30', '25']
+    }
+  };
+
+  const template = templates[tableName];
+  if (!template) {
+    showToast('Template not found', false);
+    return;
+  }
+
+  const csvContent = [template.headers.join(','), template.example.join(',')].join('\n');
+  downloadBlob(csvContent, template.filename, 'text/csv');
+  showToast(`Downloaded ${template.filename}`);
+}
+
+/* ── GEI UPLOAD FUNCTIONS ── */
+async function uploadGEICSV() {
+  const file = _csvFiles['gei'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'gei_countries');
+  try {
+    const result = await apiUpload('/admin/upload-csv-table', fd);
+    showToast(`GEI Countries: ${result.inserted} rows inserted/updated`);
+    _loadedSections.delete('gei');
+    loadGEIData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+async function uploadGEIHistoricalCSV() {
+  const file = _csvFiles['gei_hist'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'gei_historical');
+  try {
+    const result = await apiUpload('/admin/upload-csv-table', fd);
+    showToast(`GEI Historical: ${result.inserted} rows inserted/updated`);
+    _loadedSections.delete('gei');
+    loadGEIData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+async function uploadGEIGroupHistoricalCSV() {
+  const file = _csvFiles['gei_group'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'gei_group_historical');
+  try {
+    const result = await apiUpload('/admin/upload-csv-table', fd);
+    showToast(`GEI Group Historical: ${result.inserted} rows inserted/updated`);
+    _loadedSections.delete('gei');
+    loadGEIData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+/* ── SNA UPLOAD FUNCTIONS ── */
+async function uploadSNAEntrepreneursCSV() {
+  const file = _csvFiles['sna_ent'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'sna_entrepreneurs');
+  try {
+    const result = await apiUpload('/admin/upload-csv-table', fd);
+    showToast(`Entrepreneurs: ${result.inserted} rows inserted/updated`);
+    _loadedSections.delete('sna');
+    loadSNAData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+async function uploadSNACityStatsCSV() {
+  const file = _csvFiles['sna_city'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'sna_city_stats');
+  try {
+    const result = await apiUpload('/admin/upload-csv-table', fd);
+    showToast(`City Stats: ${result.inserted} rows inserted/updated`);
+    _loadedSections.delete('sna');
+    loadSNAData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+async function uploadSNAESOReceivedCSV() {
+  const file = _csvFiles['sna_eso_rec'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'sna_eso_support_received');
+  try {
+    const result = await apiUpload('/admin/upload-csv-table', fd);
+    showToast(`ESO Received: ${result.inserted} rows inserted/updated`);
+    _loadedSections.delete('sna');
+    loadSNAData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+async function uploadSNAESONeededCSV() {
+  const file = _csvFiles['sna_eso_need'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'sna_eso_support_needed');
+  try {
+    const result = await apiUpload('/admin/upload-csv-table', fd);
+    showToast(`ESO Needed: ${result.inserted} rows inserted/updated`);
+    _loadedSections.delete('sna');
+    loadSNAData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+async function uploadSNAGapAnalysisCSV() {
+  const file = _csvFiles['sna_gap'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'sna_eso_gap_analysis');
+  try {
+    const result = await apiUpload('/admin/upload-csv-table', fd);
+    showToast(`Gap Analysis: ${result.inserted} rows inserted/updated`);
+    _loadedSections.delete('sna');
+    loadSNAData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+async function uploadSNAProvidersCSV() {
+  const file = _csvFiles['sna_prov'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'sna_eso_providers');
+  try {
+    const result = await apiUpload('/admin/upload-csv-table', fd);
+    showToast(`ESO Providers: ${result.inserted} rows inserted/updated`);
+    _loadedSections.delete('sna');
+    loadSNAData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+async function uploadSNAMentorshipCSV() {
+  const file = _csvFiles['sna_mentor'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'sna_mentorship_benefits');
+  try {
+    const result = await apiUpload('/admin/upload-csv-table', fd);
+    showToast(`Mentorship Benefits: ${result.inserted} rows inserted/updated`);
+    _loadedSections.delete('sna');
+    loadSNAData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+async function uploadSNAFundingCSV() {
+  const file = _csvFiles['sna_fund'];
+  if (!file) { showToast('Please select a CSV file first', false); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  fd.append('type', 'sna_external_funding');
+  try {
+    const result = await apiUpload('/admin/upload-csv-table', fd);
+    showToast(`External Funding: ${result.inserted} rows inserted/updated`);
+    _loadedSections.delete('sna');
+    loadSNAData();
+  } catch (err) { showToast(err.message, false); }
+}
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   4. KUMU & EDA CONTENT
+═══════════════════════════════════════════════════════════════════ */
+let _contentItems = [];
+
+async function loadKumuContent() {
+  try {
+    const items = await apiCall('/content');
+    _contentItems = Array.isArray(items) ? items : [];
+    renderKumuAdmin();
+    renderEDAAdmin();
+    renderLookerAdmin();
+  } catch (err) { showToast('Failed to load content', false); }
+}
+
+function contentCardHTML(item) {
+  return `
+    <div class="admin-content-card" data-id="${item.id}">
+      <div class="acc-cover">
+        ${item.cover_image
+          ? `<img src="${item.cover_image}" alt="${item.title}" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.innerHTML='<div style=\'display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-light);font-size:11px\'>No image</div>'">`
+          : `<div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--text-light);font-size:11px">No cover</div>`}
+      </div>
+      <div class="acc-body">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px">
+          <span class="badge ${item.is_active ? 'badge-green' : 'badge-gray'}" style="font-size:9px">${item.is_active ? 'Active' : 'Hidden'}</span>
+          ${item.badge_label ? `<span class="badge badge-blue" style="font-size:9px">${item.badge_label}</span>` : ''}
+          ${item.is_featured ? `<span class="badge badge-amber" style="font-size:9px">Featured</span>` : ''}
+        </div>
+        <div style="font-size:12.5px;font-weight:700;color:var(--text-dark);margin-bottom:4px;line-height:1.3">${item.title}</div>
+        <div style="font-size:11px;color:var(--text-light);margin-bottom:8px;line-height:1.4;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical">${item.description || ''}</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" onclick="openEditContent(${item.id})">Edit</button>
+          <button class="btn btn-sm" style="background:rgba(231,76,60,0.08);color:var(--red);border:1.5px solid rgba(231,76,60,0.18);" onclick="deleteContent(${item.id}, '${item.title.replace(/'/g, "\\'")}')">Delete</button>
+        </div>
+      </div>
+    </div>`;
+}
+
+function renderKumuAdmin() {
+  const items = _contentItems.filter(c => c.type === 'kumu');
+  document.getElementById('kumu-grid-admin').innerHTML = items.length
+    ? items.map(contentCardHTML).join('') + addCardButton('kumu')
+    : addCardButton('kumu');
+}
+function renderEDAAdmin() {
+  const items = _contentItems.filter(c => c.type === 'eda');
+  document.getElementById('eda-cards-admin').innerHTML = items.length
+    ? items.map(contentCardHTML).join('') + addCardButton('eda')
+    : addCardButton('eda');
+}
+function renderLookerAdmin() {
+  const items = _contentItems.filter(c => c.type === 'looker');
+  document.getElementById('looker-cards-admin').innerHTML = items.length
+    ? items.map(contentCardHTML).join('') + addCardButton('looker')
+    : addCardButton('looker');
+}
+
+function addCardButton(type) {
+  return `<div class="admin-content-card add-card" onclick="openAddContent('${type}')">
+    <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:10px;padding:24px;cursor:pointer">
+      <div style="width:44px;height:44px;border-radius:50%;border:2px dashed rgba(26,107,181,0.25);display:flex;align-items:center;justify-content:center">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue-light)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </div>
+      <div style="font-size:12px;font-weight:700;color:var(--text-light)">Add New Item</div>
+    </div>
+  </div>`;
+}
+
+function switchContentTab(tabId, btn) {
+  const tabs = { 'kumu-maps': 'kumu-grid-admin', 'eda-nb': 'eda-cards-admin', 'looker-ds': 'looker-cards-admin' };
+  Object.entries(tabs).forEach(([tid, elId]) => {
+    const el = document.getElementById(elId)?.parentElement;
+    if (el) el.style.display = tid === tabId ? '' : 'none';
+    const wrap = document.getElementById(elId)?.closest('[id]');
+    if (wrap) wrap.style.display = wrap.id === elId ? '' : 'none';
+  });
+  // simpler: toggle parent divs
+  document.getElementById('kumu-maps').style.display = tabId === 'kumu-maps' ? '' : 'none';
+  document.getElementById('eda-nb').style.display    = tabId === 'eda-nb'    ? '' : 'none';
+  document.getElementById('looker-ds').style.display = tabId === 'looker-ds' ? '' : 'none';
+  document.querySelectorAll('#sec-kumu .inner-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function openAddContent(defaultType) {
+  const types = ['kumu','eda','looker','annual','research','global'];
+  openModal('Add Content Item', contentForm({ type: defaultType, is_active: true, is_featured: false }), async () => {
+    try {
+      const body = gatherContentForm();
+      if (!body.title || !body.external_url) { showToast('Title and URL are required', false); return; }
+      await apiCall('/content', { method: 'POST', body: JSON.stringify(body) });
+      showToast('Content item added!');
+      closeModal();
+      reloadContent();
+    } catch (err) { showToast(err.message, false); }
+  }, 'Add Item');
+}
+
+function openEditContent(id) {
+  const item = _contentItems.find(c => c.id === id);
+  if (!item) return;
+  openModal(`Edit — ${item.title}`, contentForm(item), async () => {
+    try {
+      const body = gatherContentForm();
+      await apiCall(`/content/${id}`, { method: 'PUT', body: JSON.stringify(body) });
+      showToast('Content updated!');
+      closeModal();
+      reloadContent();
+    } catch (err) { showToast(err.message, false); }
+  }, 'Save Changes');
+}
+
+function contentForm(item = {}) {
+  const types = [
+    ['kumu','Kumu Map'],['eda','EDA Notebook'],['looker','Looker Studio'],
+    ['annual','Annual Report'],['research','Research'],['global','Global Index'],
+  ];
+  return `
+    <div class="form-grid">
+      <div class="form-group full"><label class="form-label">Type *</label>
+        <select class="form-select" id="cf-type" onchange="updateContentFormFields()">
+          ${types.map(([v,l]) => `<option value="${v}" ${item.type===v?'selected':''}>${l}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group full"><label class="form-label">Title *</label><input class="form-input" id="cf-title" value="${item.title||''}"></div>
+
+      <div class="form-group full cf-field-subtitle"><label class="form-label">Subtitle</label><input class="form-input" id="cf-subtitle" value="${item.subtitle||''}"></div>
+      <div class="form-group full"><label class="form-label">Description</label><textarea class="form-input form-textarea" id="cf-desc">${item.description||''}</textarea></div>
+      <div class="form-group full"><label class="form-label">External URL *</label><input class="form-input" id="cf-url" type="url" value="${item.external_url||''}"></div>
+
+      <div class="form-group full">
+        <label class="form-label">Cover Image</label>
+        <div style="display:flex;gap:8px;align-items:flex-end">
+          <input class="form-input" id="cf-cover" placeholder="e.g. uploads/covers/image.jpg" value="${item.cover_image||''}" style="flex:1">
+          <button class="btn btn-ghost btn-sm" type="button" onclick="pickImageForField('cf-cover')">Browse</button>
+        </div>
+        <div id="cf-cover-preview" style="margin-top:8px">
+          ${item.cover_image ? `<img src="${item.cover_image}" style="height:80px;border-radius:8px;object-fit:cover;">` : ''}
+        </div>
+      </div>
+
+      <div class="form-group cf-field-badge-label"><label class="form-label">Badge Label</label><input class="form-input" id="cf-badge-label" value="${item.badge_label||''}"></div>
+      <div class="form-group cf-field-badge-style"><label class="form-label">Badge Style</label>
+        <select class="form-select" id="cf-badge-style">
+          ${['','overall','pp','sr','bb'].map(s => `<option value="${s}" ${item.badge_style===s?'selected':''}>${s||'(none)'}</option>`).join('')}
+        </select>
+      </div>
+
+      <div class="form-group cf-field-tags"><label class="form-label">Tags (comma-separated)</label><input class="form-input" id="cf-tags" placeholder="e.g. Python,Pandas,Matplotlib" value="${Array.isArray(item.tags)?item.tags.join(','):(item.tags||'')}"></div>
+
+      <div class="form-group cf-field-publisher"><label class="form-label">Publisher</label><input class="form-input" id="cf-publisher" value="${item.publisher||''}"></div>
+      <div class="form-group cf-field-lang"><label class="form-label">Language</label>
+        <select class="form-select" id="cf-lang">
+          ${['','en','kh'].map(l => `<option value="${l}" ${item.lang===l?'selected':''}>${l||'(none)'}</option>`).join('')}
+        </select>
+      </div>
+      <div class="form-group cf-field-year"><label class="form-label">Year</label><input class="form-input" id="cf-year" type="number" min="2000" max="2030" value="${item.year||''}"></div>
+      <div class="form-group cf-field-sort"><label class="form-label">Sort Order</label><input class="form-input" id="cf-sort" type="number" value="${item.sort_order||0}"></div>
+
+      <div class="form-group full" style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
+        <label class="cf-field-featured" style="display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-mid);cursor:pointer">
+          <input type="checkbox" id="cf-featured" style="accent-color:var(--green)" ${item.is_featured?'checked':''}> Featured item
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-mid);cursor:pointer">
+          <input type="checkbox" id="cf-active" style="accent-color:var(--green)" ${item.is_active!==false?'checked':''}> Active (visible)
+        </label>
+      </div>
+    </div>`;
+}
+
+// Field visibility rules per type
+const CONTENT_TYPE_FIELDS = {
+  kumu:     { subtitle:false, 'badge-label':true,  'badge-style':true,  tags:false, publisher:false, lang:false, year:false, sort:true,  featured:false },
+  eda:      { subtitle:false, 'badge-label':false, 'badge-style':false, tags:true,  publisher:false, lang:false, year:false, sort:true,  featured:false },
+  looker:   { subtitle:false, 'badge-label':false, 'badge-style':false, tags:false, publisher:false, lang:false, year:false, sort:true,  featured:false },
+  annual:   { subtitle:true,  'badge-label':false, 'badge-style':false, tags:false, publisher:true,  lang:true,  year:true,  sort:true,  featured:true  },
+  research: { subtitle:true,  'badge-label':false, 'badge-style':false, tags:false, publisher:true,  lang:true,  year:true,  sort:true,  featured:true  },
+  global:   { subtitle:true,  'badge-label':false, 'badge-style':false, tags:false, publisher:true,  lang:true,  year:true,  sort:true,  featured:false },
+};
+
+function updateContentFormFields() {
+  const type = document.getElementById('cf-type')?.value;
+  const rules = CONTENT_TYPE_FIELDS[type] || {};
+  Object.entries(rules).forEach(([field, show]) => {
+    document.querySelectorAll(`.cf-field-${field}`).forEach(el => {
+      el.style.display = show ? '' : 'none';
+    });
+  });
+}
+
+function gatherContentForm() {
+  return {
+    type:        document.getElementById('cf-type').value,
+    lang:        document.getElementById('cf-lang').value || null,
+    title:       document.getElementById('cf-title').value.trim(),
+    subtitle:    document.getElementById('cf-subtitle').value.trim() || null,
+    description: document.getElementById('cf-desc').value.trim() || null,
+    external_url:document.getElementById('cf-url').value.trim(),
+    cover_image: document.getElementById('cf-cover').value.trim() || null,
+    badge_label: document.getElementById('cf-badge-label').value.trim() || null,
+    badge_style: document.getElementById('cf-badge-style').value || null,
+    publisher:   document.getElementById('cf-publisher').value.trim() || null,
+    year:        document.getElementById('cf-year').value ? parseInt(document.getElementById('cf-year').value) : null,
+    sort_order:  parseInt(document.getElementById('cf-sort').value) || 0,
+    is_featured: document.getElementById('cf-featured').checked,
+    is_active:   document.getElementById('cf-active').checked,
+    tags: document.getElementById('cf-tags')?.value.split(',').map(t=>t.trim()).filter(Boolean) || [],
+  };
+}
+
+function deleteContent(id, title) {
+  openModal('Delete Content', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Remove "${title}"?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will soft-delete the item (set inactive). It can be restored via direct DB edit.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/content/${id}`, { method: 'DELETE' });
+        showToast('Content removed');
+        closeModal();
+        reloadContent();
+      } catch (err) { showToast(err.message, false); }
+    }, 'Remove');
+}
+
+async function reloadContent() {
+  const items = await apiCall('/content');
+  _contentItems = Array.isArray(items) ? items : [];
+  renderKumuAdmin();
+  renderEDAAdmin();
+  renderLookerAdmin();
+  renderReportsTable();
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   5. REPORTS & RESEARCH
+═══════════════════════════════════════════════════════════════════ */
+let _reportFilter = 'all';
+
+async function loadReports() {
+  if (_contentItems.length === 0) {
+    const items = await apiCall('/content');
+    _contentItems = Array.isArray(items) ? items : [];
+  }
+  renderReportsTable();
+}
+
+function filterReportType(type, btn) {
+  _reportFilter = type;
+  document.querySelectorAll('#sec-reports .inner-tab').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderReportsTable();
+}
+
+function renderReportsTable() {
+  const search = (document.getElementById('report-search')?.value || '').toLowerCase();
+  const types = ['annual','research','global'];
+  let items = _contentItems.filter(c => types.includes(c.type));
+  if (_reportFilter !== 'all') items = items.filter(c => c.type === _reportFilter);
+  if (search) items = items.filter(c => (c.title + ' ' + (c.publisher||'')).toLowerCase().includes(search));
+
+  document.getElementById('reports-count').textContent = `${items.length} items`;
+
+  const tagLabel = t => t === 'annual' ? 'Annual Report' : t === 'research' ? 'Research' : 'Global Index';
+  const tagClass = t => t === 'annual' ? 'badge-green' : t === 'research' ? 'badge-blue' : 'badge-amber';
+
+  document.getElementById('reports-tbody').innerHTML = items.length ? items.map(item => `
+    <tr>
+      <td>
+        ${item.cover_image
+          ? `<img src="${item.cover_image}" style="width:40px;height:52px;object-fit:cover;border-radius:6px;" onerror="this.style.display='none'">`
+          : `<div style="width:40px;height:52px;border-radius:6px;background:rgba(26,107,181,0.07);display:flex;align-items:center;justify-content:center;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-light)" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></div>`}
+      </td>
+      <td>
+        <div style="font-size:12.5px;font-weight:700;color:var(--text-dark);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${item.title}</div>
+        <div style="font-size:11px;color:var(--text-light);margin-top:2px">${item.subtitle||''}</div>
+        <a href="${item.external_url}" target="_blank" style="font-size:10px;color:var(--blue);text-decoration:none">View ↗</a>
+      </td>
+      <td><span class="badge ${tagClass(item.type)}">${tagLabel(item.type)}</span></td>
+      <td style="font-size:12px;color:var(--text-mid)">${item.year||'—'}</td>
+      <td style="font-size:12px;color:var(--text-mid)">${item.publisher||'—'}</td>
+      <td>${item.is_featured ? '<span class="badge badge-amber">⭐ Yes</span>' : '<span style="color:var(--text-light);font-size:12px">—</span>'}</td>
+      <td><span class="badge ${item.is_active ? 'badge-green' : 'badge-gray'}">${item.is_active ? 'Active' : 'Hidden'}</span></td>
+      <td>
+        <div class="action-btns">
+          <div class="icon-btn edit" title="Edit" onclick="openEditContent(${item.id})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          </div>
+          <div class="icon-btn delete" title="Delete" onclick="deleteContent(${item.id}, '${item.title.replace(/'/g,"\\'")}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </div>
+        </div>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="8" style="text-align:center;padding:32px;color:var(--text-light)">No reports found</td></tr>`;
+}
+
+function filterReports() { renderReportsTable(); }
+
+/* ═══════════════════════════════════════════════════════════════════
+   6. IMAGE LIBRARY
+═══════════════════════════════════════════════════════════════════ */
+let _images = [];
+let _imgPickerCallback = null;
+
+async function loadImages() {
+  try {
+    const data = await apiCall('/admin/images');
+    _images = Array.isArray(data) ? data : (data?.images || []);
+    renderImageGrid();
+  } catch {
+    // Fallback: list dir via custom endpoint if available
+    _images = [];
+    renderImageGrid();
+  }
+}
+
+function renderImageGrid(filter = '') {
+  const imgs = filter
+    ? _images.filter(p => p.toLowerCase().includes(filter.toLowerCase()))
+    : _images;
+
+  document.getElementById('img-count-label').textContent = `${imgs.length} image${imgs.length!==1?'s':''}`;
+
+  document.getElementById('img-grid').innerHTML = imgs.length ? imgs.map(p => `
+    <div class="img-card" style="border-radius:10px;overflow:hidden;border:1.5px solid rgba(26,107,181,0.10);background:#fff;transition:all 0.18s;position:relative;">
+      <div style="height:110px;overflow:hidden;background:rgba(26,107,181,0.04);cursor:pointer;" onclick="copyImagePath('${p}')" title="Click to copy path">
+        <img src="${p}" alt="" style="width:100%;height:100%;object-fit:cover;" onerror="this.parentElement.style.background='rgba(26,107,181,0.08)'">
+      </div>
+      <button onclick="deleteImage('${p}')" title="Delete image" style="position:absolute;top:6px;right:6px;width:24px;height:24px;border-radius:6px;background:rgba(231,76,60,0.85);border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;transition:background 0.18s;" onmouseover="this.style.background='rgba(231,76,60,1)'" onmouseout="this.style.background='rgba(231,76,60,0.85)'">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </button>
+      <div style="padding:8px 10px">
+        <div style="font-size:10px;color:var(--text-light);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.split('/').pop()}</div>
+        <div style="font-size:9.5px;color:var(--blue);margin-top:3px">Click to copy path</div>
+      </div>
+    </div>`).join('') : `<div style="grid-column:1/-1;text-align:center;padding:48px;color:var(--text-light);font-size:13px">No images uploaded yet. Drag &amp; drop or click "Upload Images".</div>`;
+}
+
+function filterImages() {
+  renderImageGrid(document.getElementById('img-search').value);
+}
+
+async function deleteImage(path) {
+  // Extract just the filename from the full path
+  const filename = path.split('/').pop();
+  if (!filename) {
+    showToast('Invalid image path', false);
+    return;
+  }
+  
+  if (!confirm(`Delete "${filename}"? This cannot be undone.`)) return;
+  
+  try {
+    // Use the filename only, not the full path
+    await apiCall(`/admin/images/${encodeURIComponent(filename)}`, { method: 'DELETE' });
+    _images = _images.filter(p => p !== path);
+    renderImageGrid(document.getElementById('img-search').value);
+    showToast('Image deleted');
+  } catch (err) { 
+    console.error('Delete error:', err);
+    showToast(err.message || 'Delete failed', false); 
+  }
+}
+
+function copyImagePath(path) {
+  if (_imgPickerCallback) {
+    _imgPickerCallback(path);
+    _imgPickerCallback = null;
+    return;
+  }
+  navigator.clipboard.writeText(path).then(() => showToast(`Path copied: ${path}`));
+}
+
+function pickImageForField(fieldId) {
+  _imgPickerCallback = (path) => {
+    const field = document.getElementById(fieldId);
+    if (field) { field.value = path; }
+    const preview = document.getElementById('cf-cover-preview');
+    if (preview) preview.innerHTML = `<img src="${path}" style="height:80px;border-radius:8px;object-fit:cover;">`;
+    closeImgPicker();
+  };
+  openImgPicker();
+}
+
+function openImgPicker() {
+  if (_images.length === 0) loadImages().then(() => _openImgPickerModal());
+  else _openImgPickerModal();
+}
+
+function _openImgPickerModal() {
+  const grid = _images.map(p => `
+    <div onclick="copyImagePath('${p}')" style="cursor:pointer;border-radius:8px;overflow:hidden;border:1.5px solid rgba(26,107,181,0.10);transition:all 0.15s;" title="${p}">
+      <div style="height:80px;background:rgba(26,107,181,0.04)">
+        <img src="${p}" alt="" style="width:100%;height:100%;object-fit:cover;">
+      </div>
+      <div style="font-size:9px;padding:4px 6px;color:var(--text-light);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.split('/').pop()}</div>
+    </div>`).join('');
+  openModal('Pick Cover Image',
+    `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;max-height:400px;overflow-y:auto">
+      ${grid || '<div style="color:var(--text-light);font-size:13px;padding:24px;text-align:center">No images yet — upload some first</div>'}
+    </div>`,
+    null, '', `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button>`);
+}
+
+function closeImgPicker() { closeModal(); }
+
+async function uploadImages(files) {
+  if (!files?.length) return;
+  const progress = document.getElementById('img-upload-progress');
+  let uploaded = 0;
+  for (const file of files) {
+    const fd = new FormData();
+    fd.append('file', file);
+    try {
+      const res = await apiUpload('/admin/upload', fd);
+      if (res?.path) { _images.push(res.path); uploaded++; }
+    } catch (err) {
+      progress.innerHTML += `<div style="font-size:11px;color:var(--red)">❌ ${file.name}: ${err.message}</div>`;
+    }
+  }
+  if (uploaded) {
+    progress.innerHTML = `<div style="font-size:12px;color:var(--green-dark);font-weight:600">✅ Uploaded ${uploaded} image${uploaded!==1?'s':''}</div>`;
+    renderImageGrid();
+    showToast(`${uploaded} image${uploaded!==1?'s':''} uploaded`);
+  }
+  setTimeout(() => { if (progress) progress.innerHTML = ''; }, 4000);
+}
+
+function handleImageDrop(e) {
+  e.preventDefault();
+  document.getElementById('img-upload-zone').style.background = 'rgba(26,107,181,0.02)';
+  uploadImages(e.dataTransfer.files);
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   7. CHATBOT
+═══════════════════════════════════════════════════════════════════ */
+let _chatbotPage = 1;
+const CONVS_PER_PAGE = 20;
+let _allConvs = [];
+
+async function loadChatbotAnalytics() {
+  // Models
+  try {
+    const models = await apiCall('/chat/models');
+    if (models) renderModels(models);
+  } catch {}
+
+  // RAG health
+  try {
+    const h = await fetch(`${API}/health`).then(r => r.json());
+    renderRAGDetail(h);
+  } catch {}
+
+  // Admin conversations view
+  try {
+    const data = await apiCall('/admin/conversations');
+    if (data) {
+      _allConvs = data.conversations || [];
+      document.getElementById('cb-total-convs').textContent = data.total_conversations || _allConvs.length;
+      document.getElementById('cb-total-msgs').textContent  = data.total_messages || '—';
+      document.getElementById('cb-unique-users').textContent = data.unique_users || '—';
+      renderConversations();
+    }
+  } catch {}
+}
+
+function renderModels(models) {
+  document.getElementById('models-list').innerHTML = models.map(m => `
+    <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;border:1.5px solid ${m.is_active ? 'rgba(26,155,95,0.25)' : 'rgba(26,107,181,0.10)'};background:${m.is_active ? 'rgba(26,155,95,0.05)' : 'transparent'};transition:all 0.2s">
+      <div style="flex:1">
+        <div style="font-size:12.5px;font-weight:700;color:var(--text-dark)">${m.model_name}</div>
+        <div style="font-size:10.5px;color:var(--text-light);margin-top:2px">${m.description||m.api_endpoint||''}</div>
+      </div>
+      ${m.is_active
+        ? '<span class="badge badge-green">Active</span>'
+        : `<button class="btn btn-ghost btn-sm" onclick="setActiveModel(${m.id})">Set Active</button>`}
+    </div>`).join('');
+}
+
+async function setActiveModel(modelId) {
+  try {
+    await apiCall('/admin/chatbot/model', { method: 'PUT', body: JSON.stringify({ modelId }) });
+    showToast('Active model updated!');
+    const models = await apiCall('/chat/models');
+    if (models) renderModels(models);
+    _loadedSections.delete('dashboard');
+  } catch (err) { showToast(err.message, false); }
+}
+
+function renderRAGDetail(h) {
+  const rag = h?.rag_backend;
+  document.getElementById('rag-detail').innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:12px;height:12px;border-radius:50%;background:${rag?.reachable ? 'var(--green)' : 'var(--red)'}"></div>
+        <span style="font-size:13px;font-weight:700;color:var(--text-dark)">${rag?.reachable ? 'Online' : 'Offline'}</span>
+      </div>
+      ${rag?.reachable ? `
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+          <div class="pill-metric"><div class="pill-val">${rag.chunks||'—'}</div><div class="pill-unit">RAG Chunks</div></div>
+          <div class="pill-metric"><div class="pill-val">${rag.rag_ready ? 'Yes' : 'No'}</div><div class="pill-unit">RAG Ready</div></div>
+        </div>` : `<div style="font-size:12px;color:var(--text-light)">Start the Python backend:<br><code style="background:rgba(26,107,181,0.06);padding:4px 8px;border-radius:6px;font-size:11px">uvicorn ke_rag_backend:app --host 127.0.0.1 --port 8000</code></div>`}
+      <div style="font-size:10.5px;color:var(--text-light)">Checked at ${new Date().toLocaleTimeString()}</div>
+    </div>`;
+}
+
+function renderConversations() {
+  const totalPages = Math.ceil(_allConvs.length / CONVS_PER_PAGE);
+  const page = Math.min(_chatbotPage, totalPages || 1);
+  const slice = _allConvs.slice((page - 1) * CONVS_PER_PAGE, page * CONVS_PER_PAGE);
+
+  document.getElementById('chatbot-tbody').innerHTML = slice.length ? slice.map(c => `
+    <tr>
+      <td style="font-weight:600;font-size:12px">${c.user_fullname || c.user_id || '—'}</td>
+      <td style="font-size:12px;max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${c.title || 'Untitled'}</td>
+      <td style="font-size:11px;color:var(--text-light)">${c.model_name || '—'}</td>
+      <td style="font-size:12px">${c.message_count || 0}</td>
+      <td style="font-size:11px;color:var(--text-light)">${c.created_at ? new Date(c.created_at).toLocaleDateString() : '—'}</td>
+      <td style="font-size:11px;color:var(--text-light)">${c.updated_at ? new Date(c.updated_at).toLocaleString() : '—'}</td>
+      <td>
+        <div class="action-btns">
+          <div class="icon-btn view" title="View messages" onclick="viewConversation(${c.id}, '${(c.title||'Conversation').replace(/'/g,"\\'")}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          </div>
+          <div class="icon-btn delete" title="Delete conversation" onclick="deleteConversation(${c.id})">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </div>
+        </div>
+      </td>
+    </tr>`).join('') : `<tr><td colspan="7" style="text-align:center;padding:32px;color:var(--text-light)">No conversations found</td></tr>`;
+
+  renderPagination('chatbot-pagination', page, totalPages, p => { _chatbotPage = p; renderConversations(); });
+}
+
+async function viewConversation(id, title) {
+  document.getElementById('conv-modal-title').textContent = title;
+  document.getElementById('conv-modal-body').innerHTML = '<div class="loading-pulse">Loading messages…</div>';
+  document.getElementById('conv-modal').classList.add('open');
+  try {
+    const data = await apiCall(`/admin/conversations/${id}/messages`);
+    const msgs = data?.messages || [];
+    document.getElementById('conv-modal-body').innerHTML = msgs.length ? msgs.map((m, i) => `
+    <div style="margin-bottom:24px;padding-bottom:24px;${i < msgs.length-1 ? 'border-bottom:1px solid rgba(26,107,181,0.07)' : ''}">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:28px;height:28px;border-radius:50%;background:var(--grad-main);display:flex;align-items:center;justify-content:center;font-size:11px;color:#fff;font-weight:700;flex-shrink:0">U</div>
+        <span style="font-size:12px;font-weight:700;color:var(--text-dark)">User</span>
+        <span style="font-size:10.5px;color:var(--text-light);margin-left:auto">${m.created_at ? new Date(m.created_at).toLocaleString() : ''}</span>
+      </div>
+      <div style="padding:14px 18px;background:rgba(26,107,181,0.06);border-radius:12px;font-size:13px;color:var(--text-dark);line-height:1.65;margin-bottom:14px;margin-left:34px">${m.user_message}</div>
+
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+        <div style="width:28px;height:28px;border-radius:50%;background:rgba(26,155,95,0.15);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:var(--green-dark);flex-shrink:0">AI</div>
+        <span style="font-size:12px;font-weight:700;color:var(--text-dark)">Assistant</span>
+      </div>
+      <div style="padding:14px 18px;background:rgba(26,155,95,0.05);border-radius:12px;font-size:13px;color:var(--text-dark);line-height:1.65;border:1px solid rgba(26,155,95,0.12);margin-left:34px;white-space:pre-wrap">${m.bot_response}</div>
+    </div>`).join('') : '<div style="text-align:center;color:var(--text-light);padding:24px">No messages</div>';
+  } catch { document.getElementById('conv-modal-body').innerHTML = '<div style="color:var(--red);font-size:12px">Failed to load messages</div>'; }
+}
+
+async function deleteConversation(id) {
+  if (!confirm('Delete this conversation permanently?')) return;
+  try {
+    await apiCall(`/admin/conversations/${id}`, { method: 'DELETE' });
+    _allConvs = _allConvs.filter(c => c.id !== id);
+    renderConversations();
+    showToast('Conversation deleted');
+  } catch (err) { showToast(err.message, false); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════
+   8. SETTINGS
+═══════════════════════════════════════════════════════════════════ */
+async function loadAdminProfile() {
+  try {
+    const data = await apiCall('/user/profile');
+    if (!data) return;
+    const u = data.user;
+    document.getElementById('settings-name').value = u.fullName || '';
+    document.getElementById('settings-gender').value = u.gender || '';
+    document.getElementById('settings-position').value = u.position || '';
+    document.getElementById('settings-org').value = u.organization || '';
+    document.getElementById('settings-name-display').textContent = u.fullName;
+    document.getElementById('settings-avatar-letter').textContent = (u.fullName||'A')[0].toUpperCase();
+    document.getElementById('sidebar-admin-name').textContent = u.fullName;
+    
+    // Load avatar from profile
+    if (data.profile && data.profile.avatarSrc) {
+      const sidebarImg = document.getElementById('sidebarAvatarImg');
+      const adminAvatarImg = document.getElementById('adminAvatarImg');
+      if (sidebarImg) sidebarImg.src = data.profile.avatarSrc;
+      if (adminAvatarImg) adminAvatarImg.src = data.profile.avatarSrc;
+      currentAdminAvatar = data.profile.avatarKey || 'male';
+    }
+  } catch {}
+}
+
+
+async function saveAdminProfile() {
+  const currentName = document.getElementById('settings-name-display').textContent;
+  const name = document.getElementById('settings-name').value.trim();
+  
+  // Lock full name - can't change
+  if (name !== currentName) {
+    showToast('Full name cannot be changed for security reasons', false);
+    document.getElementById('settings-name').value = currentName;
+    return;
+  }
+  
+  const gender = document.getElementById('settings-gender').value;
+  const position = document.getElementById('settings-position').value.trim();
+  const organization = document.getElementById('settings-org').value.trim();
+  
+  // Show beautiful modal confirmation
+  openModal('Confirm Profile Update', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(26,155,95,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/>
+          <circle cx="12" cy="7" r="4"/>
+        </svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Update Admin Profile?</div>
+      <div style="font-size:12.5px;color:var(--text-light);margin-bottom:12px">Are you sure you want to update your profile information?</div>
+      <div style="background:rgba(26,107,181,0.05);border-radius:10px;padding:12px;text-align:left;font-size:12px;margin-top:8px">
+        <div><strong>Full Name:</strong> ${escapeHtml(currentName)} <span style="color:var(--red);font-size:10px;">(locked)</span></div>
+        <div><strong>Gender:</strong> ${gender || '(not set)'}</div>
+        <div><strong>Position:</strong> ${escapeHtml(position) || '(not set)'}</div>
+        <div><strong>Organization:</strong> ${escapeHtml(organization) || '(not set)'}</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-light);margin-top:12px">This action will update the database permanently.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall('/user/profile', {
+          method: 'PUT',
+          body: JSON.stringify({
+            fullName:     currentName,
+            gender:       gender,
+            position:     position,
+            organization: organization,
+          }),
+        });
+        document.getElementById('settings-name-display').textContent = currentName;
+        document.getElementById('sidebar-admin-name').textContent = currentName;
+        document.getElementById('settings-avatar-letter').textContent = currentName[0].toUpperCase();
+        document.getElementById('sidebar-avatar-letter').textContent = currentName[0].toUpperCase();
+        showToast('Profile updated successfully!');
+        closeModal();
+      } catch (err) { 
+        showToast(err.message, false);
+        closeModal();
+      }
+    }, 'Update Profile');
+}
+
+async function changeAdminPassword() {
+  const cur = document.getElementById('settings-cur-pw').value;
+  const nw  = document.getElementById('settings-new-pw').value;
+  const cnf = document.getElementById('settings-confirm-pw').value;
+  
+  if (!cur || !nw) { showToast('Please fill in all password fields', false); return; }
+  if (nw !== cnf)  { showToast('New passwords do not match', false); return; }
+  if (nw.length < 4) { showToast('Password must be at least 4 characters', false); return; }
+  
+  // Show beautiful modal confirmation
+  openModal('Confirm Password Change', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+        </svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Change Password?</div>
+      <div style="font-size:12.5px;color:var(--text-light);margin-bottom:12px">Are you sure you want to change your password?</div>
+      <div style="background:rgba(231,76,60,0.05);border-radius:10px;padding:12px;text-align:left;font-size:12px;margin-top:8px">
+        <div><strong>⚠️ Warning:</strong> After changing, you will need to use the new password to log in next time.</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-light);margin-top:12px">This action will update the database permanently.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall('/user/change-password', { 
+          method: 'PUT', 
+          body: JSON.stringify({ currentPassword: cur, newPassword: nw }) 
+        });
+        document.getElementById('settings-cur-pw').value = '';
+        document.getElementById('settings-new-pw').value = '';
+        document.getElementById('settings-confirm-pw').value = '';
+        showToast('Password changed successfully!');
+        closeModal();
+      } catch (err) { 
+        showToast(err.message, false);
+        closeModal();
+      }
+    }, 'Change Password');
+}
+
+function confirmDeactivateAll() {
+  openModal('Deactivate All Users', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Deactivate All Users?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will disable all non-admin user accounts. They will not be able to log in until reactivated individually.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall('/admin/users/deactivate-all', { method: 'POST' });
+        showToast('All non-admin users deactivated');
+        closeModal();
+        _loadedSections.delete('users');
+      } catch (err) { showToast(err.message, false); }
+    }, 'Deactivate All');
+}
+
+/* ── Helpers ─────────────────────────────────────────────────────── */
+function renderPagination(containerId, currentPage, totalPages, onPage) {
+  const el = document.getElementById(containerId);
+  if (!el || totalPages <= 1) { if (el) el.innerHTML = ''; return; }
+  let html = '';
+  for (let i = 1; i <= Math.min(totalPages, 7); i++) {
+    html += `<button class="pg-btn ${i === currentPage ? 'active' : ''}" onclick="(${onPage.toString()})(${i})">${i}</button>`;
+  }
+  if (totalPages > 7) html += `<span style="padding:0 4px;color:var(--text-light);font-size:12px">…${totalPages}</span>`;
+  el.innerHTML = html;
+}
+
+function downloadBlob(content, filename, type) {
+  const blob = new Blob([content], { type });
   const url  = URL.createObjectURL(blob);
-  const a    = Object.assign(document.createElement('a'), { href:url, download:filename });
-  a.click(); URL.revokeObjectURL(url);
-  showToast(`Exported ${filename}`);
+  const a    = Object.assign(document.createElement('a'), { href: url, download: filename });
+  a.click();
+  URL.revokeObjectURL(url);
 }
 
-/* ──────────────────────────────
-   13. ADD USER
-────────────────────────────── */
-function openAddUser() {
-  openModal('Add New User', `
-    <div class="form-grid">
-      <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="au-name" placeholder="Full name"></div>
-      <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="au-email" type="email" placeholder="email@example.com"></div>
-      <div class="form-group"><label class="form-label">Role</label>
-        <select class="form-select" id="au-role">
-          ${['Entrepreneur','Mentor','Investor','ESO','Researcher'].map(r=>`<option>${r}</option>`).join('')}
-        </select>
+
+/* ── Admin Avatar Management ── */
+const ADMIN_AVATARS = {
+  male:   { label: 'Male',   src: 'images/man_profile.jpg' },
+  female: { label: 'Female', src: 'images/woman_profile.jpg' },
+  dog:    { label: 'Dog',    src: 'images/dog_profile.jpg' },
+  cat:    { label: 'Cat',    src: 'images/cat_profile.jpg' },
+};
+
+let currentAdminAvatar = 'male';
+
+async function setAdminAvatar(key, btn) {
+  currentAdminAvatar = key;
+  const av = ADMIN_AVATARS[key];
+  
+  // Update avatar images
+  const avatarImg = document.getElementById('adminAvatarImg');
+  const sidebarImg = document.getElementById('sidebarAvatarImg');
+  if (avatarImg) avatarImg.src = av.src;
+  if (sidebarImg) sidebarImg.src = av.src;
+  
+  // Update dropdown active state
+  document.querySelectorAll('#adminAvatarDropdown button').forEach(b => {
+    b.style.background = b.dataset.av === key ? 'rgba(26,155,95,0.10)' : '';
+  });
+  
+  // Save to backend
+  try {
+    await apiCall('/user/profile', {
+      method: 'PUT',
+      body: JSON.stringify({ avatarKey: key })
+    });
+    showToast('Avatar updated!');
+  } catch (error) {
+    console.error('Failed to save avatar:', error);
+  }
+  
+  closeAdminAvatarDropdown();
+}
+
+function toggleAdminAvatarDropdown(event) {
+  event.stopPropagation();
+  const dropdown = document.getElementById('adminAvatarDropdown');
+  const isOpen = dropdown.style.display === 'block';
+  
+  if (isOpen) {
+    closeAdminAvatarDropdown();
+  } else {
+    dropdown.style.display = 'block';
+    setTimeout(() => document.addEventListener('click', closeAdminAvatarDropdown), 0);
+  }
+}
+
+function closeAdminAvatarDropdown() {
+  const dropdown = document.getElementById('adminAvatarDropdown');
+  if (dropdown) dropdown.style.display = 'none';
+  document.removeEventListener('click', closeAdminAvatarDropdown);
+}
+
+/* ── Logout Confirmation Functions ── */
+function showLogoutConfirmation() {
+  openModal('Sign Out', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
       </div>
-      <div class="form-group"><label class="form-label">Organisation</label><input class="form-input" id="au-org" placeholder="Organisation name"></div>
-      <div class="form-group"><label class="form-label">Location</label><input class="form-input" id="au-loc" placeholder="City"></div>
-      <div class="form-group"><label class="form-label">Status</label>
-        <select class="form-select" id="au-status"><option>active</option><option>pending</option></select>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Sign Out?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">Are you sure you want to sign out of the admin console? You will need to log in again to access the dashboard.</div>
+    </div>`,
+    async () => {
+      await handleAdminLogout();
+    }, 'Sign Out');
+}
+
+function showSiteExitConfirmation() {
+  openModal('Leave Admin Console', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+          <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
       </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Leave Admin Console?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">You will be redirected to the public website. Your admin session will remain active until you sign out.</div>
     </div>`,
     () => {
-      const name = document.getElementById('au-name').value.trim();
-      const email = document.getElementById('au-email').value.trim();
-      if (!name || !email) { showToast('Name and email required', false); return; }
-      const today = new Date().toISOString().slice(0,10);
-      Store.users.push({
-        id: Store.users.length + 1,
-        name, email,
-        role:     document.getElementById('au-role').value,
-        org:      document.getElementById('au-org').value || '—',
-        location: document.getElementById('au-loc').value || '—',
-        status:   document.getElementById('au-status').value,
-        joined:   today,
-        lastSeen: today + ' —',
-      });
-      renderUsers();
-      showToast('New user added');
-      closeModal();
-    }, 'Add User');
+      window.location.href = 'index.html';
+    }, 'Leave');
 }
 
-/* ──────────────────────────────
-   14. ADD GEI COUNTRY
-────────────────────────────── */
-function openAddGEI() {
-  openModal('Add GEI Country', `
-    <div class="form-grid">
-      <div class="form-group"><label class="form-label">Country</label><input class="form-input" id="ag-country" placeholder="Country name"></div>
-      <div class="form-group"><label class="form-label">Region</label><input class="form-input" id="ag-region" placeholder="e.g. East Asia & Pacific"></div>
-      <div class="form-group"><label class="form-label">Income Level</label>
-        <select class="form-select" id="ag-income">
-          ${['High income','Upper middle income','Lower middle income','Low income'].map(i=>`<option>${i}</option>`).join('')}
-        </select>
-      </div>
-      <div class="form-group"><label class="form-label">Index Score</label><input class="form-input" id="ag-index" type="number" min="0" max="100" value="50"></div>
-      <div class="form-group"><label class="form-label">Economic</label><input class="form-input" id="ag-economic" type="number" min="0" max="100" value="50"></div>
-      <div class="form-group"><label class="form-label">Human Capital</label><input class="form-input" id="ag-hc" type="number" min="0" max="100" value="50"></div>
-      <div class="form-group"><label class="form-label">Connectedness</label><input class="form-input" id="ag-conn" type="number" min="0" max="100" value="50"></div>
-      <div class="form-group"><label class="form-label">Governance</label><input class="form-input" id="ag-gov" type="number" min="0" max="100" value="50"></div>
-      <div class="form-group full"><label class="form-label">Market Potential</label><input class="form-input" id="ag-mp" type="number" min="0" max="100" value="50"></div>
-    </div>`,
-    () => {
-      const country = document.getElementById('ag-country').value.trim();
-      if (!country) { showToast('Country name required', false); return; }
-      Store.gei.push({
-        country, region: document.getElementById('ag-region').value,
-        income:          document.getElementById('ag-income').value,
-        index:           +document.getElementById('ag-index').value,
-        economic:        +document.getElementById('ag-economic').value,
-        human_capital:   +document.getElementById('ag-hc').value,
-        connectedness:   +document.getElementById('ag-conn').value,
-        governance:      +document.getElementById('ag-gov').value,
-        market_potential:+document.getElementById('ag-mp').value,
-      });
-      renderGEI();
-      showToast('GEI country added');
-      closeModal();
-    }, 'Add Country');
+// Load admin avatar from profile when settings page loads
+async function loadAdminAvatar() {
+  try {
+    const data = await apiCall('/user/profile');
+    if (data && data.profile) {
+      const avatarKey = data.profile.avatarKey || 'male';
+      currentAdminAvatar = avatarKey;
+      const av = ADMIN_AVATARS[avatarKey];
+      if (av) {
+        const avatarImg = document.getElementById('adminAvatarImg');
+        const sidebarImg = document.getElementById('sidebarAvatarImg');
+        if (avatarImg) avatarImg.src = av.src;
+        if (sidebarImg) sidebarImg.src = av.src;
+      }
+    }
+  } catch (error) {
+    console.error('Failed to load admin avatar:', error);
+  }
 }
 
-/* ──────────────────────────────
-   15. INIT
-────────────────────────────── */
-document.addEventListener('DOMContentLoaded', () => {
-  navigate('dashboard');
-  renderDashboard();
-  renderUsers();
-  renderEcosystem();
-  renderGEI();
-  renderSNA();
-  renderLogs();
+// Update loadAdminProfile function to also load avatar
+const originalLoadAdminProfile = loadAdminProfile;
+loadAdminProfile = async function() {
+  await originalLoadAdminProfile();
+  await loadAdminAvatar();
+};
 
-  /* User search */
-  const us = document.getElementById('user-search');
-  if (us) us.addEventListener('input', e => { userFilter = e.target.value.toLowerCase(); renderUsers(); });
 
-  /* User role filter */
-  const rf = document.getElementById('user-role-filter');
-  if (rf) rf.addEventListener('change', e => { userRoleFilter = e.target.value; renderUsers(); });
 
-  /* GEI search */
+
+/* ── INIT ────────────────────────────────────────────────────────── */
+document.addEventListener('DOMContentLoaded', async () => {
+  // Auth check
+  if (!getToken()) { window.location.href = 'login.html'; return; }
+
+  // Load profile for sidebar
+  loadAdminProfile();
+
+  // GEI search wire-up
   const gs = document.getElementById('gei-search');
-  if (gs) gs.addEventListener('input', e => { geiFilter = e.target.value.toLowerCase(); renderGEI(); });
+  if (gs) gs.addEventListener('input', e => renderGEITable(e.target.value.toLowerCase()));
 
-  /* Close modal on overlay click */
-  const mo = document.getElementById('modal-overlay');
-  if (mo) mo.addEventListener('click', e => { if (e.target === mo) closeModal(); });
+  // User filters
+  ['user-search','user-status-filter','user-access-filter'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.addEventListener('input', () => { _userPage = 1; renderUsers(); });
+    if (el) el.addEventListener('change', () => { _userPage = 1; renderUsers(); });
+  });
 
-  /* Close mobile sidebar on overlay */
-  const so = document.getElementById('sidebar-overlay');
-  if (so) so.addEventListener('click', closeMobileSidebar);
+  // Navigate to dashboard
+  navigate('dashboard');
 });

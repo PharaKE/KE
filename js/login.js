@@ -2,7 +2,7 @@
    KE · Login — login.js
 ════════════════════════════════ */
 
-const USERS = [];
+const API_BASE = 'http://localhost:3000/api';
 
 function switchTab(tab) {
   ['login', 'register'].forEach(t => {
@@ -11,34 +11,45 @@ function switchTab(tab) {
   });
 }
 
-function handleLogin() {
+async function handleLogin() {
   const name = document.getElementById('login-name').value.trim();
   const pass = document.getElementById('login-pass').value;
   const isKh = currentLang === 'kh';
 
   if (!name || !pass) {
-    showToast(isKh ? 'សូមបញ្ចូលឈ្មោះ និងពាក្យសម្ងាត់របស់អ្នក។' : 'Please enter your name and password.', false);
+    showToast(isKh ? 'សូមបញ្ចូលឈ្មោះ និងពាក្យសម្ងាត់' : 'Please enter your name and password.', false);
     return;
   }
 
-  if (name === 'Admin' && pass === 'notadmin123') {
-    showToast(isKh ? 'សូមស្វាគមន៍ Admin! កំពុងបញ្ជូនទៅកាន់ផ្ទាំងគ្រប់គ្រង…' : 'Welcome, Admin! Redirecting to Admin Panel…');
-    setTimeout(() => { window.location.href = 'admin.html'; }, 1500);
-    return;
-  }
+  try {
+    const response = await fetch(`${API_BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fullName: name, password: pass })
+    });
 
-  const found = USERS.find(u => u.name.toLowerCase() === name.toLowerCase() && u.password === pass);
-  if (found) {
-    showToast((isKh ? 'ចូលគណនីដោយជោគជ័យ! សូមស្វាគមន៍ ' : 'Signed in successfully! Welcome, ') + found.name + '!');
-    setTimeout(() => { window.location.href = 'user.html'; }, 1500);
-    return;
-  }
+    const data = await response.json();
 
-  showToast((isKh ? 'ចូលគណនីដោយជោគជ័យ! សូមស្វាគមន៍ ' : 'Signed in successfully! Welcome, ') + name + '!');
-  setTimeout(() => { window.location.href = 'GEI.html'; }, 1500);
+    if (!response.ok) {
+      throw new Error(data.error || 'Login failed');
+    }
+
+    // Store token and user data
+    localStorage.setItem('ess_token', data.token);
+    localStorage.setItem('ess_user', JSON.stringify(data.user));
+
+    showToast((isKh ? 'ចូលគណនីដោយជោគជ័យ! សូមស្វាគមន៍ ' : 'Signed in successfully! Welcome, ') + data.user.fullName + '!');
+    
+    setTimeout(() => {
+      window.location.href = data.user.accessLevel === 'admin' ? 'admin.html' : 'user.html';
+    }, 1500);
+
+  } catch (error) {
+    showToast(error.message, false);
+  }
 }
 
-function handleRegister() {
+async function handleRegister() {
   const name     = document.getElementById('reg-name').value.trim();
   const gender   = document.getElementById('reg-gender').value;
   const position = document.getElementById('reg-position').value.trim();
@@ -47,21 +58,62 @@ function handleRegister() {
   const confirm  = document.getElementById('reg-confirm').value;
   const isKh     = currentLang === 'kh';
 
-  if (!name)            { showToast(isKh ? 'សូមបញ្ចូលឈ្មោះពេញរបស់អ្នក។' : 'Please enter your full name.', false); return; }
-  if (!gender)          { showToast(isKh ? 'សូមជ្រើសរើសភេទរបស់អ្នក។' : 'Please select your gender.', false); return; }
-  if (!position)        { showToast(isKh ? 'សូមបញ្ចូលមុខតំណែង ឬមុខរបររបស់អ្នក។' : 'Please enter your position or occupation.', false); return; }
-  if (!org)             { showToast(isKh ? 'សូមបញ្ចូលស្ថាប័នរបស់អ្នក។' : 'Please enter your organization.', false); return; }
-  if (!pass)            { showToast(isKh ? 'សូមបង្កើតពាក្យសម្ងាត់។' : 'Please create a password.', false); return; }
-  if (pass !== confirm) { showToast(isKh ? 'ពាក្យសម្ងាត់មិនត្រូវគ្នាទេ។' : 'Passwords do not match.', false); return; }
-  if (pass.length < 6)  { showToast(isKh ? 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៦ តួអក្សរ។' : 'Password must be at least 6 characters.', false); return; }
+  // Client-side validation
+  if (!name)            { showToast(isKh ? 'សូមបញ្ចូលឈ្មោះពេញ' : 'Please enter your full name.', false); return; }
+  if (!gender)          { showToast(isKh ? 'សូមជ្រើសរើសភេទ' : 'Please select your gender.', false); return; }
+  if (!position)        { showToast(isKh ? 'សូមបញ្ចូលមុខតំណែង ឬមុខរបរ' : 'Please enter your position or occupation.', false); return; }
+  if (!org)             { showToast(isKh ? 'សូមបញ្ចូលស្ថាប័ន' : 'Please enter your organization.', false); return; }
+  if (!pass)            { showToast(isKh ? 'សូមបង្កើតពាក្យសម្ងាត់' : 'Please create a password.', false); return; }
+  if (pass !== confirm) { showToast(isKh ? 'ពាក្យសម្ងាត់មិនត្រូវគ្នា' : 'Passwords do not match.', false); return; }
+  if (pass.length < 4)  { showToast(isKh ? 'ពាក្យសម្ងាត់ត្រូវមានយ៉ាងហោចណាស់ ៤ តួអក្សរ' : 'Password must be at least 4 characters.', false); return; }
 
-  USERS.push({ name, gender, position, org, password: pass });
+  try {
+    const response = await fetch(`${API_BASE}/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fullName: name, gender, position, organization: org, password: pass })
+    });
 
-  showToast((isKh ? 'គណនីបានបង្កើតដោយជោគជ័យ! សូមស្វាគមន៍មកកាន់ KE ESS ' : 'Account created! Welcome to KE ESS, ') + name + '!');
-  setTimeout(() => {
-    switchTab('login');
-    document.getElementById('login-name').value = name;
-  }, 1600);
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || 'Registration failed');
+    }
+
+    showToast((isKh ? 'គណនីបានបង្កើតដោយជោគជ័យ! កំពុងចូល...' : 'Account created! Logging you in...') + name + '!');
+
+    // Auto-login after registration
+    setTimeout(async () => {
+      try {
+        const loginResponse = await fetch(`${API_BASE}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fullName: name, password: pass })
+        });
+
+        const loginData = await loginResponse.json();
+
+        if (!loginResponse.ok) {
+          throw new Error(loginData.error || 'Auto-login failed');
+        }
+
+        // Store token and user data
+        localStorage.setItem('ess_token', loginData.token);
+        localStorage.setItem('ess_user', JSON.stringify(loginData.user));
+
+        // Redirect to user page
+        window.location.href = loginData.user.accessLevel === 'admin' ? 'admin.html' : 'user.html';
+      } catch (error) {
+        // If auto-login fails, fallback to login tab
+        showToast(error.message, false);
+        switchTab('login');
+        document.getElementById('login-name').value = name;
+      }
+    }, 1600);
+
+  } catch (error) {
+    showToast(error.message, false);
+  }
 }
 
 function togglePwd(id, btn) {
@@ -151,9 +203,9 @@ function updateLanguage(lang) {
   const featTitles = document.querySelectorAll('.lp-feat-title');
   const featDescs = document.querySelectorAll('.lp-feat-desc');
   const featData = isKh ? [
-    { title: 'ការវិភាគបណ្តាញទំនាក់ទំនង (SNA)', desc: 'គូសផែនទីទំនាក់ទំនងសហគ្រិនចំនួន ៣៩០+ នៅទូទាំងទីក្រុងធំៗចំនួន ៣' },
+    { title: 'ការវិភាគបណ្តាញទំនាក់ទំនង (SNA)', desc: 'គំនូសផែនទីទំនាក់ទំនងសហគ្រិនចំនួន ៣៩០+ នៅទូទាំងទីក្រុងធំៗចំនួន ៣' },
     { title: 'សន្ទស្សន៍សហគ្រិនភាពសកល​(GEI)', desc: 'តាមដានចំណាត់ថ្នាក់របស់កម្ពុជាលើសូចនាករសំខាន់ៗចំនួន ១៤ លើវិស័យសហគ្រិនភាព' },
-    { title: 'ជំនួយការសហគ្រិន AI', desc: 'ចម្លើយរបស់អ្នកជំនាញភ្លាមៗសម្រាប់ដំណើរសហគ្រិនភាពរបស់អ្នក' },
+    { title: 'ជំនួយការសហគ្រិន AI', desc: 'ចម្លើយរបស់អ្នកជំនាញ (AI) សម្រាប់ដំណើរការសហគ្រិនភាពរបស់អ្នក' },
   ] : [
     { title: 'Social Network Analysis', desc: 'Map 390+ entrepreneur connections across 3 cities' },
     { title: 'Global Entrepreneurship Index', desc: 'Track Cambodia\'s ranking across 14 key indicators' },
@@ -318,6 +370,13 @@ function updateLanguage(lang) {
 
 // Initialize on load
 document.addEventListener('DOMContentLoaded', () => {
-  // Default to English
   updateLanguage('en');
+
+  // Submit on Enter key
+  document.getElementById('login-pass').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleLogin();
+  });
+  document.getElementById('reg-confirm').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleRegister();
+  });
 });

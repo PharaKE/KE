@@ -56,7 +56,7 @@ body {
   z-index:200;
   display:flex; flex-direction:column;
   transition:width 0.28s cubic-bezier(0.4,0,0.2,1);
-  overflow:hidden;
+  overflow:visible;
 }
 .sidebar.collapsed { width:var(--sidebar-w-collapsed); }
 
@@ -148,7 +148,7 @@ body {
   background:#fff; border:2px solid rgba(26,107,181,0.15);
   box-shadow:0 2px 8px rgba(26,107,181,0.15);
   cursor:pointer; display:flex; align-items:center; justify-content:center;
-  transition:all 0.22s; z-index:10;
+  transition:all 0.22s; z-index:300;
 }
 .sidebar-toggle:hover { background:var(--green); border-color:var(--green); }
 .sidebar-toggle:hover svg { stroke:#fff; }
@@ -270,6 +270,34 @@ body {
 }
 .stat-change.up { color:var(--green-dark); }
 .stat-change.down { color:var(--red); }
+
+
+@media (max-width: 600px) {
+  .stats-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 0 12px;
+  }
+  .stat-card {
+    padding: 12px 10px;
+    gap: 10px;
+  }
+  .stat-icon {
+    width: 36px;
+    height: 36px;
+    flex-shrink: 0;
+  }
+  .stat-icon svg {
+    width: 17px;
+    height: 17px;
+  }
+  .stat-val {
+    font-size: 20px;
+  }
+  .stat-label {
+    font-size: 10px;
+  }
+}
 
 /* ── Cards ── */
 .card {
@@ -612,7 +640,7 @@ tbody tr:hover { background:rgba(26,107,181,0.03); }
   .mobile-close-btn { display:flex !important; }
 }
 @media (max-width: 580px) {
-  .content { padding:16px; }
+  .content { padding:16px 12px; }
   .stat-grid { grid-template-columns:1fr 1fr; }
   .card-head { flex-direction:column; align-items:flex-start; }
   .filter-bar { padding:10px 14px 0; }
@@ -622,4 +650,217 @@ tbody tr:hover { background:rgba(26,107,181,0.03); }
   .stat-grid { grid-template-columns:1fr; }
   .inner-tabs { gap:2px; }
   .inner-tab { padding:6px 11px; font-size:10.5px; }
+}
+
+/* ════════════════════════════════
+   ADMIN v3 — Extensions
+════════════════════════════════ */
+
+/* Loading pulse */
+.loading-pulse {
+  color: var(--text-light);
+  font-size: 12.5px;
+  font-style: italic;
+  padding: 8px 0;
+}
+
+/* Content cards grid (Kumu/EDA/Reports admin) */
+.content-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 18px;
+  padding: 4px 0 20px;
+}
+
+.admin-content-card {
+  background: var(--glass);
+  border: 1.5px solid rgba(255,255,255,0.90);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+  overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+  display: flex;
+  flex-direction: column;
+}
+.admin-content-card:hover { transform: translateY(-2px); box-shadow: 0 8px 32px rgba(26,107,181,0.14); }
+.admin-content-card.add-card {
+  border: 2px dashed rgba(26,107,181,0.18);
+  background: rgba(26,107,181,0.02);
+  min-height: 200px;
+}
+.admin-content-card.add-card:hover {
+  border-color: rgba(26,107,181,0.35);
+  background: rgba(26,107,181,0.05);
+}
+
+.acc-cover {
+  width: 100%;
+  height: 140px;
+  overflow: hidden;
+  background: rgba(26,107,181,0.06);
+  flex-shrink: 0;
+}
+.acc-body {
+  padding: 14px 16px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Image card */
+.img-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(26,107,181,0.14);
+}
+
+/* Form select */
+.form-select {
+  width: 100%;
+  padding: 9px 12px;
+  border: 1.5px solid rgba(26,107,181,0.14);
+  border-radius: 9px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12.5px;
+  color: var(--text-dark);
+  background: white;
+  outline: none;
+  transition: border-color 0.2s;
+  cursor: pointer;
+}
+.form-select:focus { border-color: var(--blue-light); }
+
+/* Form group full-width */
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.form-label { font-size: 11px; font-weight: 700; color: var(--text-mid); text-transform: uppercase; letter-spacing: 0.5px; }
+.form-input {
+  padding: 9px 12px;
+  border: 1.5px solid rgba(26,107,181,0.14);
+  border-radius: 9px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12.5px;
+  color: var(--text-dark);
+  background: white;
+  outline: none;
+  transition: border-color 0.2s;
+  width: 100%;
+}
+.form-input:focus { border-color: var(--blue-light); }
+.form-textarea { resize: vertical; min-height: 80px; }
+
+/* Filter search */
+.filter-search {
+  display: flex; align-items: center; gap: 8px;
+  background: rgba(255,255,255,0.8);
+  border: 1.5px solid rgba(26,107,181,0.12);
+  border-radius: 9px; padding: 0 12px; height: 36px;
+  flex: 1; min-width: 180px;
+}
+.filter-search svg { stroke: var(--text-light); flex-shrink: 0; }
+.filter-search input { border: none; background: transparent; font-family: 'Poppins', sans-serif; font-size: 12px; color: var(--text-dark); width: 100%; outline: none; }
+.filter-search input::placeholder { color: rgba(107,138,170,0.6); }
+
+.filter-select {
+  height: 36px; padding: 0 10px;
+  border: 1.5px solid rgba(26,107,181,0.12);
+  border-radius: 9px;
+  font-family: 'Poppins', sans-serif;
+  font-size: 12px; color: var(--text-dark);
+  background: rgba(255,255,255,0.8);
+  outline: none; cursor: pointer;
+}
+
+/* Conversation modal messages */
+#conv-modal-body { padding: 16px 0; }
+
+/* Score colors */
+.score-high { color: var(--green-dark); font-weight: 700; }
+.score-mid  { color: var(--amber);      font-weight: 700; }
+.score-low  { color: var(--red);        font-weight: 700; }
+
+@media (max-width: 860px) {
+  .content-cards-grid { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 580px) {
+  .content-cards-grid { grid-template-columns: 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+
+
+
+/* Admin avatar edit button on top */
+.admin-avatar-wrap {
+  position: relative;
+}
+
+.admin-avatar-wrap .edit-icon-overlay {
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  background: var(--grad-main);
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #fff;
+  z-index: 10;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.admin-avatar-wrap .edit-icon-overlay:hover {
+  transform: scale(1.1);
+}
+
+/* For the sidebar avatar, add an edit hint on hover */
+.sidebar-user {
+  position: relative;
+}
+
+.sidebar-user:hover::after {
+  content: '✎';
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 12px;
+  color: rgba(255,255,255,0.6);
+  background: rgba(0,0,0,0.3);
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+
+/* Add to admin.css */
+.csv-preview-sm {
+  margin-top: 10px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+
+.three-col {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+@media (max-width: 1100px) {
+  .three-col {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .three-col {
+    grid-template-columns: 1fr;
+  }
 }

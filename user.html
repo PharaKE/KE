@@ -6,6 +6,7 @@
 <title>KE · My Profile</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/user.css">
+<link rel="stylesheet" href="css/logout.css">
 <link rel="icon" type="image/x-icon" href="images/favicon.ico">
 </head>
 <body>
@@ -16,8 +17,39 @@
   <div class="loader-text">Loading Profile…</div>
 </div>
 
+<!-- background artwork -->
+<img src="images/artwork_2.png" alt="" class="bg-artwork bg-artwork-main">
+<img src="images/artwork_1.png" alt="" class="bg-artwork bg-artwork-third">
+<img src="images/artwork_2.png" alt="" class="bg-artwork bg-artwork-secondary">
+
 <div id="app">
   <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
+   
+  <!-- logout model-->
+  <div class="logout-overlay" id="logoutOverlay" onclick="LogoutModal.close()">
+    <div class="logout-modal" onclick="event.stopPropagation()">
+      <div class="logout-modal-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </div>
+      <h3 class="logout-modal-title">Sign Out?</h3>
+      <p class="logout-modal-text">Are you sure you want to sign out of the platform?</p>
+      <div class="logout-modal-actions">
+        <button class="logout-btn-cancel" onclick="LogoutModal.close()">Cancel</button>
+        <button class="logout-btn-confirm" onclick="LogoutModal.confirm()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- SIDEBAR -->
   <aside class="sidebar" id="sidebar">
@@ -70,13 +102,16 @@
         </span>
         My Profile
       </div>
-      <div class="nav-item" onclick="window.location.href='index.html'">
+      <div class="nav-item" onclick="LogoutModal.show()">
         <span class="icon">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
         </span>
         Log Out
       </div>
     </nav>
+    <div class="sidebar-artwork">
+      <img src="images/artwork_3.png" alt="" class="sidebar-artwork-img">
+    </div>
     <div class="sidebar-footer">
       <p>© 2026 All rights reserved <br>◉ Khmer Enterprise</p>
     </div>
@@ -90,9 +125,6 @@
         <span></span><span></span><span></span>
       </button>
       <div class="topbar-title">My <span>Profile</span></div>
-      <div class="topbar-right">
-        <div class="badge-year">2026</div>
-      </div>
     </div>
 
     <!-- PROFILE PAGE -->
@@ -200,7 +232,7 @@
               <div class="detail-val"><span class="ptag ptag-green" style="font-size:10px;padding:2px 9px;">Standard</span></div>
             </div>
           </div>
-          <button class="logout-btn" onclick="window.location.href='login.html'">
+          <button class="logout-btn" onclick="LogoutModal.show()">
             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
             Sign Out
           </button>
@@ -215,25 +247,25 @@
           <div class="quick-grid">
             <a class="quick-item" href="GEI.html">
               <div class="quick-icon qi-green">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
               </div>
               <div class="quick-label">GEI Dashboard</div>
             </a>
-            <a class="quick-item" href="SNA.html">
+            <a class="quick-item pro-only" href="SNA.html">
               <div class="quick-icon qi-blue">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
               </div>
-              <div class="quick-label">Network Map</div>
+              <div class="quick-label">SNA dashboard</div>
             </a>
             <a class="quick-item" href="report.html">
               <div class="quick-icon qi-yellow">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
               </div>
               <div class="quick-label">Reports</div>
             </a>
-            <a class="quick-item" href="chatbot.html">
+            <a class="quick-item pro-only" href="chatbot.html">
               <div class="quick-icon qi-green">
-                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               </div>
               <div class="quick-label">AI Chatbot</div>
             </a>
@@ -329,5 +361,6 @@
 </div>
 
 <script src="js/user.js"></script>
+<script src="js/logout.js"></script>
 </body>
 </html>

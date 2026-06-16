@@ -6,6 +6,7 @@
 <title>KE · AI Business Assistant</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Noto+Sans+Khmer:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/chatbot.css">
+<link rel="stylesheet" href="css/logout.css">
 <link rel="icon" type="image/x-icon" href="images/favicon.ico">
 </head>
 <body>
@@ -13,10 +14,37 @@
 <div id="app">
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
 
+<!-- logout model-->
+  <div class="logout-overlay" id="logoutOverlay" onclick="LogoutModal.close()">
+    <div class="logout-modal" onclick="event.stopPropagation()">
+      <div class="logout-modal-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </div>
+      <h3 class="logout-modal-title">Sign Out?</h3>
+      <p class="logout-modal-text">Are you sure you want to sign out of the platform?</p>
+      <div class="logout-modal-actions">
+        <button class="logout-btn-cancel" onclick="LogoutModal.close()">Cancel</button>
+        <button class="logout-btn-confirm" onclick="LogoutModal.confirm()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </div>
+
 <!-- ══════════════════════════════
      COLUMN 1: SYSTEM NAVIGATION
 ══════════════════════════════ -->
 <aside class="nav-sidebar" id="navSidebar">
+
   <div class="ns-logo">
     <img src="images/logo_KE.png" alt="KE" class="ns-logo-img">
     <div class="ns-logo-text">
@@ -54,13 +82,18 @@
        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
       My Profile
     </a>
-    <a class="ns-item" href="index.html">
+    <a class="ns-item" onclick="LogoutModal.show()">
       <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
       Log Out
     </a>
   </nav>
+
+  <div class="sidebar-artwork">
+    <img src="images/artwork_3.png" alt="" class="sidebar-artwork-img">
+  </div>
+  
   <div class="ns-footer">
-    <p>© 2026 Khmer Enterprise<br>All rights reserved</p>
+    <p>© 2026 All rights reserved<br>© Khmer Enterprise</p>
   </div>
 </aside>
 
@@ -83,21 +116,7 @@
 
   <div class="hp-section">Recent</div>
   <div class="hp-list" id="chat-history">
-    <div class="ch-item active" onclick="selectChat(this)">
-      <div class="ch-title">How to register my business</div><div class="ch-time">Just now</div>
-    </div>
-    <div class="ch-item" onclick="selectChat(this)">
-      <div class="ch-title">ESO support programs in PP</div><div class="ch-time">Today</div>
-    </div>
-    <div class="ch-item" onclick="selectChat(this)">
-      <div class="ch-title">Funding options for startups</div><div class="ch-time">Yesterday</div>
-    </div>
-    <div class="ch-item" onclick="selectChat(this)">
-      <div class="ch-title">Marketing strategy for SMEs</div><div class="ch-time">2 days ago</div>
-    </div>
-    <div class="ch-item" onclick="selectChat(this)">
-      <div class="ch-title">How to scale my business</div><div class="ch-time">3 days ago</div>
-    </div>
+    
   </div>
 
   <div class="hp-footer">
@@ -105,7 +124,7 @@
       <div class="hp-avatar" id="chat-user-avatar">E</div>
       <div>
         <div class="hp-username" id="chat-username">Entrepreneur</div>
-        <div class="hp-usertype">SME Member</div>
+        <div class="hp-usertype">Member</div>
       </div>
     </div>
   </div>
@@ -128,7 +147,7 @@
       </div>
       <div class="topbar-bot-info">
         <div class="topbar-bot-name">KE Business Assistant</div>
-        <div class="topbar-bot-status">Powered by Groq/LLama3</div>
+        <div class="topbar-bot-status">Powered by Groq</div>
       </div>
     </div>
 
@@ -182,7 +201,28 @@
 
   <!-- INPUT AREA — fixed at bottom of chat-main -->
   <div class="chat-input-area">
+    
+    <!-- File preview pill (shown when a file is selected) -->
+      <div class="file-preview" id="file-preview" style="display:none">
+        <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span id="file-preview-name">file.pdf</span>
+        <button onclick="clearAttachment()" title="Remove file">
+          <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      
     <div class="chat-input-wrap">
+      <!-- Hidden file input -->
+      <input type="file" id="file-input" accept=".pdf,.txt,.md,.csv,.json,.js,.ts,.py,.html,.css,.sql,.yaml,.yml,.jsx,.tsx" style="display:none" onchange="handleFileSelect(this)">
+
+      <!-- Attach button (left side) -->
+      <button class="attach-btn" id="attach-btn" onclick="document.getElementById('file-input').click()" title="Attach file (PDF, code, text)">
+        <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
+        </svg>
+      </button>
+
+
       <textarea
         class="chat-input"
         id="chat-input"
@@ -191,6 +231,7 @@
         onkeydown="handleKeyDown(event)"
         oninput="autoResize(this)"
       ></textarea>
+
       <div class="input-btn-row">
         <button class="mic-btn" id="mic-btn" onclick="toggleMic()" title="Voice input">
           <svg id="mic-icon" xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -221,5 +262,6 @@
 </div>
 
 <script src="js/chatbot.js"></script>
+<script src="js/logout.js"></script>
 </body>
 </html>

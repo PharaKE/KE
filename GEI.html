@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
 <link rel="stylesheet" href="css/gei.css">
+<link rel="stylesheet" href="css/logout.css">
 <link rel="icon" type="image/x-icon" href="images/favicon.ico">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
@@ -19,8 +20,39 @@
   <div class="loader-text">Loading Entrepreneurship Data...</div>
 </div>
 
+<!-- background artwork -->
+<img src="images/artwork_2.png" alt="" class="bg-artwork bg-artwork-main">
+<img src="images/artwork_1.png" alt="" class="bg-artwork bg-artwork-third">
+<img src="images/artwork_2.png" alt="" class="bg-artwork bg-artwork-secondary">
+
 <div id="app">
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
+
+  <!-- logout model-->
+  <div class="logout-overlay" id="logoutOverlay" onclick="LogoutModal.close()">
+    <div class="logout-modal" onclick="event.stopPropagation()">
+      <div class="logout-modal-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </div>
+      <h3 class="logout-modal-title">Sign Out?</h3>
+      <p class="logout-modal-text">Are you sure you want to sign out of the platform?</p>
+      <div class="logout-modal-actions">
+        <button class="logout-btn-cancel" onclick="LogoutModal.close()">Cancel</button>
+        <button class="logout-btn-confirm" onclick="LogoutModal.confirm()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </div>
 
   <!-- SIDEBAR — System / Main Navigation (future systems added here) -->
   <aside class="sidebar" id="sidebar">
@@ -74,7 +106,7 @@
         </span>
         My Profile
       </div>
-      <div class="nav-item" onclick="window.location.href='index.html'">
+      <div class="nav-item" onclick="LogoutModal.show()">
         <span class="icon">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" 
               viewBox="0 0 24 24" fill="none" stroke="currentColor" 
@@ -87,6 +119,9 @@
         Log Out
       </div>
     </nav>
+    <div class="sidebar-artwork">
+      <img src="images/artwork_3.png" alt="" class="sidebar-artwork-img">
+    </div>
     <div class="sidebar-footer">
       <p>© 2026 All rights reserved <br>◉ Khmer Enterprise </p>
     </div>
@@ -137,17 +172,13 @@
       </nav>
 
       <div class="topbar-right">
-        <span class="badge-source">Opinium GEI 2025</span>
-        <span class="badge-year" style="display:flex;align-items:center;gap:5px">
-          <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-          2025
-        </span>
+        <span class="badge-source">Opinium GEI</span>
       </div>
     </div>
 
     <!-- ══════════════ PAGE: OVERVIEW ══════════════ -->
     <div class="page active fade-in" id="page-overview">
-      <div class="section-title"><span>Global</span> Entrepreneurship Overview</div>
+      <div class="section-title"><span>Global</span> Entrepreneurship</div>
       <div class="section-sub">137 markets ranked across 5 pillars · Slicer by Country, Region & Income Type</div>
 
       <div class="filters-row">
@@ -397,7 +428,7 @@
     <div class="page fade-in" id="page-insights">
       <div class="insight-hero">
         <h1>
-          Opinium Global Entrepreneurship Index 2025
+          Opinium Global Entrepreneurship Index
         </h1>
         <p>A strategic analysis of 137 global markets benchmarked across 15 years. Key findings on what drives and hinders entrepreneurship worldwide.</p>
         <div class="meta">
@@ -422,7 +453,7 @@
       </div>
 
       <div class="section-title" style="margin-bottom:5px"><span>Key</span> Findings</div>
-      <div class="section-sub">Six headline conclusions from the 2025 report</div>
+      <div class="section-sub">Six headline conclusions from the report</div>
       <div class="finding-grid fade-in">
         <div class="finding-card">
           <div class="finding-num green">01</div>
@@ -489,7 +520,7 @@
         <div><div class="takeaway-title">Geopolitical Instability Destroys Entrepreneurial Momentum Rapidly</div><div class="takeaway-text">Russia's 18-place drop (to rank 79) is the most dramatic example. Hungary (-11) and Poland (-7) also show how policy uncertainty translates almost immediately into weaker entrepreneurial environments.</div></div>
       </div>
 
-      <div class="section-title" style="margin-bottom:5px;margin-top:6px"><span>Regional</span> Scoreboard 2025</div>
+      <div class="section-title" style="margin-bottom:5px;margin-top:6px"><span>Regional</span> Scoreboard</div>
       <div class="glass-card full-width fade-in">
         <div class="card-title"><div class="card-title-dot blue"></div>Continental Performance Across All 5 Pillars</div>
         <canvas id="regionalPillarChart" height="120"></canvas>
@@ -522,9 +553,9 @@
     <!-- ══════════════ PAGE: CAMBODIA ══════════════ -->
     <div class="page fade-in" id="page-cambodia">
       <div class="section-title">
-        <span>Cambodia</span> Entrepreneurship Focus
+        <span>Cambodia</span> Entrepreneurship
       </div>
-      <div class="section-sub">In depth analysis of Cambodia's position in the Global Entrepreneurship Index 2025</div>
+      <div class="section-sub">In depth analysis of Cambodia's position in the Global Entrepreneurship Index</div>
 
       <div class="detail-hero fade-in" style="background:linear-gradient(135deg,#0d6e42 0%,#1a6bb5 100%)">
         <div class="detail-hero-name">
@@ -601,10 +632,10 @@
               Strengths &amp; Opportunities
             </div>
             <div style="font-size:11.5px;color:var(--text-mid);line-height:1.85">
-              <strong>• Strong Growth Momentum:</strong> 14 point gain since 2011 one of SEA's best improvement stories.<br><br>
-              <strong>• Financial Access Surprise:</strong> Score of 51/100 in Economic & Financial Access outperforms the overall index, suggesting the financial ecosystem is developing faster than governance.<br><br>
-              <strong>• Digital Economy Entry:</strong> Connectedness at 43/100 shows rapid mobile adoption fertile ground for digital entrepreneurs and fintech innovators.<br><br>
-              <strong>• Young Demographics:</strong> Cambodia's young population creates a growing consumer market and expanding labour pool for Human Capital improvement.
+              <strong>Strong Growth Momentum:</strong> 14 point gain since 2011 one of SEA's best improvement stories.<br><br>
+              <strong>Financial Access Surprise:</strong> Score of 51/100 in Economic & Financial Access outperforms the overall index, suggesting the financial ecosystem is developing faster than governance.<br><br>
+              <strong>Digital Economy Entry:</strong> Connectedness at 43/100 shows rapid mobile adoption fertile ground for digital entrepreneurs and fintech innovators.<br><br>
+              <strong>Young Demographics:</strong> Cambodia's young population creates a growing consumer market and expanding labour pool for Human Capital improvement.
             </div>
           </div>
           <div>
@@ -613,10 +644,10 @@
               Challenges &amp; Priority Areas
             </div>
             <div style="font-size:11.5px;color:var(--text-mid);line-height:1.85">
-              <strong>• Governance Gap (17/100):</strong> Cambodia's most critical constraint. Rule of law, corruption control, and regulatory transparency must improve to advance beyond rank 100.<br><br>
-              <strong>• Market Potential (38/100):</strong> Limited trade intensity and domestic market size constrain entrepreneur scale up. Regional economic integration is key.<br><br>
-              <strong>• Skills & Human Capital (37/100):</strong> Investment in digital skills, STEM education, and vocational training is essential for building the talent pipeline.<br><br>
-              <strong>• KE Priority:</strong> Programs addressing governance literacy, cross border trade facilitation, and digital skills align with Cambodia's highest leverage improvement areas.
+              <strong>Governance Gap (17/100):</strong> Cambodia's most critical constraint. Rule of law, corruption control, and regulatory transparency must improve to advance beyond rank 100.<br><br>
+              <strong>Market Potential (38/100):</strong> Limited trade intensity and domestic market size constrain entrepreneur scale up. Regional economic integration is key.<br><br>
+              <strong>Skills & Human Capital (37/100):</strong> Investment in digital skills, STEM education, and vocational training is essential for building the talent pipeline.<br><br>
+              <strong>KE Priority:</strong> Programs addressing governance literacy, cross border trade facilitation, and digital skills align with Cambodia's highest leverage improvement areas.
             </div>
           </div>
         </div>
@@ -661,5 +692,6 @@
 </nav>
 
 <script src="js/gei.js"></script>
+<script src="js/logout.js"></script>
 </body>
 </html>

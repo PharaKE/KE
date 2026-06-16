@@ -16,6 +16,9 @@
   <div class="bg-orb bg-orb-2"></div>
   <div class="bg-orb bg-orb-3"></div>
   <div class="bg-grid"></div>
+  <img src="images/artwork_2.png" alt="" class="bg-artwork bg-artwork-main">
+  <img src="images/artwork_1.png" alt="" class="bg-artwork bg-artwork-third">
+  <img src="images/artwork_2.png" alt="" class="bg-artwork bg-artwork-secondary">
 </div>
 
 <!-- ══════════════════════════════ NAV ══════════════════════════════ -->
@@ -30,17 +33,29 @@
     </a>
 
     <div class="nav-links" id="nav-links">
+      <!-- Page navigation -->
+      <a href="index.html" class="nav-link active">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span lang-key="nav.main">Main Page</span>
+      </a>
+      <a href="aboutke.html" class="nav-link">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span lang-key="nav.about">About KE</span>
+      </a>
+      <a href="term.html" class="nav-link">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span data-en="Terms of Service" data-kh="លក្ខខណ្ឌសេវាកម្ម">Terms of Service</span>
+      </a>
+      <a href="login.html" class="nav-link">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+        <span lang-key="nav.signin">Sign In</span>
+      </a>
       <!-- Language Toggle -->
       <button class="lang-toggle" id="lang-toggle" onclick="toggleLanguage()" aria-label="Toggle language">
         <span class="lang-option lang-option-en active">EN</span>
         <span class="lang-divider">/</span>
         <span class="lang-option lang-option-kh">ខ្មែរ</span>
       </button>
-
-      <a href="login.html" class="nav-cta">
-        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
-        <span lang-key="nav.signin">Sign In</span>
-      </a>
     </div>
 
     <button class="hamburger" id="hamburger" onclick="toggleMenu()" aria-label="Menu">
@@ -107,7 +122,7 @@
         </div>
       </div>
       <div class="photo-card photo-top-right">
-        <img src="images/EBN_1.jpg" alt="EER Event Gathering" loading="lazy">
+        <img src="images/SNA_3.jpg" alt="EER Event Gathering" loading="lazy">
         <div class="photo-label">
           <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           <span lang-key="hero.photo2.label">Community Events</span>
@@ -250,7 +265,7 @@
         </div>
         <h3 lang-key="feature3.title">KE Reports & Research</h3>
         <p lang-key="feature3.desc">Explore our collection of annual reports, ecosystem research, and global entrepreneurship indices. All resources are open access and publicly available.</p>
-        <img src="images/SNA_2.jpg" alt="Ecosystem Matching" loading="lazy" class="dual-img">
+        <img src="images/Library.jpg" alt="Ecosystem Matching" loading="lazy" class="dual-img">
         <a href="login.html" class="feature-link feature-link-teal">
           <span lang-key="feature3.link">Check out our reports</span>
           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
@@ -330,6 +345,13 @@
 <!-- ══════════════════════════════ METHODOLOGY ══════════════════════════════ -->
 <section class="section section-alt" id="methodology">
   <div class="section-inner">
+    <!-- Add artwork icons container -->
+    <div class="methodology-artworks">
+      <img src="images/artwork_icon_1.png" alt="" class="artwork-icon artwork-icon-1">
+      <img src="images/artwork_icon_2.png" alt="" class="artwork-icon artwork-icon-2">
+      <img src="images/artwork_icon_3.png" alt="" class="artwork-icon artwork-icon-3">
+      <img src="images/artwork_icon_4.png" alt="" class="artwork-icon artwork-icon-4">
+    </div>
     <div class="section-header" data-aos="fade-up">
       <div class="section-badge" lang-key="methodology.badge">Methodology</div>
       <h2 class="section-title">
