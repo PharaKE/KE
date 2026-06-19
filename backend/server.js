@@ -146,9 +146,39 @@ const protectRoute = async (req, res, next) => {
 // ── APPLY PROTECTION MIDDLEWARE ── ✅ ADDED
 app.use(protectRoute);
 
-// ── Serve frontend static files ── ✅ MOVED (after protection middleware)
-app.use(express.static(path.join(__dirname, '..')));
-app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+// ── CONFIG INJECTION (MUST be before express.static) ──
+app.use((req, res, next) => {
+    if (req.path.startsWith('/api/') || req.path.match(/\.(css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|map|json)$/)) {
+        return next();
+    }
+    
+    if (!req.path.endsWith('.html') && req.path !== '/' && !req.path.endsWith('/')) {
+        return next();
+    }
+    
+    let targetPath = path.join(__dirname, '..', req.path);
+    if (req.path === '/' || req.path.endsWith('/')) {
+        targetPath = path.join(targetPath, 'index.html');
+    }
+    
+    fs.access(targetPath)
+        .then(() => fs.readFile(targetPath, 'utf-8'))
+        .then(content => {
+            const configScript = `
+                <script>
+                    window.__ENV = {
+                        API_BASE_URL: '${req.protocol}://${req.get('host')}/api',
+                        RAG_BACKEND_URL: '${process.env.RAG_BACKEND_URL || 'http://127.0.0.1:8000'}',
+                    };
+                    console.log('[Config] Injected from server:', window.__ENV);
+                </script>
+            `;
+            const modified = content.replace('</head>', configScript + '</head>');
+            res.send(modified);
+        })
+        .catch(() => next());
+});
+
 
 // ══════════════════════════════════════════
 // Middleware
@@ -297,54 +327,7 @@ app.get('/api/config', (req, res) => {
     });
 });
 
-// ── Serve frontend static files with config injection ──
-// Replace your existing static file serving with this:
-
-// Middleware to inject config into HTML files
-app.use((req, res, next) => {
-    // Skip API routes and static assets
-    if (req.path.startsWith('/api/') || req.path.match(/\.(css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|map|json)$/)) {
-        return next();
-    }
-    
-    // Only process HTML files
-    const filePath = path.join(__dirname, '..', req.path);
-    
-    // Check if it's an HTML file
-    if (!req.path.endsWith('.html') && req.path !== '/' && !req.path.endsWith('/')) {
-        return next();
-    }
-    
-    // If it's a directory path, serve index.html
-    let targetPath = filePath;
-    if (req.path === '/' || req.path.endsWith('/')) {
-        targetPath = path.join(filePath, 'index.html');
-    }
-    
-    // Try to read and inject config
-    fs.access(targetPath, fs.constants.F_OK)
-        .then(() => fs.readFile(targetPath, 'utf-8'))
-        .then(content => {
-            // Build config script
-            const configScript = `
-                <script>
-                    window.__ENV = {
-                        API_BASE_URL: '${req.protocol}://${req.get('host')}/api',
-                        RAG_BACKEND_URL: '${process.env.RAG_BACKEND_URL || 'http://127.0.0.1:8000'}',
-                    };
-                    console.log('[Config] Injected from server:', window.__ENV);
-                </script>
-            `;
-            
-            // Inject before </head>
-            const modified = content.replace('</head>', configScript + '</head>');
-            res.send(modified);
-        })
-        .catch(() => {
-            // File not found, let express.static handle it
-            next();
-        });
-});
+// ── Serve frontend static files with config injection ─
 
 // Then serve static files
 app.use(express.static(path.join(__dirname, '..')));
