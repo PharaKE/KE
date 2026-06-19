@@ -685,13 +685,13 @@ function toggleHistoryPanel() {
 
     if (window.innerWidth <= 768) {
         // Mobile: slide in/out as overlay
-        const isOpen = panel.classList.contains('mobile-open');
+        const isOpen = panel.classList.contains('open');
         if (isOpen) {
-            panel.classList.remove('mobile-open');
+            panel.classList.remove('open');
             document.getElementById('sidebarOverlay').classList.remove('active');
             historyPanelOpen = false;
         } else {
-            panel.classList.add('mobile-open');
+            panel.classList.add('open');
             document.getElementById('sidebarOverlay').classList.add('active');
             historyPanelOpen = true;
         }
