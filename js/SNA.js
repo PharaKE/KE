@@ -193,7 +193,7 @@ function toggleMobileSidebar() {
 // Replace the existing loadData function with this:
 
 // ═══ CONFIGURATION ═══
-const API_BASE_URL = 'http://localhost:3000/api';
+const API_BASE_URL = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
 
 // ─── DATA LOAD ───
 async function loadData() {

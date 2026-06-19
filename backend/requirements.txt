@@ -1,0 +1,11 @@
+sentence-transformers==3.1.1
+faiss-cpu
+numpy
+pydantic
+asyncpg
+python-dotenv
+PyPDF2
+fastapi
+uvicorn[standard]
+httpx
+python-multipart

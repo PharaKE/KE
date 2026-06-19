@@ -17,7 +17,7 @@ psql -d ess_database -f migrations/005_content_schema.sql
 # creates a new package.json (optional)
 npm init -y
 # Install node.js backend dependdencies
-npm install express cors pg bcrypt jsonwebtoken dotenv multer node-fetch faiss-node @xenova/transformers form-data
+npm install express cors pg bcrypt jsonwebtoken dotenv multer node-fetch faiss-node @xenova/transformers form-data cookie-parser
 npm install --save-dev nodemon
 # Install RAG — Python Dependencies
 pip install -r requirements.txt
@@ -39,7 +39,7 @@ node scripts/seed_admin.js  # run once to create admin
 
 # 7. Start the server
 # Terminal 1
-node backend/server.js
+cd backend   node backend/server.js or npm run dev
 
 # Terminal 2
-uvicorn ke_rag_backend:app --host 127.0.0.1 --port 8000
+cd backend   uvicorn ke_rag_backend:app --port 8000

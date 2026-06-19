@@ -5,7 +5,7 @@
 ═══════════════════════════════════════ */
 
 // ── Configuration ──
-const API_BASE = 'http://localhost:3000'; // Auto-detect base URL
+const API_BASE = window.__ENV?.API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
 const CHAT_API = `${API_BASE}/api/chat`;
 const CONVERSATIONS_API = `${API_BASE}/api/chat/conversations`;
 const MODELS_API = `${API_BASE}/api/chat/models`;

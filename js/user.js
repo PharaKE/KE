@@ -2,7 +2,7 @@
    KE · user.js — Profile Page
 ════════════════════════════════ */
 
-const API_BASE = 'http://localhost:3000/api';
+const API_BASE = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
 
 /* ── Authentication Check ── */
 function checkAuth() {

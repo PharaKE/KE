@@ -3,7 +3,64 @@
    Real API version — all live data
 ════════════════════════════════ */
 
-const API = 'http://localhost:3000/api';
+const API = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
+
+// ── Check admin access (server will also protect, but this gives better UX) ──
+(function checkAdminAccess() {
+    const token = localStorage.getItem('ess_token');
+    if (!token) {
+        window.location.href = 'login.html?redirect=' + encodeURIComponent(window.location.pathname);
+        return;
+    }
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        if (payload.accessLevel !== 'admin') {
+            window.location.href = 'user.html';
+            return;
+        }
+    } catch (e) {
+        window.location.href = 'login.html';
+    }
+})();
+
+
+// Add this helper function at the top of your admin.js
+function safeSetText(id, text) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.textContent = text;
+    return true;
+  }
+  console.warn(`Element with id "${id}" not found`);
+  return false;
+}
+
+// At the top of admin.js
+function checkAdminAccess() {
+    const token = getToken();
+    if (!token) {
+        window.location.href = 'login.html?redirect=' + encodeURIComponent(window.location.pathname);
+        return false;
+    }
+    
+    // Decode token to check admin status
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        if (payload.accessLevel !== 'admin') {
+            window.location.href = 'user.html';
+            return false;
+        }
+        return true;
+    } catch (e) {
+        window.location.href = 'login.html';
+        return false;
+    }
+}
+
+// Call at the beginning
+if (!checkAdminAccess()) {
+    // The function handles redirect
+}
 
 // ── Auth token ──────────────────────────────────────────────────────
 function getToken() { return localStorage.getItem('ess_token'); }
@@ -28,6 +85,7 @@ async function apiCall(endpoint, options = {}) {
   if (!res.ok) throw new Error(data.error || 'Request failed');
   return data;
 }
+
 
 // multipart/form-data upload (no Content-Type header so browser sets boundary)
 async function apiUpload(endpoint, formData) {
@@ -352,6 +410,9 @@ function openEditUser(id) {
   }
   
   // Normal editable form for non-admin users
+  // Store the user object in a closure for later use
+  const userData = u;
+  
   openModal(`Edit User — ${u.full_name}`, `
     <div class="form-grid">
       <div class="form-group"><label class="form-label">Full Name</label><input class="form-input" id="eu-name" value="${u.full_name || ''}"></div>
@@ -392,8 +453,11 @@ function openEditUser(id) {
       const isActive = document.getElementById('eu-status').value === 'true';
       const newPassword = document.getElementById('eu-pw').value;
       
-      // Show proper modal confirmation
+      // Show proper modal confirmation - FIXED: use a properly scoped resolve
       const confirmSave = await new Promise((resolve) => {
+        // Store resolve in a variable that can be accessed by the buttons
+        const resolveFn = resolve;
+        
         openModal('Confirm Changes', `
           <div style="text-align:center;padding:8px 0">
             <div style="width:56px;height:56px;border-radius:50%;background:rgba(26,155,95,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
@@ -414,16 +478,22 @@ function openEditUser(id) {
             </div>
             <div style="font-size:11px;color:var(--text-light);margin-top:12px">This action will update the database permanently.</div>
           </div>`,
-          () => { resolve(true); closeModal(); },
+          () => { resolveFn(true); closeModal(); },
           'Save Changes'
         );
-        // Set custom buttons
+        
+        // Override the modal foot buttons - FIXED: use resolveFn directly
         const modalFoot = document.getElementById('modal-foot');
         modalFoot.innerHTML = `
-          <button class="btn btn-ghost" onclick="closeModal(); resolve(false)">Cancel</button>
-          <button class="btn btn-primary" onclick="closeModal(); resolve(true)">Save Changes</button>
+          <button class="btn btn-ghost" onclick="window._resolveFn(false); closeModal();">Cancel</button>
+          <button class="btn btn-primary" onclick="window._resolveFn(true); closeModal();">Save Changes</button>
         `;
+        // Store resolve function globally for the buttons to access
+        window._resolveFn = resolveFn;
       });
+      
+      // Clean up
+      delete window._resolveFn;
       
       if (!confirmSave) return;
       
@@ -2428,6 +2498,7 @@ async function loadAdminProfile() {
 }
 
 
+// Then your saveAdminProfile function should be:
 async function saveAdminProfile() {
   const currentName = document.getElementById('settings-name-display').textContent;
   const name = document.getElementById('settings-name').value.trim();
@@ -2473,10 +2544,14 @@ async function saveAdminProfile() {
             organization: organization,
           }),
         });
-        document.getElementById('settings-name-display').textContent = currentName;
-        document.getElementById('sidebar-admin-name').textContent = currentName;
-        document.getElementById('settings-avatar-letter').textContent = currentName[0].toUpperCase();
-        document.getElementById('sidebar-avatar-letter').textContent = currentName[0].toUpperCase();
+        
+        // Update UI elements safely using the helper
+        safeSetText('settings-name-display', currentName);
+        safeSetText('sidebar-admin-name', currentName);
+        safeSetText('settings-avatar-letter', currentName[0].toUpperCase());
+        safeSetText('sidebar-avatar-letter', currentName[0].toUpperCase());
+        safeSetText('modal-avatar-letter', currentName[0].toUpperCase()); // if it exists
+        
         showToast('Profile updated successfully!');
         closeModal();
       } catch (err) { 

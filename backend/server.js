@@ -6,6 +6,7 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const fs = require('fs').promises;
 const multer = require('multer');
+const cookieParser = require('cookie-parser'); // ✅ ADDED
 
 // Load .env from ROOT directory
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
@@ -38,12 +39,114 @@ const pool = new Pool({
     port: process.env.DB_PORT,
 });
 
+// ── PUBLIC PAGES (no auth required) ── ✅ ADDED
+const PUBLIC_PAGES = new Set([
+    '/',
+    '/index.html',
+    '/login.html',
+    '/term.html',
+    '/aboutke.html'
+]);
+
+// ── ADMIN-ONLY PAGES ── ✅ ADDED
+const ADMIN_PAGES = new Set([
+    '/admin.html',
+    '/admin'
+]);
+
+// ── PRO-ONLY PAGES (SNA, Chatbot) ── ✅ ADDED
+const PRO_PAGES = new Set([
+    '/SNA.html',
+    '/chatbot.html'
+]);
+
+// ── COOKIE & CORS ──
+app.use(cookieParser());
+
+const isProduction = process.env.NODE_ENV === 'production';
+
 app.use(cors({
-    origin: ['http://127.0.0.1:5500', 'http://localhost:5500', 'http://localhost:3000'],
+    origin: isProduction ? true : true, // Allow all origins
     credentials: true
-})); 
+}));
+
 app.use(express.json());
-// ── Serve frontend static files ──
+
+// ── ROUTE PROTECTION MIDDLEWARE ── ✅ ADDED
+const protectRoute = async (req, res, next) => {
+    // Skip API routes (they already have authentication)
+    if (req.path.startsWith('/api/')) {
+        return next();
+    }
+    
+    // Skip static assets (CSS, JS, images, etc.)
+    if (req.path.match(/\.(css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|map|json)$/)) {
+        return next();
+    }
+    
+    // Skip public pages
+    if (PUBLIC_PAGES.has(req.path) || req.path === '') {
+        return next();
+    }
+    
+    // Get token from cookie
+    let token = req.cookies['ess_token'] || req.cookies['token'];
+    
+    // Also check Authorization header (for API-like requests to HTML)
+    const authHeader = req.headers['authorization'];
+    if (!token && authHeader && authHeader.startsWith('Bearer ')) {
+        token = authHeader.substring(7);
+    }
+    
+    if (!token) {
+        return res.redirect('/login.html?redirect=' + encodeURIComponent(req.path));
+    }
+    
+    try {
+        // Verify token
+        const decoded = jwt.verify(token, JWT_SECRET);
+        
+        // Verify session is still valid
+        const sessionResult = await pool.query(
+            `SELECT s.is_valid, s.expires_at, u.access_level 
+             FROM login_sessions s
+             JOIN users u ON s.user_id = u.id
+             WHERE s.session_token = $1 AND s.user_id = $2`,
+            [token, decoded.userId]
+        );
+        
+        if (sessionResult.rows.length === 0 || !sessionResult.rows[0].is_valid || 
+            new Date(sessionResult.rows[0].expires_at) < new Date()) {
+            return res.redirect('/login.html?redirect=' + encodeURIComponent(req.path));
+        }
+        
+        const accessLevel = sessionResult.rows[0].access_level;
+        
+        // Check admin-only pages
+        if (ADMIN_PAGES.has(req.path) && accessLevel !== 'admin') {
+            return res.redirect('/user.html');
+        }
+        
+        // Check pro-only pages
+        if (PRO_PAGES.has(req.path) && accessLevel === 'standard') {
+            return res.redirect('/GEI.html');
+        }
+        
+        // Store user info in request
+        req.user = decoded;
+        req.accessLevel = accessLevel;
+        next();
+        
+    } catch (error) {
+        console.error('Route protection error:', error);
+        return res.redirect('/login.html?redirect=' + encodeURIComponent(req.path));
+    }
+};
+
+// ── APPLY PROTECTION MIDDLEWARE ── ✅ ADDED
+app.use(protectRoute);
+
+// ── Serve frontend static files ── ✅ MOVED (after protection middleware)
 app.use(express.static(path.join(__dirname, '..')));
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
@@ -177,6 +280,92 @@ app.get('/api/health', async (req, res) => {
     });
 });
 
+
+// ══════════════════════════════════════════
+// CONFIGURATION ENDPOINT
+// ══════════════════════════════════════════
+
+// Serve frontend configuration
+app.get('/api/config', (req, res) => {
+    const protocol = req.protocol;
+    const host = req.get('host');
+    const baseUrl = `${protocol}://${host}`;
+    
+    res.json({
+        apiBaseUrl: baseUrl,
+        ragBackendUrl: process.env.RAG_BACKEND_URL || 'http://127.0.0.1:8000',
+    });
+});
+
+// ── Serve frontend static files with config injection ──
+// Replace your existing static file serving with this:
+
+// Middleware to inject config into HTML files
+app.use((req, res, next) => {
+    // Skip API routes and static assets
+    if (req.path.startsWith('/api/') || req.path.match(/\.(css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|map|json)$/)) {
+        return next();
+    }
+    
+    // Only process HTML files
+    const filePath = path.join(__dirname, '..', req.path);
+    
+    // Check if it's an HTML file
+    if (!req.path.endsWith('.html') && req.path !== '/' && !req.path.endsWith('/')) {
+        return next();
+    }
+    
+    // If it's a directory path, serve index.html
+    let targetPath = filePath;
+    if (req.path === '/' || req.path.endsWith('/')) {
+        targetPath = path.join(filePath, 'index.html');
+    }
+    
+    // Try to read and inject config
+    fs.access(targetPath, fs.constants.F_OK)
+        .then(() => fs.readFile(targetPath, 'utf-8'))
+        .then(content => {
+            // Build config script
+            const configScript = `
+                <script>
+                    window.__ENV = {
+                        API_BASE_URL: '${req.protocol}://${req.get('host')}/api',
+                        RAG_BACKEND_URL: '${process.env.RAG_BACKEND_URL || 'http://127.0.0.1:8000'}',
+                    };
+                    console.log('[Config] Injected from server:', window.__ENV);
+                </script>
+            `;
+            
+            // Inject before </head>
+            const modified = content.replace('</head>', configScript + '</head>');
+            res.send(modified);
+        })
+        .catch(() => {
+            // File not found, let express.static handle it
+            next();
+        });
+});
+
+// Then serve static files
+app.use(express.static(path.join(__dirname, '..')));
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
+
+// ══════════════════════════════════════════
+// CONFIGURATION ENDPOINT
+// ══════════════════════════════════════════
+
+// Serve frontend configuration
+app.get('/api/config', (req, res) => {
+    const protocol = req.protocol;
+    const host = req.get('host');
+    const baseUrl = `${protocol}://${host}`;
+    
+    res.json({
+        apiBaseUrl: baseUrl,
+        ragBackendUrl: process.env.RAG_BACKEND_URL || 'http://127.0.0.1:8000',
+    });
+});
+
 // ══════════════════════════════════════════
 // AUTHENTICATION ENDPOINTS
 // ══════════════════════════════════════════
@@ -282,6 +471,14 @@ app.post('/api/auth/login', async (req, res) => {
             [user.id, token, expiresAt]
         );
         
+        // ── SET COOKIE for HTML page access ── ✅ ADDED
+        res.cookie('ess_token', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'strict',
+            maxAge: 24 * 60 * 60 * 1000 // 24 hours
+        });
+        
         res.json({
             message: 'Sign in successful',
             token,
@@ -309,6 +506,9 @@ app.post('/api/auth/logout', authenticateToken, async (req, res) => {
             'UPDATE login_sessions SET is_valid = false WHERE session_token = $1',
             [token]
         );
+        
+        // Clear cookie ✅ ADDED
+        res.clearCookie('ess_token');
         
         res.json({ message: 'Logged out successfully' });
     } catch (error) {
@@ -2530,6 +2730,12 @@ const startServer = async () => {
             console.log(`  ESS Backend Server running on http://localhost:${PORT}`);
             console.log(`  API Base URL: http://localhost:${PORT}/api`);
             console.log(`  RAG Backend:  ${RAG_BACKEND_URL}`);
+            console.log(`${'='.repeat(55)}`);
+            console.log(`\n  🔒 PROTECTED PAGES (Server-side):`);
+            console.log(`    ✅ /admin.html - Admin only`);
+            console.log(`    ✅ /SNA.html - Pro/Admin only`);
+            console.log(`    ✅ /chatbot.html - Pro/Admin only`);
+            console.log(`    🌐 /index.html, /login.html - Public`);
             console.log(`${'='.repeat(55)}`);
             console.log(`\n  Authentication Endpoints:`);
             console.log(`    POST /api/auth/register`);

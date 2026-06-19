@@ -1,0 +1,85 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: ess_db
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-ess_database}
+    ports:
+      - "5433:5432" # Map host 5433 to container 5432 to avoid conflicts with local pg
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d # Auto-run migrations on first startup
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-postgres} -d ${DB_NAME:-ess_database}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - ess_network
+
+  rag-backend:
+    build:
+      context: .
+      dockerfile: Dockerfile.rag
+    container_name: ess_rag
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Pass all DB and Groq configs. It reads the SAME .env file.
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      GROQ_MODEL: ${GROQ_MODEL:-llama-3.3-70b-versatile}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-ess_database}
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+    networks:
+      - ess_network
+    # Expose port 8000 only to the internal Docker network
+    expose:
+      - "8000"
+
+  express-app:
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    container_name: ess_express
+    ports:
+      - "3000:3000" # Map host 3001 to container 3000
+    depends_on:
+      rag-backend:
+        condition: service_started
+      db:
+        condition: service_healthy
+    environment:
+      # Node.js app will use these for its DB connection and RAG proxy
+      DB_USER: ${DB_USER:-postgres}
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-ess_database}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_PORT: 5432
+      PORT: 3000
+      NODE_ENV: development
+      JWT_SECRET: ${JWT_SECRET}
+      GROQ_API_KEY: ${GROQ_API_KEY}
+      RAG_BACKEND_URL: http://rag-backend:8000
+      ADMIN_NAME: ${ADMIN_NAME}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+    networks:
+      - ess_network
+    # Mount your local code for live-reloading with nodemon
+    volumes:
+      - .:/app
+      - /app/node_modules # Anonymous volume to prevent overwriting container's node_modules
+
+networks:
+  ess_network:
+    driver: bridge
+
+volumes:
+  postgres_data:

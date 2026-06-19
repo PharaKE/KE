@@ -7,14 +7,15 @@ let allItems     = [];
 let currentFilter = 'all';
 let currentSearch = '';
 
+const API_BASE_URL = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
 // ─── FETCH FROM DB ───
 async function loadReports() {
     try {
         // Fetch each type separately so order is guaranteed per group
         const [annualRes, researchRes, globalRes] = await Promise.all([
-            fetch('/api/content?type=annual'),
-            fetch('/api/content?type=research'),
-            fetch('/api/content?type=global'),
+            fetch(`${API_BASE_URL}/content?type=annual`),
+            fetch(`${API_BASE_URL}/content?type=research`),
+            fetch(`${API_BASE_URL}/content?type=global`),
         ]);
         const [annual, research, global] = await Promise.all([
             annualRes.json(), researchRes.json(), globalRes.json()

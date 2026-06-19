@@ -2,12 +2,13 @@
    KE · Kumu & EDA — kumu_eda.js
 ════════════════════════════════ */
 
+const API_BASE_URL = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
 async function loadContent() {
     try {
         const [kumuRes, edaRes, lookerRes] = await Promise.all([
-            fetch('/api/content?type=kumu'),
-            fetch('/api/content?type=eda'),
-            fetch('/api/content?type=looker'),
+            fetch(`${API_BASE_URL}/content?type=kumu`),
+            fetch(`${API_BASE_URL}/content?type=eda`),
+            fetch(`${API_BASE_URL}/content?type=looker`),
         ]);
         const [kumuItems, edaItems, lookerItems] = await Promise.all([
             kumuRes.json(), edaRes.json(), lookerRes.json()

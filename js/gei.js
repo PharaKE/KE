@@ -4,7 +4,7 @@
    ═══════════════════════════════ */
 
 // ─── CONSTANTS ───
-const API_BASE_URL = 'http://localhost:3000/api';
+const API_BASE_URL = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
 let GEI = null;
 const YEARS = ['2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025'];
 const PILLARS = ['economic','human_capital','connectedness','governance','market_potential'];
@@ -522,8 +522,6 @@ function setTablePillar(pillar) {
   document.querySelectorAll('.pillar-tab').forEach(b => b.classList.remove('active'));
   const activeTab = document.getElementById('ptab-' + pillar);
   if (activeTab) activeTab.classList.add('active');
-  const hdr = document.getElementById('main-table-score-header');
-  if (hdr) hdr.textContent = PILLAR_META[pillar]?.label || 'Score';
   if (GEI) renderMainTable(getFiltered());
 }
 
