@@ -327,27 +327,10 @@ app.get('/api/config', (req, res) => {
     });
 });
 
-// ── Serve frontend static files with config injection ─
-
 // Then serve static files
 app.use(express.static(path.join(__dirname, '..')));
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
-// ══════════════════════════════════════════
-// CONFIGURATION ENDPOINT
-// ══════════════════════════════════════════
-
-// Serve frontend configuration
-app.get('/api/config', (req, res) => {
-    const protocol = req.protocol;
-    const host = req.get('host');
-    const baseUrl = `${protocol}://${host}`;
-    
-    res.json({
-        apiBaseUrl: baseUrl,
-        ragBackendUrl: process.env.RAG_BACKEND_URL || 'http://127.0.0.1:8000',
-    });
-});
 
 // ══════════════════════════════════════════
 // AUTHENTICATION ENDPOINTS
@@ -458,7 +441,7 @@ app.post('/api/auth/login', async (req, res) => {
         res.cookie('ess_token', token, {
             httpOnly: true,
             secure: process.env.NODE_ENV === 'production',
-            sameSite: 'strict',
+            sameSite: 'lax',
             maxAge: 24 * 60 * 60 * 1000 // 24 hours
         });
         
