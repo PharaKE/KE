@@ -4,7 +4,7 @@ FROM node:20-slim
 # Set the working directory
 WORKDIR /app
 
-RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates && rm -rf /var/lib/apt/lists/*
 
 # Copy package files and install ALL dependencies (including dev like nodemon)
 COPY package*.json ./
