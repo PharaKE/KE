@@ -7,15 +7,15 @@ let allItems     = [];
 let currentFilter = 'all';
 let currentSearch = '';
 
-const API_BASE_URL = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
+const API_BASE_URL = window.__ENV?.API_BASE_URL || `${window.location.origin}/api`;
 // ─── FETCH FROM DB ───
 async function loadReports() {
     try {
         // Fetch each type separately so order is guaranteed per group
         const [annualRes, researchRes, globalRes] = await Promise.all([
-            fetch(`${API_BASE_URL}/content?type=annual`),
-            fetch(`${API_BASE_URL}/content?type=research`),
-            fetch(`${API_BASE_URL}/content?type=global`),
+            fetch(`${API_BASE_URL}/content?type=annual`,   { credentials: 'include' }),
+            fetch(`${API_BASE_URL}/content?type=research`, { credentials: 'include' }),
+            fetch(`${API_BASE_URL}/content?type=global`,   { credentials: 'include' }),
         ]);
         const [annual, research, global] = await Promise.all([
             annualRes.json(), researchRes.json(), globalRes.json()
@@ -30,6 +30,24 @@ async function loadReports() {
         updateHeroStats(allItems);
     } catch (err) {
         console.error('Failed to load reports:', err);
+    }
+}
+
+function checkAccessLevel() {
+    const token = localStorage.getItem('ess_token');
+    if (!token) {
+        window.location.href = 'login.html';
+        return false;
+    }
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const accessLevel = payload.accessLevel || 'standard';
+        // Reports is accessible to both standard and pro users
+        window.userAccessLevel = accessLevel;
+        return true;
+    } catch (e) {
+        window.location.href = 'login.html';
+        return false;
     }
 }
 
@@ -204,6 +222,9 @@ function toggleMobileSidebar() {
 
 // ─── INIT ───
 window.addEventListener('DOMContentLoaded', () => {
+    // Add access check here
+    if (!checkAccessLevel()) return;
+    
     loadReports();
     setTimeout(() => {
         const loader = document.getElementById('loader');

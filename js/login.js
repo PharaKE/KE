@@ -2,7 +2,7 @@
    KE · Login — login.js
 ════════════════════════════════ */
 
-const API_BASE = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
+const API_BASE = window.__ENV?.API_BASE_URL || `${window.location.origin}/api`;
 
 function switchTab(tab) {
   ['login', 'register'].forEach(t => {
@@ -25,6 +25,7 @@ async function handleLogin() {
     const response = await fetch(`${API_BASE}/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({ fullName: name, password: pass })
     });
 
@@ -71,6 +72,7 @@ async function handleRegister() {
     const response = await fetch(`${API_BASE}/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({ fullName: name, gender, position, organization: org, password: pass })
     });
 
@@ -88,6 +90,7 @@ async function handleRegister() {
         const loginResponse = await fetch(`${API_BASE}/auth/login`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          credentials: 'include',
           body: JSON.stringify({ fullName: name, password: pass })
         });
 
@@ -102,6 +105,7 @@ async function handleRegister() {
         localStorage.setItem('ess_user', JSON.stringify(loginData.user));
 
         // Redirect to user page
+        await new Promise(r => setTimeout(r, 200)); 
         window.location.href = loginData.user.accessLevel === 'admin' ? 'admin.html' : 'user.html';
       } catch (error) {
         // If auto-login fails, fallback to login tab
@@ -115,6 +119,33 @@ async function handleRegister() {
     showToast(error.message, false);
   }
 }
+
+
+async function handleGoogleCredential(response) {
+    try {
+        const res = await fetch(`${API_BASE}/auth/google`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include', // so the ess_token cookie gets set
+            body: JSON.stringify({ credential: response.credential })
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+            showToast(data.error || 'Google sign-in failed', false);
+            return;
+        }
+
+        localStorage.setItem('ess_token', data.token);
+        localStorage.setItem('ess_user', JSON.stringify(data.user));
+        showToast('Signed in successfully!');
+        setTimeout(() => { window.location.href = '/GEI.html'; }, 800); // or wherever you land users
+    } catch (err) {
+        console.error(err);
+        showToast('Something went wrong', false);
+    }
+}
+
 
 function togglePwd(id, btn) {
   const input = document.getElementById(id);
@@ -205,11 +236,11 @@ function updateLanguage(lang) {
   const featData = isKh ? [
     { title: 'ការវិភាគបណ្តាញទំនាក់ទំនង (SNA)', desc: 'គំនូសផែនទីទំនាក់ទំនងសហគ្រិនចំនួន ៣៩០+ នៅទូទាំងទីក្រុងធំៗចំនួន ៣' },
     { title: 'សន្ទស្សន៍សហគ្រិនភាពសកល​(GEI)', desc: 'តាមដានចំណាត់ថ្នាក់របស់កម្ពុជាលើសូចនាករសំខាន់ៗចំនួន ១៤ លើវិស័យសហគ្រិនភាព' },
-    { title: 'ជំនួយការសហគ្រិន AI', desc: 'ចម្លើយរបស់អ្នកជំនាញ (AI) សម្រាប់ដំណើរការសហគ្រិនភាពរបស់អ្នក' },
+    { title: 'ការតាមដានប្រព័ន្ធអេកូឡូស៊ីសហគ្រិនភាព', desc: 'តាមដានការអភិវឌ្ឍន៍ និងដំណើរការរបស់ប្រព័ន្ធអេកូឡូស៊ីសហគ្រិនភាព' },
   ] : [
     { title: 'Social Network Analysis', desc: 'Map 390+ entrepreneur connections across 3 cities' },
     { title: 'Global Entrepreneurship Index', desc: 'Track Cambodia\'s ranking across 14 key indicators' },
-    { title: 'AI Business Assistant', desc: 'Instant expert answers for your entrepreneurship journey' },
+    { title: 'Ecosystem Tracking', desc: 'Monitor the development and performance of the entrepreneurial ecosystem' },
   ];
 
   featTitles.forEach((el, i) => { if (featData[i]) el.textContent = featData[i].title; });
@@ -359,8 +390,8 @@ function updateLanguage(lang) {
   const copyright = document.querySelector('.copyright');
   if (copyright) {
     copyright.textContent = isKh
-      ? '© ២០២៦ សូមរក្សាសិទ្ធិដោយ ·​​ សហគ្រិនខ្មែរ'
-      : '© 2026 Khmer Enterprise · All rights reserved';
+      ? '© ២០២៦ សូមរក្សាសិទ្ធិដោយ ·​​ សហគ្រិនខ្មែ និង Swisscontact'
+      : '© 2026 Khmer Enterprise & Swisscontact · All rights reserved';
   }
 
   // ═══════ TOGGLE BUTTONS (sync both desktop & mobile) ═══════
@@ -379,4 +410,28 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('reg-confirm').addEventListener('keydown', e => {
     if (e.key === 'Enter') handleRegister();
   });
+});
+
+function renderGoogleButton() {
+  const container = document.getElementById('googleBtnContainer');
+  if (window.google && container) {
+    container.innerHTML = ''; // clear previous render
+    google.accounts.id.renderButton(container, {
+      type: 'standard',
+      shape: 'pill',
+      theme: 'outline',
+      text: 'signin_with',
+      size: 'large',
+      logo_alignment: 'center',
+      width: Math.min(container.offsetWidth, 400) // clamp to Google's max
+    });
+  }
+}
+
+window.addEventListener('load', renderGoogleButton);
+
+let resizeTimeout;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(renderGoogleButton, 200); // debounce
 });

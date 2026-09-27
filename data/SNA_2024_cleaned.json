@@ -12,6 +12,8 @@
   "sna_overall": [
     {
       "City": "Phnom Penh",
+      "Latitude": 11.5564,
+      "Longitude": 104.9282,
       "Total Entrepreneurs": 270.0,
       "Rigistered": 160.0,
       "Not Registered": 83.0,
@@ -29,6 +31,8 @@
     },
     {
       "City": "Siem Reap",
+      "Latitude": 13.3633,
+      "Longitude": 103.8564,
       "Total Entrepreneurs": 60.0,
       "Rigistered": 50.0,
       "Not Registered": 10.0,
@@ -46,6 +50,8 @@
     },
     {
       "City": "Battambang",
+      "Latitude": 13.1027,
+      "Longitude": 103.1982,
       "Total Entrepreneurs": 60.0,
       "Rigistered": 30.0,
       "Not Registered": 29.0,

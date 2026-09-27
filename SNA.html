@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="css/SNA.css">
 <link rel="stylesheet" href="css/logout.css">
 <link rel="icon" type="image/x-icon" href="images/favicon.ico">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 </head>
 <body>
@@ -67,6 +69,16 @@
     <nav class="sidebar-nav">
       <div class="nav-section">Systems</div>
       <!-- Active system indicator -->
+      <div class="nav-item" onclick="window.location.href='ecotrack.html'">
+        <span class="icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/>
+            <path d="m19 9-5 5-4-4-3 3"/>
+            <circle cx="19" cy="9" r="2"/>
+          </svg>
+        </span>
+        Ecosystem Tracking
+      </div>
       <div class="nav-item" onclick="window.location.href='GEI.html'">
         <span class="icon">
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
@@ -78,12 +90,6 @@
           <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
         </span>
         Social Network Analysis
-      </div>
-      <div class="nav-item" onclick="window.location.href='kumu_eda.html'">
-        <span class="icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="10" ry="4"/><path d="M2 12c0 4.418 4.477 8 10 8s10-3.582 10-8"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
-        </span>
-        Kumu &amp; EDA
       </div>
       <div class="nav-item" onclick="window.location.href='report.html'">
         <span class="icon">
@@ -121,7 +127,7 @@
       <img src="images/artwork_3.png" alt="" class="sidebar-artwork-img">
     </div>
     <div class="sidebar-footer">
-      <p>© 2026 All rights reserved <br>◉ Khmer Enterprise </p>
+      <p>© 2026 All rights reserved <br>◉ Khmer Enterprise & Swisscontact</p>
     </div>
   </aside>
 
@@ -151,9 +157,9 @@
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           Mentorship
         </button>
-        <button class="top-nav-item" onclick="showPage('entrepreneurs')" data-page="entrepreneurs">
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-          Directory
+        <button class="top-nav-item" onclick="showPage('kumu-eda')" data-page="kumu-eda">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="4"/><path d="M2 12c0 4.418 4.477 8 10 8s10-3.582 10-8"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
+          Kumu &amp; EDA
         </button>
       </nav>
 
@@ -170,7 +176,7 @@
       <div class="kpi-grid fade-in stagger-1"> 
         <div class="kpi-card">
           <div class="kpi-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
           </div>
           <div class="kpi-label">Total Entrepreneurs</div>
           <div class="kpi-value blue">390</div>
@@ -178,7 +184,7 @@
         </div>
         <div class="kpi-card">
           <div class="kpi-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-handshake-icon lucide-handshake"><path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2"/><path d="M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3"/><path d="M3 4h8"/></svg>
           </div>
           <div class="kpi-label">ESO Support Rate</div>
           <div class="kpi-value green" id="kpi-eso-rate">—</div>
@@ -194,7 +200,7 @@
         </div>
         <div class="kpi-card">
           <div class="kpi-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#c87000" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--orange-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
           </div>
           <div class="kpi-label">Funding Access Rate</div>
           <div class="kpi-value orange" id="kpi-fund-rate">—</div>
@@ -206,7 +212,25 @@
       <div class="grid-2-1 fade-in stagger-2">
         <div class="glass-card">
           <div class="card-title"><div class="card-title-dot blue"></div>City-by-City Breakdown</div>
-          <div class="chart-wrap"><canvas id="cityOverviewChart"></canvas></div>
+          <div class="chart-wrap" id="map-container" style="height:400px; position:relative; border-radius:8px; overflow:hidden;">
+          <div id="cambodia-map" style="height:100%; width:100%;"></div>
+          <!-- Map legend -->
+          <div id="map-legend" style="position:absolute; bottom:15px; right:15px; background:rgba(255,255,255,0.92); backdrop-filter:blur(8px); padding:12px 14px; border-radius:10px; box-shadow:0 4px 16px rgba(0,0,0,0.12); font-size:11px; border:1px solid rgba(255,255,255,0.9); z-index:10; min-width:110px;">
+              <div style="font-weight:700; color:var(--text-dark); margin-bottom:6px;">📍 Entrepreneurs</div>
+              <div style="display:flex; align-items:center; gap:6px; margin-bottom:3px;">
+                  <span style="display:inline-block; width:14px; height:14px; border-radius:50%; background:#1a9b5f; border:1px solid rgba(0,0,0,0.08);"></span>
+                  <span style="color:var(--text-mid);">Phnom Penh <strong style="color:var(--text-dark);" id="map-pp-count">—</strong></span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px; margin-bottom:3px;">
+                  <span style="display:inline-block; width:14px; height:14px; border-radius:50%; background:#1a6bb5; border:1px solid rgba(0,0,0,0.08);"></span>
+                  <span style="color:var(--text-mid);">Siem Reap <strong style="color:var(--text-dark);" id="map-sr-count">—</strong></span>
+              </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                  <span style="display:inline-block; width:14px; height:14px; border-radius:50%; background:#c8b800; border:1px solid rgba(0,0,0,0.08);"></span>
+                  <span style="color:var(--text-mid);">Battambang <strong style="color:var(--text-dark);" id="map-bb-count">—</strong></span>
+              </div>
+          </div>
+      </div>
         </div>
         <div class="glass-card">
           <div class="card-title"><div class="card-title-dot green"></div>City Summary</div>
@@ -259,19 +283,19 @@
       <!-- ESO KPIs -->
       <div class="kpi-grid fade-in stagger-1" style="grid-template-columns:repeat(3,1fr)">
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-trophy-icon lucide-trophy"><path d="M10 14.66V17a1 1 0 0 1-1 1 2 2 0 0 0-2 2v2"/><path d="M14 14.66V17a1 1 0 0 0 1 1 2 2 0 0 1 2 2v2"/><path d="M17.916 10H19.5A2.5 2.5 0 0 0 22 7.5V5a1 1 0 0 0-1-1h-3"/><path d="M4 22h16"/><path d="M6 9a6 6 0 0 0 12 0V3a1 1 0 0 0-1-1H7a1 1 0 0 0-1 1z"/><path d="M6.084 10H4.5A2.5 2.5 0 0 1 2 7.5V5a1 1 0 0 1 1-1h3"/></svg></div>
           <div class="kpi-label">Top ESO Provider</div>
           <div class="kpi-value blue" style="font-size:18px;line-height:1.2">Khmer Enterprise</div>
           <div class="kpi-sub">89 entrepreneurs supported</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.8"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-podium-icon lucide-podium"><path d="M12 6V2h-1"/><path d="M9 15a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v5a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1v-3a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1"/><path d="M9 21V11a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v10"/></svg></div>
           <div class="kpi-label">Top Support Type</div>
           <div class="kpi-value green" style="font-size:15px;line-height:1.3">Business Planning</div>
           <div class="kpi-sub">124 overall — most delivered</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#e05252" stroke-width="1.8"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search-alert-icon lucide-search-alert"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/><path d="M11 7v4"/><path d="M11 15h.01"/></svg></div>
           <div class="kpi-label">Biggest Gap</div>
           <div class="kpi-value" style="font-size:15px;line-height:1.3;color:#e05252">Business Planning</div>
           <div class="kpi-sub">Gap: 187 needed vs 124 received</div>
@@ -323,13 +347,13 @@
 
       <div class="kpi-grid fade-in stagger-1" style="grid-template-columns:repeat(4,1fr)">
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg></div>
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet-icon lucide-wallet"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg></div>
           <div class="kpi-label">Loans & BFIs</div>
           <div class="kpi-value blue">75</div>
           <div class="kpi-sub">Most common type</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.8"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg></div>
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-hand-coins-icon lucide-hand-coins"><path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/></svg></div>
           <div class="kpi-label">Grants & Prizes</div>
           <div class="kpi-value green">53</div>
           <div class="kpi-sub">Competition-based funding</div>
@@ -341,7 +365,7 @@
           <div class="kpi-sub">Corporate / VC / Angel</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#c87000" stroke-width="1.8"><path d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z"/></svg></div>
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--orange-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-banknote-check-icon lucide-banknote-check"><path d="M11.748 18H4a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v4.875"/><path d="m16 19 2 2 4-4"/><path d="M18 12h.01"/><path d="M6 12h.01"/><circle cx="12" cy="12" r="2"/></svg></div>
           <div class="kpi-label">Debt Financing</div>
           <div class="kpi-value orange">5</div>
           <div class="kpi-sub">Angel / Impact investors</div>
@@ -384,19 +408,19 @@
 
       <div class="kpi-grid fade-in stagger-1" style="grid-template-columns:repeat(3,1fr)">
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg></div>
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-book-open-text-icon lucide-book-open-text"><path d="M12 5v16"/><path d="M16 13h2"/><path d="M16 9h2"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/><path d="M6 13h2"/><path d="M6 9h2"/></svg></div>
           <div class="kpi-label">Mentorship Received</div>
           <div class="kpi-value blue">160</div>
           <div class="kpi-sub">Across all 3 cities</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.8"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-repeat-icon lucide-repeat"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg></div>
           <div class="kpi-label">Peer Exchange</div>
           <div class="kpi-value green">158</div>
           <div class="kpi-sub">Active in peer networks</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--yellow-dark)" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></div>
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--yellow-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layers-arrow-up-icon lucide-layers-arrow-up"><path d="M12 12V2"/><path d="M2 17.002a1 1 0 00.58.91l8.6 3.91a2 2 0 001.65 0l8.58-3.9a1 1 0 00.59-.92"/><path d="M7.674 8.774 2.58 11.09a1 1 0 000 1.822l8.6 3.91a2 2 0 001.65 0l8.58-3.9a1 1 0 00.59-.92 1 1 0 00-.59-.922l-5.078-2.308"/><path d="m9 5 3-3 3 3"/></svg></div>
           <div class="kpi-label">Top Benefit</div>
           <div class="kpi-value" style="color:var(--yellow-dark);font-size:16px;line-height:1.2">Guidance & Expertise</div>
           <div class="kpi-sub">118 entrepreneurs benefited</div>
@@ -431,91 +455,51 @@
       </div>
     </div>
 
-    <!-- ══════ PAGE: ENTREPRENEURS ══════ -->
-    <div class="page fade-in" id="page-entrepreneurs">
-      <div class="section-title"><span>Entrepreneur</span> Directory</div>
-      <div class="section-sub">Full database of 390 surveyed entrepreneurs · Filter by city, sector and business type</div>
-
-      <div class="filters-row">
-        <div class="filter-group">
-          <div class="filter-label">City</div>
-          <select class="filter-select" id="ent-city" onchange="filterEntrepreneurs()">
-            <option value="">All Cities</option>
-            <option value="Phnom Penh">Phnom Penh</option>
-            <option value="Siem Reap">Siem Reap</option>
-            <option value="Battambang">Battambang</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <div class="filter-label">Business Type</div>
-          <select class="filter-select" id="ent-type" onchange="filterEntrepreneurs()">
-            <option value="">All Types</option>
-            <option value="Traditional business">Traditional</option>
-            <option value="Social business">Social</option>
-            <option value="Innovative venture">Innovative</option>
-            <option value="Livelihood sustaining">Livelihood</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <div class="filter-label">Sector</div>
-          <select class="filter-select" id="ent-sector" onchange="filterEntrepreneurs()">
-            <option value="">All Sectors</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <div class="filter-label">Gender</div>
-          <select class="filter-select" id="ent-gender" onchange="filterEntrepreneurs()">
-            <option value="">All</option>
-            <option value="Female">Female</option>
-            <option value="Male">Male</option>
-          </select>
-        </div>
-        <div class="filter-group">
-          <div class="filter-label">&nbsp;</div>
-          <button class="filter-btn" onclick="resetEntFilters()">↺ Reset</button>
+    <!-- ══════ PAGE: KUMU & EDA ══════ -->
+    <div class="page fade-in" id="page-kumu-eda">
+      
+      <!-- KUMU SECTION -->
+      <div class="kumu-page-header">
+        <div>
+          <div class="kumu-page-eyebrow">Ecosystem Mapping</div>
+          <div class="section-title"><span>Kumu</span> Ecosystem Maps</div>
+          <div class="section-sub">Interactive network maps across Cambodia · Click "Open in Kumu" to explore each map</div>
         </div>
       </div>
 
-      <div class="kpi-grid fade-in" style="grid-template-columns:repeat(4,1fr);margin-bottom:14px">
-        <div class="kpi-card" style="padding:14px 16px">
-          <div class="kpi-label">Showing</div>
-          <div class="kpi-value blue" id="ent-count-kpi" style="font-size:28px">390</div>
-          <div class="kpi-sub">entrepreneurs</div>
-        </div>
-        <div class="kpi-card" style="padding:14px 16px">
-          <div class="kpi-label">ESO Support</div>
-          <div class="kpi-value green" id="ent-eso-kpi" style="font-size:28px">—</div>
-          <div class="kpi-sub">of filtered</div>
-        </div>
-        <div class="kpi-card" style="padding:14px 16px">
-          <div class="kpi-label">Mentored</div>
-          <div class="kpi-value" style="color:var(--yellow-dark);font-size:28px" id="ent-mentor-kpi">—</div>
-          <div class="kpi-sub">of filtered</div>
-        </div>
-        <div class="kpi-card" style="padding:14px 16px">
-          <div class="kpi-label">Funded</div>
-          <div class="kpi-value orange" id="ent-fund-kpi" style="font-size:28px">—</div>
-          <div class="kpi-sub">of filtered</div>
-        </div>
+      <div class="kumu-grid" id="kumuGrid">
+        <!-- populated by SNA.js -->
       </div>
 
-      <div class="glass-card full-width fade-in">
-        <div class="card-title"><div class="card-title-dot blue"></div>Entrepreneur Directory — <span id="ent-table-count">390</span> results</div>
-        <div class="table-container" style="max-height:480px;overflow-y:auto">
-          <table class="data-table" id="ent-table">
-            <thead>
-              <tr>
-                <th>#</th><th>Name</th><th>Business</th><th>City</th>
-                <th>Sector</th><th>Type</th><th>Gender</th><th>Registered</th>
-                <th>ESO Support</th><th>Mentored</th><th>Funded</th>
-              </tr>
-            </thead>
-            <tbody id="ent-table-body"></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
+      <!-- DIVIDER -->
+      <div class="section-divider"></div>
 
+      <!-- EDA SECTION -->
+      <div class="eda-section-title-block fade-in stagger-2">
+        <div class="eda-section-label">Notebook</div>
+        <div class="eda-section-heading"><span>Exploratory</span> Data Analysis</div>
+        <div class="eda-section-sub">In-depth statistical analysis of the SNA survey data · Python · Google Colab</div>
+      </div>
+
+      <div class="eda-notebook-card fade-in stagger-3" id="edaNotebookCard">
+        <!-- populated by SNA.js -->
+      </div>
+
+      <!-- DIVIDER -->
+      <div class="section-divider"></div>
+
+      <!-- LOOKER STUDIO SECTION -->
+      <div class="eda-section-title-block fade-in stagger-2">
+        <div class="eda-section-label">Business Intelligence</div>
+        <div class="eda-section-heading"><span>Looker</span> Studio Dashboard</div>
+        <div class="eda-section-sub">Live interactive data dashboards · Google Looker Studio · KE Ecosystem Analytics</div>
+      </div>
+
+      <div class="eda-notebook-card fade-in stagger-3" id="lookerNotebookCard">
+        <!-- populated by SNA.js -->
+      </div>
+
+    </div><!-- /page kumu-eda -->
   </main>
 
   </main>
@@ -547,11 +531,11 @@
     </span>
     <span class="mob-nav-label">Mentors</span>
   </button>
-  <button class="mob-nav-item" onclick="showPage('entrepreneurs')" data-page="entrepreneurs">
+  <button class="mob-nav-item" onclick="showPage('kumu-eda')" data-page="kumu-eda">
     <span class="mob-nav-icon">
-      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="10" ry="4"/><path d="M2 12c0 4.418 4.477 8 10 8s10-3.582 10-8"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
     </span>
-    <span class="mob-nav-label">Directory</span>
+    <span class="mob-nav-label">Kumu</span>
   </button>
 </nav>
 

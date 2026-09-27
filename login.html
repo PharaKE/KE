@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&family=Noto+Sans+Khmer:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/login.css">
 <link rel="icon" type="image/x-icon" href="images/favicon.ico">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
@@ -24,7 +25,7 @@
     <div class="lp-inner">
 
       <div class="lp-logo">
-        <img src="images/logo_KE.png" alt="Khmer Enterprise" class="lp-logo-img">
+        <img src="images/logo_KE.png" alt="Khmer Enterprise Logo" class="lp-logo-img">
         <div class="lp-logo-divider"></div>
         <div class="lp-logo-text">
           <div class="lp-brand">Khmer Enterprise</div>
@@ -58,11 +59,15 @@
         </div>
         <div class="lp-feat">
           <div class="lp-feat-icon">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 3v18h18"/>
+              <path d="m19 9-5 5-4-4-3 3"/>
+              <circle cx="19" cy="9" r="2"/>
+            </svg>
           </div>
           <div>
-            <div class="lp-feat-title">AI Business Assistant</div>
-            <div class="lp-feat-desc">Instant expert answers for your entrepreneurship journey</div>
+            <div class="lp-feat-title">Ecosystem Tracking</div>
+            <div class="lp-feat-desc">Monitor the development and performance of the entrepreneurial ecosystem</div>
           </div>
         </div>
       </div>
@@ -98,7 +103,7 @@
 
     <!-- Mobile-only top bar -->
     <div class="mob-bar">
-      <img src="images/logo_KE.png" alt="KE" class="mob-bar-logo">
+      <img src="images/logo_KE.png" alt="Khmer Enterprise Logo" class="mob-bar-logo">
       <div>
         <div class="mob-bar-name">Khmer Enterprise</div>
         <div class="mob-bar-sub">Entrepreneur Support Platform</div>
@@ -136,7 +141,6 @@
             <div class="form-title">Welcome back</div>
             <div class="form-sub">Sign in with your name and password</div>
           </div>
-
           <div class="field">
             <label class="field-label">Full Name</label>
             <div class="field-wrap">
@@ -168,8 +172,18 @@
             Sign In to Platform
           </button>
 
+          <div class="divider-or"><span>OR</span></div>
+          <div id="g_id_onload"
+              data-client_id="661505973379-m3dqqca5dl3c9621mmv3mc9a9svspiqh.apps.googleusercontent.com"
+              data-callback="handleGoogleCredential"
+              data-auto_prompt="false">
+          </div>
+          <div class="google-btn-wrap" id="googleBtnContainer"></div>
+
           <p class="switch-note">Don't have an account? <a onclick="switchTab('register')">Create one free</a></p>
         </div>
+
+        
 
         <!-- REGISTER FORM -->
         <div class="auth-form hidden" id="form-register">

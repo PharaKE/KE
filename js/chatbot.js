@@ -5,10 +5,10 @@
 ═══════════════════════════════════════ */
 
 // ── Configuration ──
-const API_BASE = window.__ENV?.API_BASE_URL?.replace('/api', '') || 'http://localhost:3000';
-const CHAT_API = `${API_BASE}/api/chat`;
-const CONVERSATIONS_API = `${API_BASE}/api/chat/conversations`;
-const MODELS_API = `${API_BASE}/api/chat/models`;
+const API_BASE = window.__ENV?.API_BASE_URL || `${window.location.origin}/api`;
+const CHAT_API = `${API_BASE}/chat`;
+const CONVERSATIONS_API = `${API_BASE}/chat/conversations`;
+const MODELS_API = `${API_BASE}/chat/models`;
 
 // ── State ──
 let currentConversationId = null;
@@ -132,7 +132,8 @@ async function loadUserData() {
     
     try {
         const token = getAuthToken();
-        const response = await fetch(`${API_BASE}/api/user/profile`, {
+        const response = await fetch(`${API_BASE}/user/profile`, {
+            credentials: 'include',
             headers: { 'Authorization': `Bearer ${token}` }
         });
         
@@ -198,6 +199,7 @@ async function loadConversations() {
     
     try {
         const response = await fetch(CONVERSATIONS_API, {
+            credentials: 'include',
             headers: { 'Authorization': `Bearer ${token}` }
         });
         
@@ -260,6 +262,7 @@ async function loadConversation(convId) {
     
     try {
         const response = await fetch(`${CONVERSATIONS_API}/${convId}/messages`, {
+            credentials: 'include',
             headers: { 'Authorization': `Bearer ${token}` }
         });
         
@@ -301,6 +304,7 @@ async function deleteConversation(convId, element) {
     try {
         const response = await fetch(`${CONVERSATIONS_API}/${convId}`, {
             method: 'DELETE',
+            credentials: 'include',
             headers: { 'Authorization': `Bearer ${token}` }
         });
         
@@ -381,6 +385,7 @@ async function streamBotResponse(userMessage) {
     try {
         const response = await fetch(CHAT_API, {
             method: 'POST',
+            credentials: 'include',
             headers: {
                 'Content-Type': 'application/json',
                 'Authorization': `Bearer ${token}`
@@ -505,8 +510,9 @@ async function streamBotResponseMultimodal(text, file) {
         formData.append('conversation_id', currentConversationId || '');
         formData.append('file', file, file.name);
 
-        const response = await fetch(`${API_BASE}/api/chat/multimodal`, {
+        const response = await fetch(`${API_BASE}/chat/multimodal`, {
             method: 'POST',
+            credentials: 'include', 
             headers: { 'Authorization': `Bearer ${token}` },
             body: formData,
         });

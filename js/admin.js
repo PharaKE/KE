@@ -3,7 +3,7 @@
    Real API version — all live data
 ════════════════════════════════ */
 
-const API = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
+const API = window.__ENV?.API_BASE_URL || `${window.location.origin}/api`;
 
 // ── Check admin access (server will also protect, but this gives better UX) ──
 (function checkAdminAccess() {
@@ -70,6 +70,7 @@ async function apiCall(endpoint, options = {}) {
   if (!token) { window.location.href = 'login.html'; return null; }
   const res = await fetch(`${API}${endpoint}`, {
     ...options,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`,
@@ -92,6 +93,7 @@ async function apiUpload(endpoint, formData) {
   const token = getToken();
   const res = await fetch(`${API}${endpoint}`, {
     method: 'POST',
+    credentials: 'include',
     headers: { 'Authorization': `Bearer ${token}` },
     body: formData,
   });
@@ -106,6 +108,7 @@ const NAV_TITLES = {
   users:     'User <span>Management</span>',
   gei:       'GEI <span>Data</span>',
   sna:       'SNA <span>Data</span>',
+  ecosystem: 'Ecosystem <span>Track</span>',
   kumu:      'Kumu &amp; EDA <span>Manager</span>',
   reports:   'Reports &amp; Research <span>Manager</span>',
   images:    'Image <span>Library</span>',
@@ -118,6 +121,7 @@ const SECTION_LOADERS = {
   users:     loadUsers,
   gei:       loadGEIData,
   sna:       loadSNAData,
+  ecosystem: loadEcosystemData,
   kumu:      loadKumuContent,
   reports:   loadReports,
   images:    loadImages,
@@ -218,10 +222,10 @@ async function loadDashboard() {
   try {
     const [users, geiData, snaData, content, health] = await Promise.all([
       apiCall('/admin/users?limit=5'),
-      fetch(`${API}/all-data`).then(r => r.json()),
-      fetch(`${API}/sna/city-stats`).then(r => r.json()),
+      fetch(`${API}/all-data`, { credentials: 'include' }).then(r => r.json()),
+      fetch(`${API}/sna/city-stats`, { credentials: 'include' }).then(r => r.json()),
       apiCall('/content'),
-      fetch(`${API}/health`).then(r => r.json()),
+      fetch(`${API}/health`, { credentials: 'include' }).then(r => r.json()),
     ]);
 
     // Stats
@@ -403,6 +407,7 @@ function openEditUser(id) {
         <div class="form-group"><label class="form-label">Gender</label><input class="form-input" value="${u.gender || '—'}" disabled style="opacity:0.6"></div>
         <div class="form-group"><label class="form-label">Position</label><input class="form-input" value="${u.position || '—'}" disabled style="opacity:0.6"></div>
         <div class="form-group"><label class="form-label">Organization</label><input class="form-input" value="${u.organization || '—'}" disabled style="opacity:0.6"></div>
+        <div class="form-group"><label class="form-label">Gmail</label><input class="form-input" value="${u.email || '—'}" disabled style="opacity:0.6"></div>
         <div class="form-group"><label class="form-label">Access Level</label><input class="form-input" value="${u.access_level || 'admin'}" disabled style="opacity:0.6"></div>
         <div class="form-group"><label class="form-label">Status</label><input class="form-input" value="${u.is_active ? 'Active' : 'Inactive'}" disabled style="opacity:0.6"></div>
       </div>`, null, 'Close', '<button class="btn btn-primary" onclick="closeModal()">Close</button>');
@@ -426,6 +431,7 @@ function openEditUser(id) {
       </div>
       <div class="form-group"><label class="form-label">Position</label><input class="form-input" id="eu-position" value="${u.position || ''}"></div>
       <div class="form-group"><label class="form-label">Organization</label><input class="form-input" id="eu-org" value="${u.organization || ''}"></div>
+      <div class="form-group"><label class="form-label">Gmail</label><input class="form-input" value="${u.email || 'Not linked (manual account)'}" disabled style="opacity:0.6"></div>
       <div class="form-group"><label class="form-label">Access Level</label>
         <select class="form-select" id="eu-access">
           <option value="standard" ${u.access_level==='standard'?'selected':''}>Standard</option>
@@ -580,9 +586,9 @@ let _geiGroupRows = [];   // ← ADD THIS
 async function loadGEIData() {
   try {
     const [gei, sna, snaYears, geiHist, geiGroup] = await Promise.all([
-      fetch(`${API}/all-data`).then(r => r.json()),
-      fetch(`${API}/sna/city-stats`).then(r => r.json()),
-      fetch(`${API}/sna/years`).then(r => r.json()),
+      fetch(`${API}/all-data`, { credentials: 'include' }).then(r => r.json()),
+      fetch(`${API}/sna/city-stats`, { credentials: 'include' }).then(r => r.json()),
+      fetch(`${API}/sna/years`, { credentials: 'include' }).then(r => r.json()),
       apiCall('/admin/gei/historical'),        // new
       apiCall('/admin/gei/group-historical'),  // new
     ]);
@@ -1167,6 +1173,8 @@ function renderSNACityStats() {
     <tr>
       <td>${r.survey_year}</td>
       <td style="font-weight:600">${r.city}</td>
+      <td>${r.latitude || '—'}</td>
+      <td>${r.longitude || '—'}</td>
       <td>${r.total_entrepreneurs}</td>
       <td>${r.registered}</td>
       <td>${r.not_registered}</td>
@@ -1185,10 +1193,14 @@ function renderSNACityStats() {
 function openEditSNACityStat(id) {
   const r = (_snaAllData.cityStats || []).find(x => x.id === id);
   if (!r) return;
+  
+  // Open modal with the form
   openModal(`Edit City Stat — ${r.city} ${r.survey_year}`, `
     <div class="form-grid">
       <div class="form-group"><label class="form-label">Survey Year</label><input class="form-input" id="cs-year" type="number" value="${r.survey_year}"></div>
       <div class="form-group"><label class="form-label">City</label><input class="form-input" id="cs-city" value="${r.city || ''}"></div>
+      <div class="form-group"><label class="form-label">Latitude</label><input class="form-input" id="cs-lat" type="number" step="0.000001" value="${r.latitude || ''}"></div>
+      <div class="form-group"><label class="form-label">Longitude</label><input class="form-input" id="cs-lng" type="number" step="0.000001" value="${r.longitude || ''}"></div>
       <div class="form-group"><label class="form-label">Total Entrepreneurs</label><input class="form-input" id="cs-total" type="number" value="${r.total_entrepreneurs || 0}"></div>
       <div class="form-group"><label class="form-label">Registered</label><input class="form-input" id="cs-reg" type="number" value="${r.registered || 0}"></div>
       <div class="form-group"><label class="form-label">Not Registered</label><input class="form-input" id="cs-noreg" type="number" value="${r.not_registered || 0}"></div>
@@ -1203,35 +1215,45 @@ function openEditSNACityStat(id) {
       <div class="form-group"><label class="form-label">Mentorship Received</label><input class="form-input" id="cs-mentor" type="number" value="${r.mentorship_received || 0}"></div>
       <div class="form-group"><label class="form-label">Peer Exchange</label><input class="form-input" id="cs-peer" type="number" value="${r.peer_exchange || 0}"></div>
       <div class="form-group"><label class="form-label">External Funding</label><input class="form-input" id="cs-extfund" type="number" value="${r.external_funding_received || 0}"></div>
-    </div>`, async () => {
-    try {
-      await apiCall(`/admin/sna/city-stats/${id}`, {
-        method: 'PUT',
-        body: JSON.stringify({
+    </div>`,
+    // This is the confirmation function that runs when Save is clicked
+    async function() {
+      try {
+        const payload = {
           survey_year: parseInt(document.getElementById('cs-year').value),
           city: document.getElementById('cs-city').value.trim(),
-          total_entrepreneurs: parseInt(document.getElementById('cs-total').value),
-          registered: parseInt(document.getElementById('cs-reg').value),
-          not_registered: parseInt(document.getElementById('cs-noreg').value),
-          no_answer: parseInt(document.getElementById('cs-noanswer').value),
-          ideation_prototype: parseInt(document.getElementById('cs-ideation').value),
-          early_operational: parseInt(document.getElementById('cs-early').value),
-          scaling: parseInt(document.getElementById('cs-scaling').value),
-          innovative_venture: parseInt(document.getElementById('cs-innov').value),
-          livelihood_sustaining: parseInt(document.getElementById('cs-livelihood').value),
-          social_business: parseInt(document.getElementById('cs-social').value),
-          traditional_business: parseInt(document.getElementById('cs-trad').value),
-          mentorship_received: parseInt(document.getElementById('cs-mentor').value),
-          peer_exchange: parseInt(document.getElementById('cs-peer').value),
-          external_funding_received: parseInt(document.getElementById('cs-extfund').value),
-        }),
-      });
-      showToast('City stat updated');
-      closeModal();
-      _loadedSections.delete('sna');
-      loadSNAData();
-    } catch (err) { showToast(err.message, false); }
-  });
+          latitude: parseFloat(document.getElementById('cs-lat').value) || null,
+          longitude: parseFloat(document.getElementById('cs-lng').value) || null,
+          total_entrepreneurs: parseInt(document.getElementById('cs-total').value) || 0,
+          registered: parseInt(document.getElementById('cs-reg').value) || 0,
+          not_registered: parseInt(document.getElementById('cs-noreg').value) || 0,
+          no_answer: parseInt(document.getElementById('cs-noanswer').value) || 0,
+          ideation_prototype: parseInt(document.getElementById('cs-ideation').value) || 0,
+          early_operational: parseInt(document.getElementById('cs-early').value) || 0,
+          scaling: parseInt(document.getElementById('cs-scaling').value) || 0,
+          innovative_venture: parseInt(document.getElementById('cs-innov').value) || 0,
+          livelihood_sustaining: parseInt(document.getElementById('cs-livelihood').value) || 0,
+          social_business: parseInt(document.getElementById('cs-social').value) || 0,
+          traditional_business: parseInt(document.getElementById('cs-trad').value) || 0,
+          mentorship_received: parseInt(document.getElementById('cs-mentor').value) || 0,
+          peer_exchange: parseInt(document.getElementById('cs-peer').value) || 0,
+          external_funding_received: parseInt(document.getElementById('cs-extfund').value) || 0,
+        };
+        
+        await apiCall(`/admin/sna/city-stats/${id}`, {
+          method: 'PUT',
+          body: JSON.stringify(payload),
+        });
+        showToast('City stat updated successfully');
+        closeModal();
+        _loadedSections.delete('sna');
+        loadSNAData();
+      } catch (err) { 
+        showToast(err.message || 'Update failed', false);
+      }
+    },
+    'Save Changes' // Confirm button label
+  );
 }
 
 // ── 2. ESO Support Received ─────────────────────────────────────────
@@ -1895,6 +1917,685 @@ async function uploadSNAFundingCSV() {
 }
 
 
+
+
+
+/* ═══════════════════════════════════════════════════════════════════
+   ECOSYSTEM TRACK MANAGEMENT
+═══════════════════════════════════════════════════════════════════ */
+
+let _ecosystemOrgs = [];
+let _ecosystemProgrammes = [];
+let _ecosystemIndicators = [];
+let _ecosystemProvinces = [];
+
+// ── Navigation / Tab Switching ──────────────────────────────────
+
+function switchEcosystemTab(tabId, btn) {
+  const tabs = ['ecosystem-orgs', 'ecosystem-programmes', 'ecosystem-indicators', 'ecosystem-provinces'];
+  tabs.forEach(t => {
+    const el = document.getElementById(t);
+    if (el) el.style.display = t === tabId ? '' : 'none';
+  });
+  document.querySelectorAll('#sec-ecosystem .inner-tab').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  
+  // Render the appropriate content when switching tabs
+  if (tabId === 'ecosystem-orgs') {
+    renderEcosystemOrgs();
+  } else if (tabId === 'ecosystem-programmes') {
+    renderEcosystemProgrammes();
+  } else if (tabId === 'ecosystem-indicators') {
+    renderEcosystemIndicators();
+  } else if (tabId === 'ecosystem-provinces') {
+    renderEcosystemProvinces();
+  }
+}
+
+// ── Load Ecosystem Data ──────────────────────────────────────────
+
+async function loadEcosystemData() {
+  try {
+    const data = await apiCall('/ecosystem/all-data');
+    if (!data) return;
+    
+    _ecosystemOrgs = data.organizations || [];
+    _ecosystemProgrammes = data.programmes || [];
+    _ecosystemIndicators = data.indicators || [];
+    _ecosystemProvinces = data.provinces || [];
+    
+    renderEcosystemOrgs();
+    renderEcosystemProgrammes();
+    renderEcosystemIndicators();
+    renderEcosystemProvinces();  // ← ADD THIS LINE
+    populateEcosystemFilters();
+  } catch (err) {
+    showToast('Failed to load ecosystem data', false);
+  }
+}
+
+// ── Populate Filters ─────────────────────────────────────────────
+
+function populateEcosystemFilters() {
+  // Organization filter for programmes
+  const orgFilter = document.getElementById('ecosystem-prog-org-filter');
+  if (orgFilter) {
+    const currentVal = orgFilter.value;
+    orgFilter.innerHTML = '<option value="">All Organizations</option>';
+    _ecosystemOrgs.forEach(o => {
+      orgFilter.innerHTML += `<option value="${o.id}">${o.short}</option>`;
+    });
+    orgFilter.value = currentVal;
+  }
+  
+  // Organization filter for indicators
+  const indOrgFilter = document.getElementById('ecosystem-ind-org-filter');
+  if (indOrgFilter) {
+    const currentVal = indOrgFilter.value;
+    indOrgFilter.innerHTML = '<option value="">All Organizations</option>';
+    _ecosystemOrgs.forEach(o => {
+      indOrgFilter.innerHTML += `<option value="${o.id}">${o.short}</option>`;
+    });
+    indOrgFilter.value = currentVal;
+  }
+}
+
+// ── Render Organizations ─────────────────────────────────────────
+
+function renderEcosystemOrgs() {
+  const tbody = document.getElementById('ecosystem-org-tbody');
+  document.getElementById('ecosystem-org-count').textContent = `${_ecosystemOrgs.length} organizations`;
+  
+  tbody.innerHTML = _ecosystemOrgs.length ? _ecosystemOrgs.map(o => `
+    <tr>
+      <td style="font-weight:600;font-size:12px">${o.id}</td>
+      <td>
+        <img src="images/${o.img}" alt="${o.short}" style="width:32px;height:32px;object-fit:contain;border-radius:6px;background:#f5f5f5;padding:4px;" onerror="this.style.display='none'">
+      </td>
+      <td style="font-weight:600">${escapeHtml(o.name)}</td>
+      <td><span class="badge badge-blue">${o.short}</span></td>
+      <td style="font-size:12px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${escapeHtml(o.role)}</td>
+      <td>${o.outcome_job_creation ? o.outcome_job_creation.toLocaleString() : '—'}</td>
+      <td>${o.outcome_revenue_growth ? '$' + o.outcome_revenue_growth.toLocaleString() : '—'}</td>
+      <td>${o.outcome_private_capital ? '$' + o.outcome_private_capital.toLocaleString() : '—'}</td>
+      <td style="font-size:11px">${o.outcome_sdg_contribution || '—'}</td>
+      <td>
+        <div class="action-btns">
+          <div class="icon-btn edit" title="Edit" onclick="openEditEcosystemOrg('${o.id}')">
+            ${PENCIL_ICON}
+          </div>
+          <div class="icon-btn delete" title="Delete" onclick="deleteEcosystemOrg('${o.id}', '${escapeHtml(o.name)}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </div>
+        </div>
+      </td>
+    </tr>
+  `).join('') : `<tr><td colspan="10" style="text-align:center;padding:32px;color:var(--text-light)">No organizations found</td></tr>`;
+}
+
+// ── Render Programmes ────────────────────────────────────────────
+
+function renderEcosystemProgrammes(filter = '') {
+  const search = (document.getElementById('ecosystem-prog-search')?.value || '').toLowerCase();
+  const statusFilter = document.getElementById('ecosystem-prog-status-filter')?.value || '';
+  const orgFilter = document.getElementById('ecosystem-prog-org-filter')?.value || '';
+  
+  let rows = _ecosystemProgrammes.filter(p => {
+    const matchSearch = !search || 
+      p.name.toLowerCase().includes(search) || 
+      (p.org_name || '').toLowerCase().includes(search);
+    const matchStatus = !statusFilter || p.status === statusFilter;
+    const matchOrg = !orgFilter || p.org_id === orgFilter;
+    return matchSearch && matchStatus && matchOrg;
+  });
+  
+  document.getElementById('ecosystem-prog-count').textContent = `${rows.length} programmes`;
+  
+  const tbody = document.getElementById('ecosystem-prog-tbody');
+  tbody.innerHTML = rows.length ? rows.map(p => `
+    <tr>
+      <td style="font-weight:600;font-size:12px">${p.id}</td>
+      <td style="font-weight:600;font-size:12px;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:6px">
+          ${_ecosystemOrgs.find(o => o.id === p.org_id) 
+            ? `<img src="images/${_ecosystemOrgs.find(o => o.id === p.org_id).img}" style="width:20px;height:20px;object-fit:contain;">` 
+            : ''}
+          <span style="font-size:12px">${escapeHtml(p.org_name || p.org_id)}</span>
+        </div>
+      </td>
+      <td>${p.funding_disclosed !== false ? (p.funding ? '$' + p.funding.toLocaleString() : '—') : '<span class="badge badge-gray" style="font-size:9px">Not disclosed</span>'}</td>
+      <td style="font-size:12px">${p.start_year}${p.end_year ? '–' + p.end_year : ''}</td>
+      <td><span class="badge ${p.status === 'Ongoing' ? 'badge-green' : p.status === 'Planned' ? 'badge-blue' : p.status === 'Completed' ? 'badge-amber' : 'badge-red'}">${p.status || '—'}</span></td>
+      <td style="font-size:11px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(p.domains || []).join(', ')}</td>
+      <td style="font-size:11px;max-width:100px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${(p.geography || []).join(', ')}</td>
+      <td>
+        <div class="action-btns">
+          <div class="icon-btn edit" title="Edit" onclick="openEditEcosystemProgramme('${p.id}')">
+            ${PENCIL_ICON}
+          </div>
+          <div class="icon-btn delete" title="Delete" onclick="deleteEcosystemProgramme('${p.id}', '${escapeHtml(p.name)}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </div>
+        </div>
+      </td>
+    </tr>
+  `).join('') : `<tr><td colspan="9" style="text-align:center;padding:32px;color:var(--text-light)">No programmes found</td></tr>`;
+}
+
+function filterEcosystemProgrammes() {
+  renderEcosystemProgrammes();
+}
+
+// ── Render Indicators ────────────────────────────────────────────
+
+function renderEcosystemIndicators() {
+  const typeFilter = document.getElementById('ecosystem-ind-type-filter')?.value || '';
+  const orgFilter = document.getElementById('ecosystem-ind-org-filter')?.value || '';
+  const statusFilter = document.getElementById('ecosystem-ind-status-filter')?.value || '';
+  
+  let rows = _ecosystemIndicators.filter(ind => {
+    const matchType = !typeFilter || ind.indicator_type === typeFilter;
+    const matchOrg = !orgFilter || ind.org_id === orgFilter;
+    const matchStatus = !statusFilter || ind.status === statusFilter;
+    return matchType && matchOrg && matchStatus;
+  });
+  
+  const tbody = document.getElementById('ecosystem-ind-tbody');
+  tbody.innerHTML = rows.length ? rows.map(ind => {
+    const org = _ecosystemOrgs.find(o => o.id === ind.org_id);
+    const statusClass = ind.status === 'tracked' ? 'badge-green' : ind.status === 'partial' ? 'badge-amber' : 'badge-gray';
+    const statusLabel = ind.status === 'tracked' ? '✓ Tracked' : ind.status === 'partial' ? '◐ Partial' : '✗ Not Tracked';
+    
+    return `
+      <tr>
+        <td style="font-size:12px">${ind.id}</td>
+        <td>
+          <div style="display:flex;align-items:center;gap:6px">
+            ${org ? `<img src="images/${org.img}" style="width:20px;height:20px;object-fit:contain;">` : ''}
+            <span style="font-size:12px;font-weight:600">${org ? org.short : ind.org_id}</span>
+          </div>
+        </td>
+        <td><span class="badge ${ind.indicator_type === 'outcome' ? 'badge-purple' : 'badge-blue'}">${ind.indicator_type}</span></td>
+        <td style="font-size:12px">${escapeHtml(ind.indicator_name)}</td>
+        <td><span class="badge ${statusClass}">${statusLabel}</span></td>
+        <td>
+          <div class="action-btns">
+            <div class="icon-btn edit" title="Edit" onclick="openEditEcosystemIndicator(${ind.id})">
+              ${PENCIL_ICON}
+            </div>
+            <div class="icon-btn delete" title="Delete" onclick="deleteEcosystemIndicator(${ind.id}, '${escapeHtml(ind.indicator_name)}')">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+            </div>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join('') : `<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--text-light)">No indicators found</td></tr>`;
+}
+
+function filterEcosystemIndicators() {
+  renderEcosystemIndicators();
+}
+
+// ── CRUD: Organizations ──────────────────────────────────────────
+
+function openAddEcosystemOrg() {
+  openModal('Add Organization', ecosystemOrgForm(), async () => {
+    try {
+      const data = gatherEcosystemOrgForm();
+      if (!data.id || !data.name || !data.img || !data.short || !data.role) {
+        showToast('ID, Name, Logo, Short name, and Role are required', false);
+        return;
+      }
+      await apiCall('/admin/ecosystem/organizations', { 
+        method: 'POST', 
+        body: JSON.stringify(data) 
+      });
+      showToast('Organization added successfully');
+      closeModal();
+      loadEcosystemData();
+    } catch (err) {
+      showToast(err.message, false);
+    }
+  }, 'Add Organization');
+}
+
+function openEditEcosystemOrg(id) {
+  const org = _ecosystemOrgs.find(o => o.id === id);
+  if (!org) return;
+  
+  openModal(`Edit Organization — ${org.name}`, ecosystemOrgForm(org), async () => {
+    try {
+      const data = gatherEcosystemOrgForm();
+      await apiCall(`/admin/ecosystem/organizations/${id}`, { 
+        method: 'PUT', 
+        body: JSON.stringify(data) 
+      });
+      showToast('Organization updated successfully');
+      closeModal();
+      loadEcosystemData();
+    } catch (err) {
+      showToast(err.message, false);
+    }
+  }, 'Save Changes');
+}
+
+function ecosystemOrgForm(org = {}) {
+  return `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">ID *</label><input class="form-input" id="eo-id" value="${org.id || ''}" ${org.id ? 'disabled style="opacity:0.6"' : ''} placeholder="e.g. ke"></div>
+      <div class="form-group"><label class="form-label">Name *</label><input class="form-input" id="eo-name" value="${escapeHtml(org.name || '')}" placeholder="Full organization name"></div>
+      <div class="form-group"><label class="form-label">Logo Filename *</label><input class="form-input" id="eo-img" value="${org.img || ''}" placeholder="e.g. KE.png"></div>
+      <div class="form-group"><label class="form-label">Short Name *</label><input class="form-input" id="eo-short" value="${org.short || ''}" placeholder="e.g. KE"></div>
+      <div class="form-group full"><label class="form-label">Role *</label><input class="form-input" id="eo-role" value="${escapeHtml(org.role || '')}" placeholder="e.g. Platform Owner"></div>
+      <div class="form-group"><label class="form-label">Reporting Frequency</label><input class="form-input" id="eo-freq" value="${escapeHtml(org.freq || '')}" placeholder="e.g. Quarterly"></div>
+      <div class="form-group"><label class="form-label">Reporting Focal Point</label><input class="form-input" id="eo-reports" value="${escapeHtml(org.reports || '')}" placeholder="e.g. Programme Team"></div>
+      <div class="form-group"><label class="form-label">Job Creation</label><input class="form-input" id="eo-jobs" type="number" value="${org.outcome_job_creation || ''}" placeholder="Number of jobs"></div>
+      <div class="form-group"><label class="form-label">Revenue Growth ($)</label><input class="form-input" id="eo-revenue" type="number" value="${org.outcome_revenue_growth || ''}" placeholder="USD amount"></div>
+      <div class="form-group"><label class="form-label">Private Capital ($)</label><input class="form-input" id="eo-capital" type="number" value="${org.outcome_private_capital || ''}" placeholder="USD amount"></div>
+      <div class="form-group"><label class="form-label">SDG Contribution</label><input class="form-input" id="eo-sdg" value="${escapeHtml(org.outcome_sdg_contribution || '')}" placeholder="e.g. SDG 8, 9, 17"></div>
+      <div class="form-group"><label class="form-label">Sort Order</label><input class="form-input" id="eo-sort" type="number" value="${org.sort_order || 0}"></div>
+    </div>
+  `;
+}
+
+function gatherEcosystemOrgForm() {
+  return {
+    id: document.getElementById('eo-id').value.trim(),
+    name: document.getElementById('eo-name').value.trim(),
+    img: document.getElementById('eo-img').value.trim(),
+    short: document.getElementById('eo-short').value.trim(),
+    role: document.getElementById('eo-role').value.trim(),
+    freq: document.getElementById('eo-freq').value.trim() || null,
+    reports: document.getElementById('eo-reports').value.trim() || null,
+    outcome_job_creation: parseInt(document.getElementById('eo-jobs').value) || null,
+    outcome_revenue_growth: parseInt(document.getElementById('eo-revenue').value) || null,
+    outcome_private_capital: parseInt(document.getElementById('eo-capital').value) || null,
+    outcome_sdg_contribution: document.getElementById('eo-sdg').value.trim() || null,
+    sort_order: parseInt(document.getElementById('eo-sort').value) || 0,
+  };
+}
+
+async function deleteEcosystemOrg(id, name) {
+  openModal('Delete Organization', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${escapeHtml(name)}"?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete this organization and all its associated programmes and indicators.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/ecosystem/organizations/${id}`, { method: 'DELETE' });
+        showToast('Organization deleted');
+        closeModal();
+        loadEcosystemData();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    }, 'Delete Organization');
+}
+
+// ── CRUD: Programmes ─────────────────────────────────────────────
+
+function openAddEcosystemProgramme() {
+  openModal('Add Programme', ecosystemProgrammeForm(), async () => {
+    try {
+      const data = gatherEcosystemProgrammeForm();
+      if (!data.id || !data.name || !data.org_id || !data.start_year) {
+        showToast('ID, Name, Organization, and Start Year are required', false);
+        return;
+      }
+      await apiCall('/admin/ecosystem/programmes', { 
+        method: 'POST', 
+        body: JSON.stringify(data) 
+      });
+      showToast('Programme added successfully');
+      closeModal();
+      loadEcosystemData();
+    } catch (err) {
+      showToast(err.message, false);
+    }
+  }, 'Add Programme');
+}
+
+function openEditEcosystemProgramme(id) {
+  const prog = _ecosystemProgrammes.find(p => p.id === id);
+  if (!prog) return;
+  
+  openModal(`Edit Programme — ${prog.name}`, ecosystemProgrammeForm(prog), async () => {
+    try {
+      const data = gatherEcosystemProgrammeForm();
+      await apiCall(`/admin/ecosystem/programmes/${id}`, { 
+        method: 'PUT', 
+        body: JSON.stringify(data) 
+      });
+      showToast('Programme updated successfully');
+      closeModal();
+      loadEcosystemData();
+    } catch (err) {
+      showToast(err.message, false);
+    }
+  }, 'Save Changes');
+}
+
+function ecosystemProgrammeForm(prog = {}) {
+  const orgOptions = _ecosystemOrgs.map(o => 
+    `<option value="${o.id}" ${prog.org_id === o.id ? 'selected' : ''}>${o.short} (${o.name})</option>`
+  ).join('');
+  
+  const statusOptions = ['Ongoing', 'Planned', 'Completed', 'Paused'].map(s => 
+    `<option value="${s}" ${prog.status === s ? 'selected' : ''}>${s}</option>`
+  ).join('');
+  
+  return `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">ID *</label><input class="form-input" id="ep-id" value="${prog.id || ''}" ${prog.id ? 'disabled style="opacity:0.6"' : ''} placeholder="e.g. KE001"></div>
+      <div class="form-group full"><label class="form-label">Name *</label><input class="form-input" id="ep-name" value="${escapeHtml(prog.name || '')}" placeholder="Programme name"></div>
+      <div class="form-group"><label class="form-label">Organization *</label>
+        <select class="form-select" id="ep-org">${orgOptions}</select>
+      </div>
+      <div class="form-group"><label class="form-label">Org Name</label><input class="form-input" id="ep-orgname" value="${escapeHtml(prog.org_name || '')}" placeholder="Display name"></div>
+      <div class="form-group"><label class="form-label">Funding ($)</label><input class="form-input" id="ep-funding" type="number" value="${prog.funding || ''}" placeholder="USD amount"></div>
+      <div class="form-group"><label class="form-label">Funding Disclosed</label>
+        <select class="form-select" id="ep-disclosed">
+          <option value="true" ${prog.funding_disclosed !== false ? 'selected' : ''}>Yes</option>
+          <option value="false" ${prog.funding_disclosed === false ? 'selected' : ''}>No</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Start Year *</label><input class="form-input" id="ep-start" type="number" value="${prog.start_year || ''}"></div>
+      <div class="form-group"><label class="form-label">End Year</label><input class="form-input" id="ep-end" type="number" value="${prog.end_year || ''}"></div>
+      <div class="form-group"><label class="form-label">Source</label><input class="form-input" id="ep-source" value="${escapeHtml(prog.source || '')}" placeholder="e.g. Government Budget"></div>
+      <div class="form-group"><label class="form-label">Domains (comma-separated)</label><input class="form-input" id="ep-domains" value="${(prog.domains || []).join(', ')}" placeholder="e.g. Digital Economy, Agribusiness"></div>
+      <div class="form-group"><label class="form-label">Beneficiaries (comma-separated)</label><input class="form-input" id="ep-beneficiaries" value="${(prog.beneficiaries || []).join(', ')}" placeholder="e.g. Startups, MSMEs"></div>
+      <div class="form-group"><label class="form-label">Segment</label><input class="form-input" id="ep-segment" value="${escapeHtml(prog.segment || '')}" placeholder="e.g. Early-stage"></div>
+      <div class="form-group"><label class="form-label">Type</label><input class="form-input" id="ep-type" value="${escapeHtml(prog.type || '')}" placeholder="e.g. Matching Grant"></div>
+      <div class="form-group"><label class="form-label">Partners (comma-separated)</label><input class="form-input" id="ep-partners" value="${(prog.partners || []).join(', ')}" placeholder="e.g. TSC, EDF"></div>
+      <div class="form-group"><label class="form-label">Geography (comma-separated)</label><input class="form-input" id="ep-geography" value="${(prog.geography || []).join(', ')}" placeholder="e.g. Phnom Penh, Siem Reap"></div>
+      <div class="form-group"><label class="form-label">Status</label>
+        <select class="form-select" id="ep-status">${statusOptions}</select>
+      </div>
+      <div class="form-group"><label class="form-label">Gender %</label><input class="form-input" id="ep-gender" type="number" min="0" max="100" value="${prog.gender_pct || ''}" placeholder="0-100"></div>
+      <div class="form-group"><label class="form-label">Sector</label><input class="form-input" id="ep-sector" value="${escapeHtml(prog.sector || '')}" placeholder="e.g. ICT & Digital Services"></div>
+      <div class="form-group full"><label class="form-label">History</label><textarea class="form-input form-textarea" id="ep-history" rows="3">${escapeHtml(prog.history || '')}</textarea></div>
+      <div class="form-group"><label class="form-label">Survey Year</label><input class="form-input" id="ep-survey" type="number" value="${prog.survey_year || ''}"></div>
+      <div class="form-group"><label class="form-label">Sort Order</label><input class="form-input" id="ep-sort" type="number" value="${prog.sort_order || 0}"></div>
+    </div>
+  `;
+}
+
+function gatherEcosystemProgrammeForm() {
+  const fundingDisclosed = document.getElementById('ep-disclosed').value === 'true';
+  return {
+    id: document.getElementById('ep-id').value.trim(),
+    name: document.getElementById('ep-name').value.trim(),
+    org_id: document.getElementById('ep-org').value,
+    org_name: document.getElementById('ep-orgname').value.trim() || null,
+    funding: parseInt(document.getElementById('ep-funding').value) || null,
+    funding_disclosed: fundingDisclosed,
+    start_year: parseInt(document.getElementById('ep-start').value),
+    end_year: parseInt(document.getElementById('ep-end').value) || null,
+    source: document.getElementById('ep-source').value.trim() || null,
+    domains: document.getElementById('ep-domains').value.split(',').map(s => s.trim()).filter(Boolean),
+    beneficiaries: document.getElementById('ep-beneficiaries').value.split(',').map(s => s.trim()).filter(Boolean),
+    segment: document.getElementById('ep-segment').value.trim() || null,
+    type: document.getElementById('ep-type').value.trim() || null,
+    partners: document.getElementById('ep-partners').value.split(',').map(s => s.trim()).filter(Boolean),
+    geography: document.getElementById('ep-geography').value.split(',').map(s => s.trim()).filter(Boolean),
+    status: document.getElementById('ep-status').value,
+    gender_pct: parseInt(document.getElementById('ep-gender').value) || null,
+    sector: document.getElementById('ep-sector').value.trim() || null,
+    history: document.getElementById('ep-history').value.trim() || null,
+    survey_year: parseInt(document.getElementById('ep-survey').value) || null,
+    sort_order: parseInt(document.getElementById('ep-sort').value) || 0,
+  };
+}
+
+async function deleteEcosystemProgramme(id, name) {
+  openModal('Delete Programme', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${escapeHtml(name)}"?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete this programme.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/ecosystem/programmes/${id}`, { method: 'DELETE' });
+        showToast('Programme deleted');
+        closeModal();
+        loadEcosystemData();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    }, 'Delete Programme');
+}
+
+// ── CRUD: Indicators ─────────────────────────────────────────────
+
+function openAddEcosystemIndicator() {
+  openModal('Add Indicator', ecosystemIndicatorForm(), async () => {
+    try {
+      const data = gatherEcosystemIndicatorForm();
+      if (!data.org_id || !data.indicator_type || !data.indicator_name || !data.status) {
+        showToast('All fields are required', false);
+        return;
+      }
+      await apiCall('/admin/ecosystem/indicators', { 
+        method: 'POST', 
+        body: JSON.stringify(data) 
+      });
+      showToast('Indicator added successfully');
+      closeModal();
+      loadEcosystemData();
+    } catch (err) {
+      showToast(err.message, false);
+    }
+  }, 'Add Indicator');
+}
+
+function openEditEcosystemIndicator(id) {
+  const ind = _ecosystemIndicators.find(i => i.id === id);
+  if (!ind) return;
+  
+  openModal(`Edit Indicator — ${ind.indicator_name}`, ecosystemIndicatorForm(ind), async () => {
+    try {
+      const data = gatherEcosystemIndicatorForm();
+      await apiCall(`/admin/ecosystem/indicators/${id}`, { 
+        method: 'PUT', 
+        body: JSON.stringify({ status: data.status, sort_order: data.sort_order }) 
+      });
+      showToast('Indicator updated successfully');
+      closeModal();
+      loadEcosystemData();
+    } catch (err) {
+      showToast(err.message, false);
+    }
+  }, 'Save Changes');
+}
+
+function ecosystemIndicatorForm(ind = {}) {
+  const orgOptions = _ecosystemOrgs.map(o => 
+    `<option value="${o.id}" ${ind.org_id === o.id ? 'selected' : ''}>${o.short} (${o.name})</option>`
+  ).join('');
+  
+  const typeOptions = ['outcome', 'output'].map(t => 
+    `<option value="${t}" ${ind.indicator_type === t ? 'selected' : ''}>${t}</option>`
+  ).join('');
+  
+  const statusOptions = ['tracked', 'partial', 'not_tracked'].map(s => 
+    `<option value="${s}" ${ind.status === s ? 'selected' : ''}>${s}</option>`
+  ).join('');
+  
+  return `
+    <div class="form-grid">
+      <div class="form-group"><label class="form-label">Organization *</label>
+        <select class="form-select" id="ei-org">${orgOptions}</select>
+      </div>
+      <div class="form-group"><label class="form-label">Type *</label>
+        <select class="form-select" id="ei-type">${typeOptions}</select>
+      </div>
+      <div class="form-group full"><label class="form-label">Indicator Name *</label><input class="form-input" id="ei-name" value="${escapeHtml(ind.indicator_name || '')}" placeholder="e.g. Job Creation"></div>
+      <div class="form-group"><label class="form-label">Status *</label>
+        <select class="form-select" id="ei-status">${statusOptions}</select>
+      </div>
+      <div class="form-group"><label class="form-label">Sort Order</label><input class="form-input" id="ei-sort" type="number" value="${ind.sort_order || 0}"></div>
+    </div>
+  `;
+}
+
+function gatherEcosystemIndicatorForm() {
+  return {
+    org_id: document.getElementById('ei-org').value,
+    indicator_type: document.getElementById('ei-type').value,
+    indicator_name: document.getElementById('ei-name').value.trim(),
+    status: document.getElementById('ei-status').value,
+    sort_order: parseInt(document.getElementById('ei-sort').value) || 0,
+  };
+}
+
+async function deleteEcosystemIndicator(id, name) {
+  openModal('Delete Indicator', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${escapeHtml(name)}"?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete this indicator entry.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/ecosystem/indicators/${id}`, { method: 'DELETE' });
+        showToast('Indicator deleted');
+        closeModal();
+        loadEcosystemData();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    }, 'Delete Indicator');
+}
+
+
+
+// ── Province Management ───────────────────────────────────────────
+
+function renderEcosystemProvinces(filter = '') {
+  const search = (document.getElementById('ecosystem-prov-search')?.value || '').toLowerCase();
+  let rows = _ecosystemProvinces.filter(p => {
+    return !search || p.name.toLowerCase().includes(search);
+  });
+  
+  document.getElementById('ecosystem-prov-count').textContent = `${rows.length} provinces`;
+  
+  const tbody = document.getElementById('ecosystem-prov-tbody');
+  tbody.innerHTML = rows.length ? rows.map(p => `
+    <tr>
+      <td style="font-size:12px">${p.id}</td>
+      <td style="font-weight:600">${escapeHtml(p.name)}</td>
+      <td style="font-size:12px">${p.latitude || '—'}</td>
+      <td style="font-size:12px">${p.longitude || '—'}</td>
+      <td>
+        <div class="action-btns">
+          <div class="icon-btn edit" title="Edit" onclick="openEditEcosystemProvince(${p.id})">
+            ${PENCIL_ICON}
+          </div>
+          <div class="icon-btn delete" title="Delete" onclick="deleteEcosystemProvince(${p.id}, '${escapeHtml(p.name)}')">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke-width="2.2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+          </div>
+        </div>
+      </td>
+    </tr>
+  `).join('') : `<tr><td colspan="5" style="text-align:center;padding:32px;color:var(--text-light)">No provinces found</td></tr>`;
+}
+
+function filterEcosystemProvinces() {
+  renderEcosystemProvinces();
+}
+
+function openAddEcosystemProvince() {
+  openModal('Add Province', ecosystemProvinceForm(), async () => {
+    try {
+      const data = gatherEcosystemProvinceForm();
+      if (!data.name) {
+        showToast('Province name is required', false);
+        return;
+      }
+      await apiCall('/admin/ecosystem/provinces', { 
+        method: 'POST', 
+        body: JSON.stringify(data) 
+      });
+      showToast('Province added successfully');
+      closeModal();
+      loadEcosystemData();
+    } catch (err) {
+      showToast(err.message, false);
+    }
+  }, 'Add Province');
+}
+
+function openEditEcosystemProvince(id) {
+  const prov = _ecosystemProvinces.find(p => p.id === id);
+  if (!prov) return;
+  
+  openModal(`Edit Province — ${prov.name}`, ecosystemProvinceForm(prov), async () => {
+    try {
+      const data = gatherEcosystemProvinceForm();
+      await apiCall(`/admin/ecosystem/provinces/${id}`, { 
+        method: 'PUT', 
+        body: JSON.stringify(data) 
+      });
+      showToast('Province updated successfully');
+      closeModal();
+      loadEcosystemData();
+    } catch (err) {
+      showToast(err.message, false);
+    }
+  }, 'Save Changes');
+}
+
+function ecosystemProvinceForm(prov = {}) {
+  return `
+    <div class="form-grid">
+      <div class="form-group full"><label class="form-label">Name *</label><input class="form-input" id="eprov-name" value="${escapeHtml(prov.name || '')}" placeholder="Province name"></div>
+      <div class="form-group"><label class="form-label">Latitude</label><input class="form-input" id="eprov-lat" type="number" step="0.000001" value="${prov.latitude || ''}" placeholder="e.g. 11.5564"></div>
+      <div class="form-group"><label class="form-label">Longitude</label><input class="form-input" id="eprov-lng" type="number" step="0.000001" value="${prov.longitude || ''}" placeholder="e.g. 104.9282"></div>
+    </div>
+  `;
+}
+
+function gatherEcosystemProvinceForm() {
+  return {
+    name: document.getElementById('eprov-name').value.trim(),
+    latitude: parseFloat(document.getElementById('eprov-lat').value) || null,
+    longitude: parseFloat(document.getElementById('eprov-lng').value) || null,
+  };
+}
+
+async function deleteEcosystemProvince(id, name) {
+  openModal('Delete Province', `
+    <div style="text-align:center;padding:8px 0">
+      <div style="width:56px;height:56px;border-radius:50%;background:rgba(231,76,60,0.10);display:flex;align-items:center;justify-content:center;margin:0 auto 16px">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+      </div>
+      <div style="font-size:15px;font-weight:800;color:var(--text-dark);margin-bottom:8px">Delete "${escapeHtml(name)}"?</div>
+      <div style="font-size:12.5px;color:var(--text-light)">This will permanently delete this province.</div>
+    </div>`,
+    async () => {
+      try {
+        await apiCall(`/admin/ecosystem/provinces/${id}`, { method: 'DELETE' });
+        showToast('Province deleted');
+        closeModal();
+        loadEcosystemData();
+      } catch (err) {
+        showToast(err.message, false);
+      }
+    }, 'Delete Province');
+}
+
+
 /* ═══════════════════════════════════════════════════════════════════
    4. KUMU & EDA CONTENT
 ═══════════════════════════════════════════════════════════════════ */
@@ -2203,6 +2904,7 @@ function filterReports() { renderReportsTable(); }
 ═══════════════════════════════════════════════════════════════════ */
 let _images = [];
 let _imgPickerCallback = null;
+let _savedModalState = null;
 
 async function loadImages() {
   try {
@@ -2275,16 +2977,25 @@ function copyImagePath(path) {
 
 function pickImageForField(fieldId) {
   _imgPickerCallback = (path) => {
+    closeImgPicker(); // restore the form FIRST
+
     const field = document.getElementById(fieldId);
     if (field) { field.value = path; }
     const preview = document.getElementById('cf-cover-preview');
     if (preview) preview.innerHTML = `<img src="${path}" style="height:80px;border-radius:8px;object-fit:cover;">`;
-    closeImgPicker();
   };
   openImgPicker();
 }
 
+
 function openImgPicker() {
+  // Save current modal contents so Cancel/select can return to it
+  _savedModalState = {
+    title: document.getElementById('modal-title').innerHTML,
+    body: document.getElementById('modal-body').innerHTML,
+    foot: document.getElementById('modal-foot').innerHTML,
+    confirmFn: _modalConfirmFn,
+  };
   if (_images.length === 0) loadImages().then(() => _openImgPickerModal());
   else _openImgPickerModal();
 }
@@ -2301,10 +3012,23 @@ function _openImgPickerModal() {
     `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px;max-height:400px;overflow-y:auto">
       ${grid || '<div style="color:var(--text-light);font-size:13px;padding:24px;text-align:center">No images yet — upload some first</div>'}
     </div>`,
-    null, '', `<button class="btn btn-ghost" onclick="closeModal()">Cancel</button>`);
+    null, '', `<button class="btn btn-ghost" onclick="closeImgPicker()">Cancel</button>`); // ← was closeModal()
 }
 
-function closeImgPicker() { closeModal(); }
+function closeImgPicker() {
+  if (_savedModalState) {
+    document.getElementById('modal-title').innerHTML = _savedModalState.title;
+    document.getElementById('modal-body').innerHTML  = _savedModalState.body;
+    document.getElementById('modal-foot').innerHTML  = _savedModalState.foot;
+    _modalConfirmFn = _savedModalState.confirmFn;
+    const btn = document.getElementById('modal-confirm');
+    btn.onclick = _modalConfirmFn ? () => _modalConfirmFn() : null;
+    _savedModalState = null;
+    setTimeout(() => updateContentFormFields(), 0);
+  } else {
+    closeModal();
+  }
+}
 
 async function uploadImages(files) {
   if (!files?.length) return;

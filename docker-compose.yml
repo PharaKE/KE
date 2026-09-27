@@ -70,6 +70,7 @@ services:
       RAG_BACKEND_URL: http://rag-backend:8000
       ADMIN_NAME: ${ADMIN_NAME}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
     networks:
       - ess_network
     # Mount your local code for live-reloading with nodemon

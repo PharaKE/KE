@@ -94,36 +94,41 @@ async function migrateSNAdata() {
         }
 
         // ── 2. City stats ────────────────────────────────────────────────────
+        // ── 2. City stats ────────────────────────────────────────────────────
         console.log('Inserting city stats...');
         for (const stat of data.sna_overall) {
             await client.query(
                 `INSERT INTO sna_city_stats
-                 (survey_year, city,
-                  total_entrepreneurs, registered, not_registered, no_answer,
-                  ideation_prototype, early_operational, scaling,
-                  innovative_venture, livelihood_sustaining, social_business, traditional_business,
-                  mentorship_received, peer_exchange, external_funding_received)
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
-                 ON CONFLICT (survey_year, city) DO UPDATE SET
-                   total_entrepreneurs       = EXCLUDED.total_entrepreneurs,
-                   registered                = EXCLUDED.registered,
-                   not_registered            = EXCLUDED.not_registered,
-                   no_answer                 = EXCLUDED.no_answer,
-                   ideation_prototype        = EXCLUDED.ideation_prototype,
-                   early_operational         = EXCLUDED.early_operational,
-                   scaling                   = EXCLUDED.scaling,
-                   innovative_venture        = EXCLUDED.innovative_venture,
-                   livelihood_sustaining     = EXCLUDED.livelihood_sustaining,
-                   social_business           = EXCLUDED.social_business,
-                   traditional_business      = EXCLUDED.traditional_business,
-                   mentorship_received       = EXCLUDED.mentorship_received,
-                   peer_exchange             = EXCLUDED.peer_exchange,
-                   external_funding_received = EXCLUDED.external_funding_received`,
+                (survey_year, city, latitude, longitude,
+                total_entrepreneurs, registered, not_registered, no_answer,
+                ideation_prototype, early_operational, scaling,
+                innovative_venture, livelihood_sustaining, social_business, traditional_business,
+                mentorship_received, peer_exchange, external_funding_received)
+                VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
+                ON CONFLICT (survey_year, city) DO UPDATE SET
+                latitude                  = EXCLUDED.latitude,
+                longitude                 = EXCLUDED.longitude,
+                total_entrepreneurs       = EXCLUDED.total_entrepreneurs,
+                registered                = EXCLUDED.registered,
+                not_registered            = EXCLUDED.not_registered,
+                no_answer                 = EXCLUDED.no_answer,
+                ideation_prototype        = EXCLUDED.ideation_prototype,
+                early_operational         = EXCLUDED.early_operational,
+                scaling                   = EXCLUDED.scaling,
+                innovative_venture        = EXCLUDED.innovative_venture,
+                livelihood_sustaining     = EXCLUDED.livelihood_sustaining,
+                social_business           = EXCLUDED.social_business,
+                traditional_business      = EXCLUDED.traditional_business,
+                mentorship_received       = EXCLUDED.mentorship_received,
+                peer_exchange             = EXCLUDED.peer_exchange,
+                external_funding_received = EXCLUDED.external_funding_received`,
                 [
                     SURVEY_YEAR,
                     stat['City'],
+                    stat['Latitude'],              // <-- Added
+                    stat['Longitude'],             // <-- Added
                     stat['Total Entrepreneurs'],
-                    stat['Rigistered'],                   // preserving JSON key typo
+                    stat['Rigistered'],
                     stat['Not Registered'],
                     stat['No Answer'],
                     stat['Ideation & Prototype state'],

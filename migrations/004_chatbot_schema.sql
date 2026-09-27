@@ -32,9 +32,10 @@ CREATE TABLE IF NOT EXISTS chatbot_models (
 
 -- Seed: available Groq models (only one active at a time)
 INSERT INTO chatbot_models (model_name, description, is_active) VALUES
-    ('llama-3.3-70b-versatile', 'Groq Llama 3.3 70B — fast, default choice',        true),
-    ('openai/gpt-oss-120b',      'Groq openai/gpt-oss-120b — larger context window',         false),
-    ('llama-3.1-8b-instant',    'Groq Llama 3.1 8B — fastest, minimal cost',         false)
+    ('openai/gpt-oss-20b', 'Groq openai/gpt-oss-20b — fast, default choice',        true),
+    ('openai/gpt-oss-120b','Groq openai/gpt-oss-120b — larger context window',         false),
+    ('qwen/qwen3.8-27b','Groq qwen/qwen3.8-27b — large language model',         false);
+
 ON CONFLICT (model_name) DO UPDATE SET
     description = EXCLUDED.description,
     updated_at  = NOW();
@@ -55,7 +56,7 @@ CREATE TABLE IF NOT EXISTS chatbot_conversations (
     id            SERIAL PRIMARY KEY,
     user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     user_fullname VARCHAR(255),
-    model_name    VARCHAR(255) NOT NULL DEFAULT 'llama-3.3-70b-versatile',
+    model_name    VARCHAR(255) NOT NULL DEFAULT 'openai/gpt-oss-20b',
     title         VARCHAR(255) NOT NULL DEFAULT 'New Conversation',
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()

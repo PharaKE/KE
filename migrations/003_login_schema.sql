@@ -15,6 +15,9 @@ CREATE TABLE IF NOT EXISTS users (
     id              SERIAL PRIMARY KEY,
     full_name       VARCHAR(255) NOT NULL,
     password_hash   VARCHAR(255) NOT NULL,
+    email           VARCHAR(255) UNIQUE,                  -- used for Google Sign-In + account linking
+    google_id       VARCHAR(255) UNIQUE,                  -- Google's stable 'sub' claim
+    auth_provider   VARCHAR(20)  DEFAULT 'local',          -- 'local' | 'google'
     gender          VARCHAR(50),
     position        VARCHAR(255),
     organization    VARCHAR(255),
@@ -40,6 +43,8 @@ CREATE TABLE IF NOT EXISTS login_sessions (
 -- ── Indexes ───────────────────────────────────────────────
 CREATE INDEX IF NOT EXISTS idx_users_name    ON users(full_name);
 CREATE INDEX IF NOT EXISTS idx_users_active  ON users(is_active);
+CREATE INDEX IF NOT EXISTS idx_users_email     ON users(email);
+CREATE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_token ON login_sessions(session_token);
 CREATE INDEX IF NOT EXISTS idx_sessions_valid ON login_sessions(is_valid, expires_at);
 

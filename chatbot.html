@@ -46,17 +46,26 @@
 <aside class="nav-sidebar" id="navSidebar">
 
   <div class="ns-logo">
-    <img src="images/logo_KE.png" alt="KE" class="ns-logo-img">
+    <img src="images/logo_KE.png" alt="Khmer Enterprise Logo" class="ns-logo-img">
     <div class="ns-logo-text">
       <div class="ns-name">Khmer Enterprise</div>
       <div class="ns-sub">Entrepreneur Support Platform</div>
     </div>
-    <button class="ns-close" onclick="closeMobileSidebar()">
+    <button class="ns-close" onclick="closeMobileSidebar()" aria-label="Close menu">
       <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
     </button>
   </div>
+
   <nav class="ns-nav">
     <div class="ns-section-label">Systems</div>
+    <a class="ns-item" href='ecotrack.html'">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/>
+            <path d="m19 9-5 5-4-4-3 3"/>
+            <circle cx="19" cy="9" r="2"/>
+          </svg>
+          Ecosystem Tracking
+      </a>
     <a class="ns-item" href="GEI.html">
       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
       Entrepreneur Index
@@ -65,12 +74,8 @@
       <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
       Social Network Analysis
     </a>
-    <a class="ns-item" href="kumu_eda.html">
-      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="12" rx="10" ry="4"/><path d="M2 12c0 4.418 4.477 8 10 8s10-3.582 10-8"/><line x1="12" y1="2" x2="12" y2="22"/></svg>
-      Kumu &amp; EDA
-    </a>
     <a class="ns-item" href="report.html">
-      <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
       Reports &amp; Research
     </a>
     <a class="ns-item active" href="chatbot.html">
@@ -93,7 +98,7 @@
   </div>
   
   <div class="ns-footer">
-    <p>© 2026 All rights reserved<br>© Khmer Enterprise</p>
+    <p>© 2026 All rights reserved<br>© Khmer Enterprise & Swisscontact</p>
   </div>
 </aside>
 
@@ -146,7 +151,7 @@
         <img src="images/KEbot.png" alt="KE Bot">
       </div>
       <div class="topbar-bot-info">
-        <div class="topbar-bot-name">KE Business Assistant</div>
+        <div class="topbar-bot-name">KE Assistant</div>
         <div class="topbar-bot-status">Powered by Groq</div>
       </div>
     </div>

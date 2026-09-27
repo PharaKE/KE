@@ -167,7 +167,7 @@ function destroyChart(id) {
   if (charts[id]) { charts[id].destroy(); delete charts[id]; }
 }
 
-// ─── NAVIGATION ───
+// Update showPage function in SNA.js
 function showPage(name) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
@@ -178,6 +178,11 @@ function showPage(name) {
   const mobNav = document.querySelector(`.mob-nav-item[data-page="${name}"]`);
   if (mobNav) mobNav.classList.add('active');
   window.scrollTo({ top:0, behavior:'smooth' });
+  
+  // Load Kumu & EDA content when that page is shown
+  if (name === 'kumu-eda') {
+    renderKumuEdaPage();
+  }
 }
 
 // ─── MOBILE SIDEBAR ───
@@ -193,12 +198,12 @@ function toggleMobileSidebar() {
 // Replace the existing loadData function with this:
 
 // ═══ CONFIGURATION ═══
-const API_BASE_URL = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
+const API_BASE_URL = window.__ENV?.API_BASE_URL || `${window.location.origin}/api`;
 
 // ─── DATA LOAD ───
 async function loadData() {
     try {
-        const res = await fetch(`${API_BASE_URL}/sna/all-data`);
+        const res = await fetch(`${API_BASE_URL}/sna/all-data`, { credentials: 'include' });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         SNA = await res.json();
         document.getElementById('loader').style.display = 'none';
@@ -208,18 +213,20 @@ async function loadData() {
         document.getElementById('loader').innerHTML = 
             '<div style="color:red;font-size:16px;text-align:center;padding:20px">' +
             '⚠️ Could not load data.<br>' +
-            '<small>Make sure the backend server is running on port 3000</small></div>';
+            '<small>Make sure the backend server is running</small></div>';
     }
 }
 
+// In initAll function, remove renderEntrepreneursPage() and add:
+// Replace the initAll function
 function initAll() {
   filteredEntrepreneurs = SNA.entrepreneurs;
   renderOverviewPage();
+  initCambodiaMap(SNA.sna_overall);
   renderEcosystemPage();
   renderFundingPage();
   renderMentorshipPage();
-  renderEntrepreneursPage();
-  populateSectorFilter();
+  renderKumuEdaPage();
 }
 
 // ══════════════════════════════════════
@@ -266,20 +273,6 @@ function renderOverviewPage() {
 
   // City Overview Bar Chart
   // City Overview Bar Chart - WITH labels
-  destroyChart('cityOverview');
-  const ctx1 = document.getElementById('cityOverviewChart').getContext('2d');
-  charts['cityOverview'] = new Chart(ctx1, chartDefaults('bar',
-    ['Phnom Penh', 'Siem Reap', 'Battambang'],
-    [
-      { label:'Total', data: overall.map(r => r['Total Entrepreneurs']), backgroundColor: [C_GREEN+'cc', C_BLUE+'cc', C_YELLOW+'cc'], borderRadius:0 },
-      { label:'Registered', data: overall.map(r => r['Rigistered']||0), backgroundColor: [C_GREEN+'55', C_BLUE+'55', C_YELLOW+'55'], borderRadius:0 },
-      { label:'ESO Support', data: [esoFromCity('Phnom Penh'), esoFromCity('Siem Reap'), esoFromCity('Battambang')], backgroundColor:[C_GREEN+'33',C_BLUE+'33',C_YELLOW+'33'], borderRadius:0 },
-    ],
-    { 
-      plugins: { dataLabels: { display: true } },
-      scales: { y:{ beginAtZero:true, grid:{color:'rgba(26,107,181,0.07)'} }, x:{grid:{display:false}} } 
-    }
-  ));
 
   // Business Type Donut
   // Business Type Donut - Updated with better centering
@@ -299,7 +292,7 @@ function renderOverviewPage() {
     { 
       plugins:{ 
         legend:{ 
-          position:'bottom', 
+          position:'right', 
           labels:{ 
             font:{family:'Poppins',size:10}, 
             boxWidth:11 
@@ -327,12 +320,20 @@ function renderOverviewPage() {
     stageLabels,
     [{ label:'Entrepreneurs', data:stageData, backgroundColor:[C_GREEN+'cc',C_BLUE+'cc',C_YELLOW+'cc'], borderRadius:0 }],
     {
-      indexAxis:'y',
+      indexAxis: 'x', // Sets bars to vertical orientation
       plugins:{ 
         legend:{display:false},
-        dataLabels: { display: true }  // ADD THIS LINE
+        dataLabels: { display: true }
       },
-      scales:{ x:{beginAtZero:true,grid:{color:'rgba(26,107,181,0.07)'}}, y:{grid:{display:false}} }
+      scales:{ 
+        x: { grid: { display: false } }, 
+        y: { 
+          min: 0,
+          max: 100,
+          beginAtZero: true, 
+          grid: { color: 'rgba(26,107,181,0.07)' } 
+        } 
+      }
     }
   ));
 
@@ -366,7 +367,15 @@ function renderOverviewPage() {
     ],
     { 
       plugins: { dataLabels: { display: true } },
-      scales:{ x:{grouped:true,grid:{display:false}}, y:{beginAtZero:true,grid:{color:'rgba(26,107,181,0.07)'}} } 
+      scales: { 
+        x: { grouped: true, grid: { display: false } }, 
+        y: { 
+          min: 0,
+          max: 120, 
+          beginAtZero: true, 
+          grid: { color: 'rgba(26,107,181,0.07)' } 
+        } 
+      } 
     }
   ));
 
@@ -387,7 +396,7 @@ function renderOverviewPage() {
     { 
       plugins:{ 
         legend:{ 
-          position:'bottom'
+          position:'right'
         } 
       },
       cutout: '65%'
@@ -404,14 +413,154 @@ function renderOverviewPage() {
     topSectors.map(s => truncate(s[0],22)),
     [{ label:'Entrepreneurs', data:topSectors.map(s=>s[1]), backgroundColor: topSectors.map((_,i)=>[C_GREEN,C_BLUE,C_YELLOW,C_ORANGE,C_GREEN_L,C_BLUE_L,C_RED,'#9b59b6'][i%8]+'cc'), borderRadius:0 }],
     {
-      indexAxis:'y',
+      indexAxis: 'x', // Sets bars to vertical orientation
       plugins: { 
         legend: { display: false },
-        dataLabels: { display: true }  // ADD THIS LINE
+        dataLabels: { display: true }
       },
-      scales:{ x:{beginAtZero:true,grid:{color:'rgba(26,107,181,0.07)'}}, y:{grid:{display:false},ticks:{font:{size:10}}} }
+      scales: { 
+        x: { 
+          grid: { display: false }, 
+          ticks: { font: { size: 10 } } 
+        }, 
+        y: { 
+          min: 0,
+          max: 100,
+          beginAtZero: true, 
+          grid: { color: 'rgba(26,107,181,0.07)' } 
+        } 
+      }
     }
   ));
+}
+
+
+
+// ─── CAMBODIA MAP ─── (MOVE THIS HERE - AFTER renderOverviewPage)
+function initCambodiaMap(overallData) {
+    // Use the passed data instead of SNA.sna_overall
+    const overall = overallData || SNA.sna_overall;
+    
+    // Build cities from the data with their coordinates
+    const cities = {};
+    overall.forEach(stat => {
+        const cityName = stat.City;
+        // Check if coordinates exist in the data
+        if (stat.Latitude && stat.Longitude) {
+            const colorMap = {
+                'Phnom Penh': '#1a9b5f',
+                'Siem Reap': '#1a6bb5',
+                'Battambang': '#c8b800'
+            };
+            cities[cityName] = {
+                lat: parseFloat(stat.Latitude),
+                lng: parseFloat(stat.Longitude),
+                color: colorMap[cityName] || '#6b8aaa',
+                data: stat,
+                displayName: cityName
+            };
+        }
+    });
+    
+    // If no cities with coordinates, show message
+    if (Object.keys(cities).length === 0) {
+        console.warn('No coordinates available for cities');
+        document.getElementById('cambodia-map').innerHTML = 
+            '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#6b8aaa;font-size:14px;">📍 No city coordinate data available</div>';
+        return;
+    }
+    
+    // Update legend counts
+    Object.keys(cities).forEach(cityName => {
+        const city = cities[cityName];
+        const count = city.data['Total Entrepreneurs'] || 0;
+        // Update legend elements
+        const legendId = `map-${cityName.toLowerCase().replace(' ', '-')}-count`;
+        const legendEl = document.getElementById(legendId);
+        if (legendEl) legendEl.textContent = count;
+    });
+    
+    // Find max entrepreneurs for sizing
+    const maxEnt = Math.max(
+        ...Object.values(cities).map(c => c.data?.['Total Entrepreneurs'] || 0)
+    );
+    
+    // Initialize map
+    const map = L.map('cambodia-map').setView([12.5, 104.5], 7);
+    
+    // Add tile layer
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=cb1_2asn_1_eacf1a35c9e3f64f219165c0', {
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, &copy; CartoDB',
+        maxZoom: 19,
+        minZoom: 5
+    }).addTo(map);
+    
+    // Add city markers
+    Object.entries(cities).forEach(([name, city]) => {
+        if (!city.data) return;
+        
+        const total = city.data['Total Entrepreneurs'] || 0;
+        const registered = city.data['Rigistered'] || 0;
+        const esoSupport = esoFromCity(name);
+        
+        // Circle marker size (adjust these values for smaller bubbles)
+        const radius = 14 + (total / maxEnt) * 25;
+        
+        // Create popup content
+        const popupContent = `
+            <div style="font-family:'Poppins',sans-serif; min-width:170px; padding:2px 0;">
+                <div style="font-weight:700; font-size:16px; color:#1a2540; margin-bottom:6px;">
+                    ${name}
+                    <span style="font-weight:400; font-size:13px; color:#6b8aaa; margin-left:4px;">🏙️</span>
+                </div>
+                <div style="border-top:1px solid #eef3f8; padding-top:6px; margin-top:4px;">
+                    <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:2px;">
+                        <span style="color:#6b8aaa;">Total</span>
+                        <span style="font-weight:700; color:#1a2540;">${total}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:2px;">
+                        <span style="color:#6b8aaa;">Registered</span>
+                        <span style="font-weight:600; color:#1a9b5f;">${registered}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:13px;">
+                        <span style="color:#6b8aaa;">ESO Support</span>
+                        <span style="font-weight:600; color:#1a6bb5;">${esoSupport}</span>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // Create circle marker
+        const circle = L.circleMarker([city.lat, city.lng], {
+            radius: radius,
+            fillColor: city.color,
+            color: '#ffffff',
+            weight: 2,
+            opacity: 1,
+            fillOpacity: 0.8,
+            className: 'city-marker'
+        }).addTo(map);
+        
+        circle.bindPopup(popupContent, {
+            maxWidth: 280,
+            className: 'custom-popup'
+        });
+        
+        // Add city name label
+        L.marker([city.lat - 0.12, city.lng], {
+            icon: L.divIcon({
+                className: 'city-label',
+                html: `<div style="font-family:'Poppins',sans-serif; font-weight:700; font-size:13px; color:#1a2540; text-shadow: 0 1px 6px rgba(255,255,255,0.9), 0 0 2px rgba(255,255,255,0.8); letter-spacing:0.3px;">${name}</div>`,
+                iconSize: [0, 0],
+                iconAnchor: [0, 0]
+            })
+        }).addTo(map);
+    });
+    
+    // Resize map after a moment
+    setTimeout(() => {
+        map.invalidateSize();
+    }, 100);
 }
 
 function esoFromCity(city) {
@@ -479,7 +628,16 @@ function renderEcosystemPage() {
       { label:'Siem Reap',  data: providers.map(r => r['Siem Reap']||0),  backgroundColor:C_BLUE+'cc',  borderRadius:0 },
       { label:'Battambang', data: providers.map(r => r['Battambang']||0), backgroundColor:C_YELLOW+'cc', borderRadius:0 },
     ],
-    { scales:{ x:{grid:{display:false}}, y:{beginAtZero:true,grid:{color:'rgba(26,107,181,0.07)'}} } }
+    { 
+      scales: { 
+        x: { grid: { display: false } }, 
+        y: { 
+          min: 0,
+          max: 60,
+          grid: { color: 'rgba(26,107,181,0.07)' }
+        } 
+      } 
+    }
   ));
 
   // Table
@@ -519,9 +677,11 @@ function renderFundingPage() {
       borderColor: '#ffffff'
     }],
     { 
+      responsive: true,
+      maintainAspectRatio: false, // Prevents canvas distortion and allows clean centering
       plugins:{ 
         legend:{ 
-          position:'bottom',
+          position:'right',
           labels:{
             font:{family:'Poppins',size:10},
             boxWidth:11,
@@ -529,7 +689,7 @@ function renderFundingPage() {
           } 
         } 
       },
-      cutout: '65%' // Makes the center hole larger
+      cutout: '65%'
     }
   ));
 
@@ -544,9 +704,20 @@ function renderFundingPage() {
       { label:'Battambang', data: funding.map(r => r['Battambang']||0), backgroundColor:C_YELLOW+'cc', borderRadius:0 },
     ],
     { 
-      indexAxis:'y', 
-      plugins: { dataLabels: { display: true } },  // ADD THIS LINE
-      scales:{ x:{beginAtZero:true,grid:{color:'rgba(26,107,181,0.07)'}}, y:{grid:{display:false},ticks:{font:{size:10}}} } 
+      indexAxis: 'x', // Sets bars to vertical orientation
+      plugins: { dataLabels: { display: true } },
+      scales: { 
+        x: { 
+          grid: { display: false },
+          ticks: { font: { size: 10 } }
+        }, 
+        y: { 
+          min: 0,
+          max: 80,
+          beginAtZero: true,
+          grid: { color: 'rgba(26,107,181,0.07)' } 
+        } 
+      } 
     }
   ));
 
@@ -568,7 +739,19 @@ function renderFundingPage() {
     })),
     { 
       plugins: { dataLabels: { display: true } },
-      scales:{ x:{stacked:true,grid:{display:false}}, y:{stacked:true,beginAtZero:true,grid:{color:'rgba(26,107,181,0.07)'}} } 
+      scales: { 
+        x: { 
+          stacked: true, 
+          grid: { display: false } 
+        }, 
+        y: { 
+          stacked: true, 
+          min: 0,
+          max: 120,
+          beginAtZero: true, 
+          grid: { color: 'rgba(26,107,181,0.07)' } 
+        } 
+      } 
     }
   ));
   
@@ -622,12 +805,23 @@ function renderMentorshipPage() {
     benefits.map(r => truncate(r['Benefit'],28)),
     [{ label:'Overall', data: benefits.map(r => r['Overall']||0), backgroundColor:[C_GREEN,C_BLUE,C_YELLOW,C_ORANGE,C_RED,C_GREEN_L,C_BLUE_L,'#9b59b6'].map(c=>c+'cc'), borderRadius:0 }],
     {
-      indexAxis:'y',
+      indexAxis: 'x', // Sets bars to vertical orientation
       plugins:{ 
         legend:{display:false},
-        dataLabels: { display: true }  // ADD THIS LINE
+        dataLabels: { display: true }
       },
-      scales:{ x:{beginAtZero:true,grid:{color:'rgba(26,107,181,0.07)'}}, y:{grid:{display:false},ticks:{font:{size:10}}} }
+      scales: { 
+        x: { 
+          grid: { display: false },
+          ticks: { font: { size: 10 } }
+        }, 
+        y: { 
+          min: 0,
+          max: 150,
+          beginAtZero: true,
+          grid: { color: 'rgba(26,107,181,0.07)' } 
+        } 
+      }
     }
   ));
 
@@ -657,7 +851,14 @@ function renderMentorshipPage() {
     ],
     { 
       plugins: { dataLabels: { display: true } },
-      scales:{ x:{grid:{display:false}}, y:{beginAtZero:true,grid:{color:'rgba(26,107,181,0.07)'}} } 
+      scales: { 
+        x: { grid: { display: false } }, 
+        y: { 
+          min: 0,
+          max: 120,
+          grid: { color: 'rgba(26,107,181,0.07)' }
+        } 
+      } 
     }
   ));
 
@@ -677,7 +878,7 @@ function renderMentorshipPage() {
     { 
       plugins:{ 
         legend:{ 
-          position:'bottom', 
+          position:'right', 
           labels:{
             font:{family:'Poppins',size:10}
           } 
@@ -707,71 +908,188 @@ function renderMentorshipPage() {
     </div>`;
 }
 
-// ══════════════════════════════════════
-// PAGE: ENTREPRENEURS DIRECTORY
-// ══════════════════════════════════════
-function populateSectorFilter() {
-  const sectors = [...new Set(SNA.entrepreneurs.map(e => e.sector).filter(Boolean))].sort();
-  const sel = document.getElementById('ent-sector');
-  sectors.forEach(s => { sel.innerHTML += `<option value="${s}">${s}</option>`; });
-}
+// ─── KUMU & EDA RENDERING ───
+async function renderKumuEdaPage() {
+  try {
+    const API_BASE_URL = window.__ENV?.API_BASE_URL || `${window.location.origin}/api`;
+    const [kumuRes, edaRes, lookerRes] = await Promise.all([
+      fetch(`${API_BASE_URL}/content?type=kumu`,   { credentials: 'include' }),
+      fetch(`${API_BASE_URL}/content?type=eda`, { credentials: 'include' }),
+      fetch(`${API_BASE_URL}/content?type=looker`, { credentials: 'include' }),
+    ]);
+    const [kumuItems, edaItems, lookerItems] = await Promise.all([
+      kumuRes.json(), edaRes.json(), lookerRes.json()
+    ]);
 
-function filterEntrepreneurs() {
-  const city   = document.getElementById('ent-city').value;
-  const type   = document.getElementById('ent-type').value;
-  const sector = document.getElementById('ent-sector').value;
-  const gender = document.getElementById('ent-gender').value;
-  filteredEntrepreneurs = SNA.entrepreneurs.filter(e =>
-    (!city   || e.city === city) &&
-    (!type   || e.business_type === type) &&
-    (!sector || e.sector === sector) &&
-    (!gender || e.gender === gender)
-  );
-  renderEntrepreneursPage();
-}
+    renderKumuGrid(kumuItems);
+    if (edaItems[0]) renderEdaCard(edaItems[0]);
+    if (lookerItems[0]) renderLookerCard(lookerItems[0]);
 
-function resetEntFilters() {
-  ['ent-city','ent-type','ent-sector','ent-gender'].forEach(id => document.getElementById(id).value = '');
-  filteredEntrepreneurs = SNA.entrepreneurs;
-  renderEntrepreneursPage();
-}
-
-function renderEntrepreneursPage() {
-  const ents = filteredEntrepreneurs;
-  const total = ents.length;
-  const esoYes   = ents.filter(e => (e.eso_support||'').toLowerCase()==='yes').length;
-  const mentYes  = ents.filter(e => (e.mentorship||'').toLowerCase()==='yes').length;
-  const fundYes  = ents.filter(e => (e.external_funding||'').toLowerCase()==='yes').length;
-
-  document.getElementById('ent-count-kpi').textContent = total;
-  document.getElementById('ent-eso-kpi').textContent   = Math.round(esoYes/Math.max(total,1)*100) + '%';
-  document.getElementById('ent-mentor-kpi').textContent = Math.round(mentYes/Math.max(total,1)*100) + '%';
-  document.getElementById('ent-fund-kpi').textContent   = Math.round(fundYes/Math.max(total,1)*100) + '%';
-  document.getElementById('ent-table-count').textContent = total;
-
-  const tbody = document.getElementById('ent-table-body');
-  tbody.innerHTML = ents.slice(0, 300).map((e, i) => {
-    const yesNo = (val) => (val||'').toLowerCase()==='yes'
-      ? '<span class="badge-yes">Yes</span>'
-      : '<span class="badge-no">No</span>';
-    const cityBadgeClass = e.city==='Phnom Penh'?'pp':e.city==='Siem Reap'?'sr':'bb';
-    return `<tr>
-      <td>${i+1}</td>
-      <td>${e.name||'—'}</td>
-      <td style="max-width:140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${e.business||'—'}</td>
-      <td><span class="badge-city">${CITY_SHORT[e.city]||e.city||'—'}</span></td>
-      <td>${truncate(e.sector||'—',18)}</td>
-      <td style="font-size:10px">${truncate(e.business_type||'—',14)}</td>
-      <td>${e.gender||'—'}</td>
-      <td>${e.registered||'—'}</td>
-      <td>${yesNo(e.eso_support)}</td>
-      <td>${yesNo(e.mentorship)}</td>
-      <td>${yesNo(e.external_funding)}</td>
-    </tr>`;
-  }).join('');
-  if (ents.length > 300) {
-    tbody.innerHTML += `<tr><td colspan="11" style="text-align:center;padding:12px;font-size:11px;color:var(--text-light)">Showing 300 of ${total} — use filters to narrow results</td></tr>`;
+  } catch (err) {
+    console.error('Failed to load Kumu & EDA content:', err);
   }
+}
+
+function renderKumuGrid(items) {
+  const grid = document.querySelector('.kumu-grid');
+  if (!grid) return;
+  grid.innerHTML = items.map(item => `
+    <div class="kumu-card">
+      <div class="kumu-card-preview">
+        <img src="${item.cover_image}" alt="${item.title}" loading="lazy" />
+        <div class="kumu-card-preview-overlay">
+          <a class="kumu-preview-open" href="${item.external_url}" target="_blank" rel="noopener">
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            Open in Kumu
+          </a>
+        </div>
+      </div>
+      <div class="kumu-card-body">
+        <div class="kumu-card-meta">
+          <div class="kumu-card-badge ${item.badge_style}">${item.badge_label}</div>
+        </div>
+        <div class="kumu-card-title">${item.title}</div>
+        <div class="kumu-card-desc">${item.description}</div>
+        <a class="kumu-open-btn ${item.badge_style}" href="${item.external_url}" target="_blank" rel="noopener">
+          <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+          Open in Kumu
+        </a>
+      </div>
+    </div>
+  `).join('');
+}
+
+function renderEdaCard(item) {
+  const container = document.getElementById('edaNotebookCard');
+  if (!container) return;
+  
+  container.innerHTML = `
+    <div class="eda-notebook-content">
+      <div class="eda-eyebrow">
+        <span class="eda-eyebrow-dot"></span>
+        Jupyter Notebook &nbsp;·&nbsp; Google Colab
+      </div>
+      <div class="eda-nb-title">${item.title}</div>
+      <div class="eda-nb-desc">${item.description}</div>
+      <div class="eda-stack-row">
+        <span class="eda-stack-chip colab">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
+          Google Colab
+        </span>
+        <span class="eda-stack-chip">Python</span>
+        <span class="eda-stack-chip">Pandas</span>
+        <span class="eda-stack-chip">Matplotlib</span>
+        <span class="eda-stack-chip">Seaborn</span>
+        <span class="eda-stack-chip muted">390 Records</span>
+      </div>
+      <div class="eda-divider"></div>
+      <div class="eda-stats-row">
+        <div class="eda-stat-item">
+          <div class="eda-stat-num" style="color:#1a6bb5">390</div>
+          <div class="eda-stat-lbl">Data Points</div>
+        </div>
+        <div class="eda-stat-sep"></div>
+        <div class="eda-stat-item">
+          <div class="eda-stat-num" style="color:#1a9b5f">3</div>
+          <div class="eda-stat-lbl">Cities</div>
+        </div>
+        <div class="eda-stat-sep"></div>
+        <div class="eda-stat-item">
+          <div class="eda-stat-num" style="color:#cfb532">15+</div>
+          <div class="eda-stat-lbl">Variables</div>
+        </div>
+        <div class="eda-stat-sep"></div>
+        <div class="eda-stat-item">
+          <div class="eda-stat-num" style="color:#d48c1a">8+</div>
+          <div class="eda-stat-lbl">Sections</div>
+        </div>
+      </div>
+      <!-- UPDATED BUTTON - NOW MATCHES LOOKER BUTTON -->
+      <a class="looker-cta-btn" href="${item.external_url}" target="_blank" rel="noopener">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        Open Notebook
+      </a>
+    </div>
+    <div class="eda-notebook-preview">
+      <div class="eda-img-frame">
+        <div class="eda-img-topbar">
+          <span class="eda-dot r"></span><span class="eda-dot y"></span><span class="eda-dot g"></span>
+          <span class="eda-img-topbar-label">SNA_KE.ipynb</span>
+        </div>
+        <img src="${item.cover_image}" alt="EDA Notebook preview" loading="lazy" />
+      </div>
+    </div>
+  `;
+}
+
+function renderLookerCard(item) {
+  const container = document.getElementById('lookerNotebookCard');
+  if (!container) return;
+  
+  container.innerHTML = `
+    <div class="eda-notebook-content">
+      <div class="eda-eyebrow">
+        <span class="eda-eyebrow-dot looker-dot"></span>
+        Google Looker Studio &nbsp;·&nbsp; Live Dashboard
+      </div>
+      <div class="eda-nb-title">${item.title}</div>
+      <div class="eda-nb-desc">${item.description}</div>
+      <div class="looker-features">
+        <div class="looker-feat-item">
+          <div class="looker-feat-icon blue">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          </div>
+          <div>
+            <div class="looker-feat-title">Multi-page Report</div>
+            <div class="looker-feat-sub">Comprehensive dashboard across multiple views</div>
+          </div>
+        </div>
+        <div class="looker-feat-item">
+          <div class="looker-feat-icon yellow">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-radio-icon lucide-radio"><path d="M16.247 7.761a6 6 0 0 1 0 8.478"/><path d="M19.075 4.933a10 10 0 0 1 0 14.134"/><path d="M4.925 19.067a10 10 0 0 1 0-14.134"/><path d="M7.753 16.239a6 6 0 0 1 0-8.478"/><circle cx="12" cy="12" r="2"/></svg>
+          </div>
+          <div>
+            <div class="looker-feat-title">Live Data Filters</div>
+            <div class="looker-feat-sub">Filter by city, sector, gender, and more</div>
+          </div>
+        </div>
+        <div class="looker-feat-item">
+          <div class="looker-feat-icon purple">
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </div>
+          <div>
+            <div class="looker-feat-title">Interactive Exploration</div>
+            <div class="looker-feat-sub">Click-through charts and drill-down capability</div>
+          </div>
+        </div>
+      </div>
+      <div class="eda-divider"></div>
+      <a class="looker-cta-btn" href="${item.external_url}" target="_blank" rel="noopener">
+        <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+        Open Dashboard
+      </a>
+    </div>
+    <div class="eda-notebook-preview">
+      <div class="eda-img-frame">
+        <div class="eda-img-topbar looker-topbar">
+          <span class="eda-dot r"></span><span class="eda-dot y"></span><span class="eda-dot g"></span>
+          <span class="looker-url-chip">
+            <svg xmlns="http://www.w3.org/2000/svg" width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/></svg>
+            lookerstudio.google.com
+          </span>
+        </div>
+        <a href="${item.external_url}" target="_blank" rel="noopener" class="looker-img-link">
+          <img src="${item.cover_image}" alt="Looker Studio Dashboard preview" loading="lazy" />
+          <div class="looker-img-overlay">
+            <div class="looker-overlay-btn">
+              <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+              Open Dashboard
+            </div>
+          </div>
+        </a>
+      </div>
+    </div>
+  `;
 }
 
 // ─── UTILS ───

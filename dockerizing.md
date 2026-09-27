@@ -11,3 +11,6 @@ docker compose exec express-app node scripts/seed_admin.js
 # Subsequent Runs (Daily Use)
 docker compose up -d
 docker compose down
+
+
+

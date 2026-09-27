@@ -53,6 +53,8 @@ CREATE TABLE IF NOT EXISTS sna_city_stats (
     id                          SERIAL PRIMARY KEY,
     survey_year                 INTEGER NOT NULL,
     city                        VARCHAR(100) NOT NULL,
+    latitude                    DECIMAL(10, 7),        
+    longitude                   DECIMAL(10, 7),
     total_entrepreneurs         INTEGER DEFAULT 0,
     registered                  INTEGER DEFAULT 0,
     not_registered              INTEGER DEFAULT 0,

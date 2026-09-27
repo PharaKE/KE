@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KE · Ecosystem Tracking 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<link rel="stylesheet" href="css/ecotrack.css">
+<link rel="stylesheet" href="css/logout.css">
+<link rel="icon" type="image/x-icon" href="images/favicon.ico">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<!-- Sankey chart plugin (renders "flow" diagrams on top of Chart.js) -->
+<script src="https://cdn.jsdelivr.net/npm/chartjs-chart-sankey@0.13.0/dist/chartjs-chart-sankey.min.js"></script>
+<!-- Treemap chart plugin -->
+<!-- Data label plugin, used selectively (off by default) to label individual bubbles/segments -->
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
+</head>
+<body>
+<!-- LOADER -->
+<div class="loader-overlay" id="loader">
+  <div class="loader-spinner"></div>
+  <div class="loader-text">Loading Ecosystem Data...</div>
+</div>
+<!-- background artwork -->
+<img src="images/artwork_2.png" alt="" class="bg-artwork bg-artwork-main">
+<img src="images/artwork_1.png" alt="" class="bg-artwork bg-artwork-third">
+<img src="images/artwork_2.png" alt="" class="bg-artwork bg-artwork-secondary">
+<div id="app">
+<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
+  <!-- logout modal -->
+  <div class="logout-overlay" id="logoutOverlay" onclick="LogoutModal.close()">
+    <div class="logout-modal" onclick="event.stopPropagation()">
+      <div class="logout-modal-icon">
+        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+          <polyline points="16 17 21 12 16 7"/>
+          <line x1="21" y1="12" x2="9" y2="12"/>
+        </svg>
+      </div>
+      <h3 class="logout-modal-title">Sign Out?</h3>
+      <p class="logout-modal-text">Are you sure you want to sign out of the platform?</p>
+      <div class="logout-modal-actions">
+        <button class="logout-btn-cancel" onclick="LogoutModal.close()">Cancel</button>
+        <button class="logout-btn-confirm" onclick="LogoutModal.confirm()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+          Sign Out
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- ORG DETAIL MODAL -->
+  <div class="eco-modal-overlay" id="eco-org-modal" onclick="closeOrgModal()">
+    <div class="eco-modal" onclick="event.stopPropagation()">
+      <div class="eco-modal-head">
+        <button class="eco-modal-close" onclick="closeOrgModal()">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+        <img class="eco-modal-logo" id="modal-org-logo" src="" alt="">
+        <div>
+          <div class="eco-modal-title" id="modal-org-name">—</div>
+          <div class="eco-modal-sub" id="modal-org-role">—</div>
+        </div>
+      </div>
+      <div class="eco-modal-body">
+        <div class="eco-modal-section-title">Engagement Summary</div>
+        <div class="eco-meta-row" id="modal-org-meta"></div>
+        <div class="eco-modal-section-title">Outcome Indicators</div>
+        <div class="eco-meta-row" id="modal-outcome-indicators"></div>
+        <div class="eco-modal-section-title">Tracked Programmes</div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead><tr><th>Programme</th><th>Domain</th><th>Timeline</th><th>Status</th><th>Funding</th></tr></thead>
+            <tbody id="modal-org-programmes"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- SIDEBAR — System / Main Navigation -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <img src="images/logo_KE.png" alt="Khmer Enterprise Logo">
+      <span class="logo-separator"></span>
+      <img src="images/swisscontact.png" alt="Swisscontact Logo" class="swisscontact-logo">
+      <button class="sidebar-close-btn" onclick="toggleMobileSidebar()" aria-label="Close menu">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">Systems</div>
+      <div class="nav-item active" onclick="window.location.href='ecotrack.html'">
+        <span class="icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M3 3v18h18"/>
+          <path d="m19 9-5 5-4-4-3 3"/>
+          <circle cx="19" cy="9" r="2"/>
+        </svg>
+        </span>
+        Ecosystem Tracking
+      </div>
+      <div class="nav-item" onclick="window.location.href='GEI.html'">
+        <span class="icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        </span>
+        Entrepreneur Index
+      </div>
+      <div class="nav-item" onclick="window.location.href='SNA.html'">
+        <span class="icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+        </span>
+        Social Network Analysis
+      </div>
+      <div class="nav-item" onclick="window.location.href='report.html'">
+        <span class="icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        </span>
+        Reports &amp; Research
+      </div>
+      <div class="nav-item" onclick="window.location.href='chatbot.html'">
+        <span class="icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        </span>
+        AI Chatbot
+      </div>
+      <div class="nav-section">Account</div>
+      <div class="nav-item" onclick="window.location.href='user.html'">
+        <span class="icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        </span>
+        My Profile
+      </div>
+      <div class="nav-item" onclick="LogoutModal.show()">
+        <span class="icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" 
+              viewBox="0 0 24 24" fill="none" stroke="currentColor" 
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+            <polyline points="16 17 21 12 16 7"/>
+            <line x1="21" y1="12" x2="9" y2="12"/>
+          </svg>
+        </span>
+        Log Out
+      </div>
+    </nav>
+    <div class="sidebar-artwork">
+      <img src="images/artwork_3.png" alt="" class="sidebar-artwork-img">
+    </div>
+    <div class="sidebar-footer">
+      <p>© 2026 All rights reserved <br>◉ Khmer Enterprise & Swisscontact</p>
+    </div>
+  </aside>
+  <!-- MAIN -->
+  <main class="main">
+    <!-- TOPBAR -->
+    <div class="topbar">
+      <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileSidebar()" aria-label="Menu">
+        <span></span><span></span><span></span>
+      </button>
+      <div class="topbar-title">Ecosystem <span>Builder</span> Tracking</div>
+      <nav class="top-nav" id="topNav" role="navigation" aria-label="Page navigation">
+        <button class="top-nav-item active" onclick="showPage('overview')" data-page="overview">
+         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard-icon lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          Overview
+        </button>
+        <button class="top-nav-item" onclick="showPage('fundraising')" data-page="fundraising">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pinned-icon lucide-map-pinned"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0"/><circle cx="12" cy="8" r="2"/><path d="M8.714 14h-3.71a1 1 0 0 0-.948.683l-2.004 6A1 1 0 0 0 3 22h18a1 1 0 0 0 .948-1.316l-2-6a1 1 0 0 0-.949-.684h-3.712"/></svg>
+          Fundraising Map
+        </button>
+        <button class="top-nav-item" onclick="showPage('organizations')" data-page="organizations">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark-icon lucide-landmark"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg>
+          Organizations
+        </button>
+        <button class="top-nav-item" onclick="showPage('programmes')" data-page="programmes">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Programmes
+        </button>
+        <button class="top-nav-item" onclick="showPage('indicators')" data-page="indicators">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Indicators
+        </button>
+      </nav>
+    </div>
+    <!-- ══════════════ PAGE: OVERVIEW ══════════════ -->
+    <div class="page active fade-in" id="page-overview">
+      <div class="section-title"><span>Ecosystem Builder</span> Tracking Platform</div>
+      <div class="section-sub">Coordination, funding flows and programme mapping across Cambodia's entrepreneurship ecosystem · Mock data for prototyping</div>
+      <div class="kpi-grid fade-in stagger-1">
+        <div class="kpi-card">
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building2-icon lucide-building-2"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg></div>
+          <div class="kpi-label">Ecosystem Builders</div>
+          <div class="kpi-value blue" id="ov-orgs">—</div>
+          <div class="kpi-sub">Consulted across 15 one to ones</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-notebook-pen-icon lucide-notebook-pen"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg></div>
+          <div class="kpi-label">Programmes Tracked</div>
+          <div class="kpi-value green" id="ov-programmes">—</div>
+          <div class="kpi-sub" id="ov-ongoing-sub">—</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--yellow-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="kpi-label">Disclosed Funding</div>
+          <div class="kpi-value" id="ov-funding" style="color:#c8b800">—</div>
+          <div class="kpi-sub">Sum of disclosable programme values</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--orange-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-icon lucide-map"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></div>
+          <div class="kpi-label">Geographic Coverage</div>
+          <div class="kpi-value orange" id="ov-provinces">—</div>
+          <div class="kpi-sub">Provinces / municipalities reached</div>
+        </div>
+      </div>
+      <div class="glass-card full-width fade-in stagger-2">
+        <div class="card-title"><div class="card-title-dot green"></div>Participating Organizations</div>
+        <div class="org-logo-strip-wrapper" id="org-logo-strip-wrapper">
+          <div class="org-logo-strip" id="org-logo-strip"></div>
+        </div>
+      </div>
+      <div class="grid-2 fade-in stagger-3">
+        <div class="glass-card">
+          <div class="card-title"><div class="card-title-dot blue"></div>Programmes by Domain</div>
+          <canvas id="domainChart" height="130"></canvas>
+        </div>
+        <div class="glass-card">
+          <div class="card-title"><div class="card-title-dot yellow"></div>Programme Status Breakdown</div>
+          <canvas id="statusChart" height="130"></canvas>
+        </div>
+      </div>
+      <div class="glass-card full-width fade-in">
+        <div class="card-title"><div class="card-title-dot blue"></div>Programme Flow — Organization → Domain → Status</div>
+        <div class="section-sub" style="margin:-4px 0 8px">Reading left to right · thin/duplicate branches are grouped into "Other" to keep this readable</div>
+        <div class="chart-scroll-wrap">
+          <div class="chart-scroll-inner sankey-inner">
+            <canvas id="flowSankeyChart" height="150"></canvas>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card full-width fade-in stagger-4">
+        <div class="card-title"><div class="card-title-dot green"></div>Recently Reported Programmes</div>
+        <div class="table-container" style="max-height:320px;overflow-y:auto">
+          <table class="data-table">
+            <thead><tr><th>Programme</th><th>Organization</th><th>Domain(s)</th><th>Status</th><th>Funding</th></tr></thead>
+            <tbody id="overview-recent-body"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="glass-card full-width fade-in">
+        <div class="card-title"><div class="card-title-dot yellow"></div>Why This Platform — From the Consultations</div>
+        <div style="font-size:11.5px;color:var(--text-mid);line-height:1.85;padding:2px 0">
+          Fifteen one to one consultations with ecosystem builders, government institutions and development partners (22 Apr – 08 May 2026) confirmed strong interest in a shared coordination platform. Respondents highlighted value in identifying collaboration opportunities, understanding which domains are over- or under-supported, tracking enterprise pipeline movement, and improving visibility for individual institutions. Phase one focuses on <strong>output indicators and project profile data</strong> — the most consistently tracked and disclosable information — while outcome indicators (job creation, revenue growth, private capital mobilization, SDG contribution) are phased in once definitions and validation mechanisms are agreed.
+        </div>
+      </div>
+    </div>
+    <!-- ══════════════ PAGE: FUNDRAISING MAP ══════════════ -->
+    <div class="page fade-in" id="page-fundraising">
+      <div class="section-title"><span>Fundraising</span> &amp; Funding Map</div>
+      <div class="section-sub">Estimated funding flows by geography · Bubble size &amp; fill intensity = allocated funding</div>
+      <div class="filters-row">
+        <div class="filter-group">
+          <div class="filter-label">Domain</div>
+          <select class="filter-select" id="fr-filter-domain" onchange="applyFundraisingFilters()"><option value="">All Domains</option></select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Status</div>
+          <select class="filter-select" id="fr-filter-status" onchange="applyFundraisingFilters()">
+            <option value="">All Statuses</option>
+            <option value="Ongoing">Ongoing</option>
+            <option value="Planned">Planned</option>
+            <option value="Completed">Completed</option>
+            <option value="Paused">Paused</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Organization</div>
+          <select class="filter-select" id="fr-filter-org" onchange="applyFundraisingFilters()"><option value="">All Organizations</option></select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">&nbsp;</div>
+          <button class="filter-btn" onclick="resetFundraisingFilters()">↺ Reset</button>
+        </div>
+      </div>
+      <div class="kpi-grid fade-in stagger-1">
+        <div class="kpi-card">
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-dollar-sign-icon lucide-circle-dollar-sign"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg></div>
+          <div class="kpi-label">Total Estimated Funding</div>
+          <div class="kpi-value blue" id="fr-kpi-total">—</div>
+          <div class="kpi-sub">Across filtered programmes</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-route-icon lucide-route"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></div>
+          <div class="kpi-label">Matching Programmes</div>
+          <div class="kpi-value green" id="fr-kpi-programmes">—</div>
+          <div class="kpi-sub">In current filter selection</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--yellow-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-expand-icon lucide-expand"><path d="m15 15 6 6"/><path d="m15 9 6-6"/><path d="M21 16v5h-5"/><path d="M21 8V3h-5"/><path d="M3 16v5h5"/><path d="m3 21 6-6"/><path d="M3 8V3h5"/><path d="M9 9 3 3"/></svg></div>
+          <div class="kpi-label">Avg. Programme Size</div>
+          <div class="kpi-value" id="fr-kpi-avg" style="color:#c8b800">—</div>
+          <div class="kpi-sub">Of disclosed programmes</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--orange-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder-lock-icon lucide-folder-lock"><rect width="8" height="5" x="14" y="17" rx="1"/><path d="M10 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v2.5"/><path d="M20 17v-2a2 2 0 1 0-4 0v2"/></svg></div>
+          <div class="kpi-label">Undisclosed Funding</div>
+          <div class="kpi-value orange" id="fr-kpi-undisclosed">—</div>
+          <div class="kpi-sub">Share of programmes non-disclosable</div>
+        </div>
+      </div>
+      <div class="glass-card full-width fade-in stagger-2">
+        <div class="card-title"><div class="card-title-dot green"></div>Funding Distribution Map — Cambodia</div>
+        <div id="funding-map"></div>
+        <div class="map-legend">
+          <span><i style="background:#7fd4ae"></i>Lower funding intensity</span>
+          <span><i style="background:#1a9b5f"></i>Medium funding intensity</span>
+          <span><i style="background:#0d6e42"></i>Higher funding intensity</span>
+        </div>
+      </div>
+      <div class="grid-2 fade-in stagger-3">
+        <div class="glass-card">
+          <div class="card-title"><div class="card-title-dot blue"></div>Funding by Source Type</div>
+          <canvas id="sourceChart" height="130"></canvas>
+        </div>
+        <div class="glass-card">
+          <div class="card-title"><div class="card-title-dot yellow"></div>Active Programmes &amp; Disbursement by Year</div>
+          <canvas id="yearChart" height="130"></canvas>
+        </div>
+      </div>
+      <div class="grid-2 fade-in">
+        <div class="glass-card">
+          <div class="card-title"><div class="card-title-dot blue"></div>Funding vs Programme Duration</div>
+          <canvas id="fundingScatterChart" height="130"></canvas>
+        </div>
+        <div class="glass-card">
+          <div class="card-title"><div class="card-title-dot green"></div>Funding Weight by Domain</div>
+          <canvas id="domainFundingPolarChart" height="130"></canvas>
+        </div>
+      </div>
+      <div class="glass-card full-width fade-in">
+        <div class="card-title"><div class="card-title-dot green"></div>Funding Ranked by Province</div>
+        <div class="table-container" style="max-height:340px;overflow-y:auto">
+          <table class="data-table">
+            <thead><tr><th>#</th><th>Province</th><th>Programmes</th><th>Estimated Funding</th></tr></thead>
+            <tbody id="province-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <!-- ══════════════ PAGE: ORGANIZATIONS ══════════════ -->
+    <div class="page fade-in" id="page-organizations">
+      <div class="section-title"><span>Ecosystem Builder</span> Directory</div>
+      <div class="section-sub">Participating organizations from the EBN one to one consultations · Click a card for engagement details</div>
+      <div class="org-grid" id="org-grid"></div>
+      <div class="glass-card full-width fade-in" style="margin-top:13px">
+        <div class="card-title"><div class="card-title-dot blue"></div>Organization Impact — Programmes × Funding × Reach</div>
+        <div class="section-sub" style="margin:-4px 0 8px">Ranked by disclosed funding · label shows programmes tracked &amp; provinces reached</div>
+        <canvas id="orgImpactChart" height="150"></canvas>
+      </div>
+      <div class="glass-card full-width fade-in" style="margin-top:13px">
+        <div class="card-title"><div class="card-title-dot yellow"></div>Reporting Responsibility, Frequency &amp; Platform Use</div>
+        <div style="font-size:11.5px;color:var(--text-mid);line-height:1.85">
+          Across organizations, reporting responsibility sits with a senior or designated focal point — in several cases still to be confirmed internally. Most organizations indicated <strong>semiannual or annual</strong> reporting is realistic; quarterly updates are possible for a few (e.g. CGCC, UNIDO) depending on cycles. Continued participation depends on data relevance, simplicity of requirements, platform credibility, and clear incentives — such as institution-level visibility, aggregated ecosystem insights, and identification of collaboration opportunities.
+        </div>
+      </div>
+    </div>
+    <!-- ══════════════ PAGE: PROGRAMMES ══════════════ -->
+    <div class="page fade-in" id="page-programmes">
+      <div class="section-title"><span>Programme</span> Directory</div>
+      <div class="section-sub">Output indicator level records = name, funding, timeline, domains, geography, status &amp; disaggregation</div>
+      <div class="filters-row" style="margin-bottom:14px">
+      <div class="filter-group">
+        <div class="filter-label">Domain</div>
+        <select class="filter-select" id="pg-filter-domain" onchange="setDomainTab(this.value)" style="min-width:180px">
+          <option value="">All Domains</option>
+          <option value="Agribusiness">Agribusiness</option>
+          <option value="Digital Economy & Fintech">Digital & Fintech</option>
+          <option value="Tourism & Hospitality">Tourism</option>
+          <option value="Manufacturing & Light Industry">Manufacturing</option>
+          <option value="Green & Climate-Smart Business">Green Business</option>
+          <option value="Women Economic Empowerment">Women's Empowerment</option>
+          <option value="Handicraft & Creative Industry">Handicraft</option>
+          <option value="Food Processing">Food Processing</option>
+          <option value="Financial Services & Access to Finance">Finance Access</option>
+          <option value="Renewable Energy">Renewable Energy</option>
+        </select>
+      </div>
+  <div class="filter-group">
+    <div class="filter-label">Search Programme</div>
+    <input type="text" class="filter-select" id="pg-filter-search" placeholder="Type programme name..." oninput="applyProgrammeFilters()" style="min-width:200px;background-image:none;padding-right:11px">
+  </div>
+</div>
+      <div class="filters-row">
+        <div class="filter-group">
+          <div class="filter-label">Organization</div>
+          <select class="filter-select" id="pg-filter-org" onchange="applyProgrammeFilters()"><option value="">All Organizations</option></select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Status</div>
+          <select class="filter-select" id="pg-filter-status" onchange="applyProgrammeFilters()">
+            <option value="">All Statuses</option>
+            <option value="Ongoing">Ongoing</option>
+            <option value="Planned">Planned</option>
+            <option value="Completed">Completed</option>
+            <option value="Paused">Paused</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Geography</div>
+          <select class="filter-select" id="pg-filter-geo" onchange="applyProgrammeFilters()"><option value="">All Provinces</option></select>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">&nbsp;</div>
+          <button class="filter-btn" onclick="resetProgrammeFilters()">↺ Reset</button>
+        </div>
+      </div>
+      <div class="grid-2 fade-in">
+        <div class="glass-card">
+          <div class="card-title"><div class="card-title-dot blue"></div>Programmes by Domain × Status</div>
+          <div class="section-sub" style="margin:-4px 0 8px">Darker cell = more programmes</div>
+          <div id="domainStatusHeatmap" class="heatmap-wrap"></div>
+        </div>
+        <div class="glass-card">
+          <div class="card-title"><div class="card-title-dot green"></div>Funding Footprint by Domain</div>
+          <div class="section-sub" style="margin:-4px 0 8px">Ranked by disclosed funding</div>
+          <canvas id="domainFundingRankChart" height="140"></canvas>
+        </div>
+      </div>
+      <div class="glass-card full-width fade-in">
+        <div class="card-title"><div class="card-title-dot green"></div>Programmes <span id="pg-count" style="font-weight:400;color:var(--text-light);margin-left:6px;font-size:10.5px"></span></div>
+        <div class="table-container" style="max-height:460px;overflow-y:auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Programme &amp; Rationale</th><th>Org</th><th>Type</th><th>Domain(s)</th><th>Sector</th>
+                <th>Geography</th><th>Timeline</th><th>Status</th><th>Funding</th><th>Gender</th>
+              </tr>
+            </thead>
+            <tbody id="programmes-table-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <!-- ══════════════ PAGE: INDICATORS ══════════════ -->
+    <div class="page fade-in" id="page-indicators">
+      <div class="insight-hero">
+        <h1>Indicator Feasibility &amp; Data Readiness</h1>
+        <p>Findings from 15 one to one consultations with ecosystem builders, government institutions and development partners (22 Apr – 08 May 2026), assessing which output and outcome indicators can realistically be tracked, disclosed and validated for the platform.</p>
+        <div class="meta">
+          <span class="insight-meta-badge">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px" class="lucide lucide-landmark-icon lucide-landmark"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg>
+            15 Organizations
+          </span>
+          <span class="insight-meta-badge">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px" class="lucide lucide-shapes-icon lucide-shapes"><path d="M8.3 10a.7.7 0 0 1-.626-1.079L11.4 3a.7.7 0 0 1 1.198-.043L16.3 8.9a.7.7 0 0 1-.572 1.1Z"/><rect x="3" y="14" width="7" height="7" rx="1"/><circle cx="17.5" cy="17.5" r="3.5"/></svg>
+            4 Outcome Indicators Part I
+          </span>
+          <span class="insight-meta-badge">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px" class="lucide lucide-boxes-icon lucide-boxes"><path d="M2.97 12.92A2 2 0 0 0 2 14.63v3.24a2 2 0 0 0 .97 1.71l3 1.8a2 2 0 0 0 2.06 0L12 19v-5.5l-5-3-4.03 2.42Z"/><path d="m7 16.5-4.74-2.85"/><path d="m7 16.5 5-3"/><path d="M7 16.5v5.17"/><path d="M12 13.5V19l3.97 2.38a2 2 0 0 0 2.06 0l3-1.8a2 2 0 0 0 .97-1.71v-3.24a2 2 0 0 0-.97-1.71L17 10.5l-5 3Z"/><path d="m17 16.5-5-3"/><path d="m17 16.5 4.74-2.85"/><path d="M17 16.5v5.17"/><path d="M7.97 4.42A2 2 0 0 0 7 6.13v4.37l5 3 5-3V6.13a2 2 0 0 0-.97-1.71l-3-1.8a2 2 0 0 0-2.06 0l-3 1.8Z"/><path d="M12 8 7.26 5.15"/><path d="m12 8 4.74-2.85"/><path d="M12 13.5V8"/></svg>
+            15 Output Indicators Part II
+          </span>
+          <span class="insight-meta-badge">
+            <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px" class="lucide lucide-square-arrow-right-exit-icon lucide-square-arrow-right-exit"><path d="M10 12h11"/><path d="m17 16 4-4-4-4"/><path d="M21 6.344V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-1.344"/></svg>
+            Phase 1: Output-First
+          </span>
+        </div>
+      </div>
+      <div class="finding-grid fade-in">
+        <div class="finding-card">
+          <div class="finding-num green">01</div>
+          <div class="finding-title">Output Indicators Are Phase-One Ready</div>
+          <div class="finding-text">Most organizations already track programme name, funding, timeline, source, domains, beneficiaries, type, partners, geography, status and gender disaggregation. Feasibility is high; the main risk is reporting burden and disclosure sensitivity, not data availability.</div>
+        </div>
+        <div class="finding-card">
+          <div class="finding-num blue">02</div>
+          <div class="finding-title">Outcome Indicators Need Phasing</div>
+          <div class="finding-text">Job creation is the most trackable outcome. Revenue growth and SDG contribution are moderately feasible. Private capital mobilization is the weakest — several organizations don't track it or depend on external financial institution data.</div>
+        </div>
+        <div class="finding-card">
+          <div class="finding-num yellow">03</div>
+          <div class="finding-title">Overlap &amp; Overcounting Risk</div>
+          <div class="finding-text">When a single enterprise receives support from multiple projects or organizations, attributing outcomes accurately becomes difficult — a key challenge for aggregating ecosystem-level impact.</div>
+        </div>
+      </div>
+      <div class="glass-card full-width fade-in">
+        <div class="card-title"><div class="card-title-dot green"></div>Organization × Indicator Tracking Matrix</div>
+        <div class="pillar-tab-bar" style="margin-bottom:10px">
+          <button class="pillar-tab active" id="itab-outcome" onclick="setIndicatorView('outcome')">Outcome Indicators I</button>
+          <button class="pillar-tab" id="itab-output" onclick="setIndicatorView('output')">Output Indicators II</button>
+        </div>
+        <div class="indicator-matrix-wrap">
+          <table class="indicator-matrix">
+            <thead id="indicator-matrix-head"></thead>
+            <tbody id="indicator-matrix-body"></tbody>
+          </table>
+        </div>
+        <div class="matrix-legend">
+          <span>
+            <span class="legend-icon tracked">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12"/>
+              </svg>
+            </span>
+            Tracked &amp; disclosable
+          </span>
+          <span>
+            <span class="legend-icon partial">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round">
+                <line x1="5" y1="12" x2="19" y2="12"/>
+              </svg>
+            </span>
+            Partial / conditional / needs verification
+          </span>
+          <span>
+            <span class="legend-icon not_tracked">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18"/>
+                <line x1="6" y1="6" x2="18" y2="18"/>
+              </svg>
+            </span>
+            Not actively tracked
+          </span>
+        </div>
+      </div>
+      <div class="grid-2 fade-in">
+        <div class="glass-card">
+          <div class="card-title"><div class="card-title-dot blue"></div>Feasibility Summary (Current View)</div>
+          <canvas id="feasibilityChart" height="120"></canvas>
+        </div>
+        <div class="glass-card">
+          <div class="card-title"><div class="card-title-dot green"></div>Outcome Readiness by Organization</div>
+          <div class="section-sub" style="margin:-4px 0 8px">Average % of outcome indicators tracked or partially tracked</div>
+          <canvas id="outcomeReadinessChart" height="120"></canvas>
+        </div>
+      </div>
+      <div class="glass-card full-width fade-in">
+        <div class="card-title"><div class="card-title-dot yellow"></div>Overall Recommendations</div>
+        <div class="reco-list">
+          <div class="reco-item"><div class="reco-num">1</div><div class="reco-text">Lean phase-1 indicator set based primarily on project profile &amp; output indicators.</div></div>
+          <div class="reco-item"><div class="reco-num">2</div><div class="reco-text">Classify each field as mandatory, optional, or conditional before data collection begins.</div></div>
+          <div class="reco-item"><div class="reco-num">3</div><div class="reco-text">Default reporting frequency: semiannual or annual, quarterly only where realistic.</div></div>
+          <div class="reco-item"><div class="reco-num">4</div><div class="reco-text">Develop a short data governance note covering privacy, consent and data ownership.</div></div>
+          <div class="reco-item"><div class="reco-num">5</div><div class="reco-text">Prepare a one-page value proposition for data contributors to secure buy-in.</div></div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+<!-- MOBILE BOTTOM NAV -->
+<nav class="mobile-bottom-nav" id="mobileBottomNav">
+  <button class="mob-nav-item active" onclick="showPage('overview')" data-page="overview">
+    <span class="mob-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard-icon lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span>
+    <span class="mob-nav-label">Overview</span>
+  </button>
+  <button class="mob-nav-item" onclick="showPage('fundraising')" data-page="fundraising">
+    <span class="mob-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pinned-icon lucide-map-pinned"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0"/><circle cx="12" cy="8" r="2"/><path d="M8.714 14h-3.71a1 1 0 0 0-.948.683l-2.004 6A1 1 0 0 0 3 22h18a1 1 0 0 0 .948-1.316l-2-6a1 1 0 0 0-.949-.684h-3.712"/></svg></span>
+    <span class="mob-nav-label">Map</span>
+  </button>
+  <button class="mob-nav-item" onclick="showPage('organizations')" data-page="organizations">
+    <span class="mob-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark-icon lucide-landmark"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg></span>
+    <span class="mob-nav-label">Orgs</span>
+  </button>
+  <button class="mob-nav-item" onclick="showPage('programmes')" data-page="programmes">
+    <span class="mob-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span>
+    <span class="mob-nav-label">Programmes</span>
+  </button>
+  <button class="mob-nav-item" onclick="showPage('indicators')" data-page="indicators">
+    <span class="mob-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></span>
+    <span class="mob-nav-label">Indicators</span>
+  </button>
+</nav>
+<script src="js/ecotrack.js"></script>
+<script src="js/logout.js"></script>
+</body>
+</html>

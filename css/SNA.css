@@ -11,6 +11,10 @@
   --blue-dark:    #0d4a82;
   --yellow:       #f5e642;
   --yellow-dark:  #c8b800;
+  --orange:       #f9a825;
+  --orange-dark:  #d48c1a;
+  --red:          #e05252;
+  --red-dark:     #bd2511;
   --bg:           #f0f4f8;
   --glass:        rgba(255,255,255,0.72);
   --glass-border: rgba(255,255,255,0.9);
@@ -47,12 +51,25 @@ body::after {
   display:flex; flex-direction:column; padding:0 0 20px 0;
 }
 .sidebar-logo { padding:20px 18px 13px; display:flex; align-items:center; gap:10px; border-bottom:1px solid rgba(255,255,255,0.08); }
-.sidebar-logo img { width:40px; height:40px; object-fit:contain; }
+.sidebar-logo img { width:40px; height:40px; object-fit:contain;}
 .sidebar-logo-text { color:#fff; }
 .sidebar-logo-text .ke  { font-size:12px; font-weight:800; letter-spacing:1px; }
 .sidebar-logo-text .sub { font-size:8px; font-weight:400; opacity:0.7; line-height:1.3; }
 .sidebar-nav  { flex:1; padding:14px 0; overflow-y:auto; }
 .nav-section  { padding:6px 18px 3px; font-size:9px; font-weight:600; color:rgba(255,255,255,0.35); letter-spacing:2px; text-transform:uppercase; }
+.logo-separator {
+  width: 1px;
+  height: 24px;
+  background-color: rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+
+/* Specific styling for Swisscontact logo */
+.sidebar-logo img.swisscontact-logo {
+  height: 32px;
+  width: auto;
+  object-fit: contain;
+}
 
 
 /* ── Sidebar Artwork ── */
@@ -241,6 +258,8 @@ body::after {
   background:var(--glass); backdrop-filter:blur(20px);
   border:1px solid var(--glass-border); border-radius:10px;
   box-shadow:var(--glass-shadow); padding:13px 17px; transition:all 0.3s;
+  display:flex;
+  flex-direction:column;
 }
 .glass-card:hover { box-shadow:0 12px 36px rgba(26,107,181,0.13); }
 .card-title { font-size:12px; font-weight:700; color:var(--text-dark); margin-bottom:10px; display:flex; align-items:center; gap:7px; }
@@ -365,7 +384,7 @@ body::after {
 }
 .top-nav-item svg { width:15px; height:15px; flex-shrink:0; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
 .top-nav-item:hover { color:var(--green-dark); background:rgba(26,155,95,0.08); }
-.top-nav-item.active { color:#fff; background:var(--grad-main); box-shadow:0 3px 12px rgba(26,107,181,0.22); }
+.top-nav-item.active { color:#fff; background:var(--grad-main); box-shadow:none rgba(26,107,181,0.22); }
 .top-nav-item.active svg { stroke:#fff; }
 .top-nav-item.sna-btn { background:rgba(13,110,66,0.10); color:var(--green-dark); border:1.5px solid rgba(13,110,66,0.20); }
 .top-nav-item.sna-btn:hover { background:rgba(13,110,66,0.18); }
@@ -531,15 +550,15 @@ body::after {
   padding: 10px 16px; border-radius: 10px; text-decoration: none;
   background: var(--grad-main); color: #fff;
   font-size: 12px; font-weight: 600; font-family: 'Poppins', sans-serif;
-  box-shadow: 0 3px 12px rgba(26,107,181,0.22); transition: all 0.2s;
+  box-shadow: none; transition: all 0.2s;
 }
 .kumu-open-btn svg { stroke: #fff; fill: none; flex-shrink: 0; }
 .kumu-open-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(26,107,181,0.30); }
-.kumu-open-btn.pp { background: linear-gradient(135deg, #1a9b5f, #0d6e42); box-shadow: 0 3px 12px rgba(26,155,95,0.25); }
+.kumu-open-btn.pp { background: linear-gradient(135deg, #1a9b5f, #0d6e42); box-shadow:none; }
 .kumu-open-btn.pp:hover { box-shadow: 0 6px 18px rgba(26,155,95,0.35); }
-.kumu-open-btn.sr { background: linear-gradient(135deg, #1a6bb5, #0d4a82); box-shadow: 0 3px 12px rgba(26,107,181,0.25); }
+.kumu-open-btn.sr { background: linear-gradient(135deg, #1a6bb5, #0d4a82); box-shadow: none; }
 .kumu-open-btn.sr:hover { box-shadow: 0 6px 18px rgba(26,107,181,0.35); }
-.kumu-open-btn.bb { background: linear-gradient(135deg, #c8b800, #8a7e00); color: #1a2540; box-shadow: 0 3px 12px rgba(200,184,0,0.25); }
+.kumu-open-btn.bb { background: linear-gradient(135deg, #c8b800, #8a7e00); color: #1a2540; box-shadow: none; }
 .kumu-open-btn.bb svg { stroke: #1a2540; }
 .kumu-open-btn.bb:hover { box-shadow: 0 6px 18px rgba(200,184,0,0.35); }
 
@@ -973,8 +992,7 @@ body::after {
   letter-spacing: 0.2px;
 }
 .eda-eyebrow-dot {
-  width: 6px; height: 6px; border-radius: 50%;
-  background: #1a9b5f; flex-shrink: 0;
+  display:none;
 }
 
 /* Title + desc */
@@ -1175,6 +1193,8 @@ body::after {
   display: flex;
   align-items: center;
   justify-content: center;
+  flex: 1;
+  min-height: 200px;
 }
 
 /* ── DESKTOP KPI: 4 columns default ── */
@@ -1206,4 +1226,234 @@ body::after {
     font-size: 14px !important;
     line-height: 1.2 !important;
   }
+}
+
+/* ── Leaflet Map Custom Styles ── */
+#map-container {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #f0f4f8;
+}
+
+#cambodia-map {
+    height: 100%;
+    width: 100%;
+    border-radius: 10px;
+}
+
+/* Custom popup styling */
+.custom-popup .leaflet-popup-content-wrapper {
+    border-radius: 10px;
+    padding: 0;
+    background: rgba(255,255,255,0.95);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 8px 32px rgba(26,107,181,0.15);
+    border: 1px solid rgba(255,255,255,0.9);
+}
+
+.custom-popup .leaflet-popup-tip {
+    background: rgba(255,255,255,0.95);
+}
+
+/* City marker glow effect */
+.city-marker {
+    transition: transform 0.2s center;
+}
+
+/* Map legend styling */
+#map-legend {
+    font-family: 'Poppins', sans-serif;
+    user-select: none;
+    pointer-events: none;
+}
+
+#map-legend strong {
+    font-weight: 700;
+}
+
+/* City label styling */
+.city-label {
+    pointer-events: none;
+}
+
+/* Responsive map height */
+@media (max-width: 768px) {
+    #map-container {
+        height: 320px !important;
+    }
+}
+
+@media (max-width: 480px) {
+    #map-container {
+        height: 280px !important;
+    }
+    #map-legend {
+        font-size: 10px !important;
+        padding: 8px 10px !important;
+        min-width: 90px !important;
+        bottom: 10px !important;
+        right: 10px !important;
+    }
+}
+
+/* ══════════════════════════════════════════════════════
+   KUMU & EDA STYLES (moved from kumu_eda.css)
+══════════════════════════════════════════════════════ */
+
+/* ── EDA Dot for Looker ── */
+.eda-eyebrow-dot.looker-dot {
+  background: linear-gradient(135deg, #4285f4, #34a853);
+}
+
+/* ── Looker features ── */
+.looker-features { display: flex; flex-direction: column; gap: 11px; }
+.looker-feat-item { display: flex; align-items: flex-start; gap: 12px; }
+.looker-feat-icon {
+  width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+.looker-feat-icon svg { fill: none; }
+.looker-feat-icon.blue   { background: #dcf5ec; color: #1a9b5f; }
+.looker-feat-icon.blue svg   { stroke: #1a9b5f; }
+.looker-feat-icon.yellow { background: #fef3d0; color: #a07800; }
+.looker-feat-icon.yellow svg { stroke: #a07800; }
+.looker-feat-icon.purple { background: #f0ebff; color: #5a3ea0; }
+.looker-feat-icon.purple svg { stroke: #5a3ea0; }
+.looker-feat-title { font-size: 12.5px; font-weight: 700; color: var(--text-dark); margin-bottom: 2px; }
+.looker-feat-sub   { font-size: 11px; color: var(--text-light); }
+
+/* ── Looker CTA ── */
+.looker-cta-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 11px 22px; border-radius: 10px;
+  background: linear-gradient(135deg, #4285f4 0%, #1a9b5f 100%);
+  color: #fff; font-size: 13px; font-weight: 700; font-family: 'Poppins', sans-serif;
+  text-decoration: none; transition: opacity 0.2s, transform 0.2s;
+  align-self: flex-start; box-shadow: 0 4px 16px rgba(66, 133, 244, 0.28);
+}
+.looker-cta-btn:hover { opacity: .92; transform: translateY(-1px); }
+.looker-cta-btn svg { stroke: #fff; fill: none; }
+
+/* ── Looker topbar ── */
+.looker-topbar { background: #f5f5f5; }
+.looker-url-chip {
+  display: inline-flex; align-items: center; gap: 5px; margin-left: 8px;
+  background: #fff; border: 1px solid #e0e0e0; border-radius: 10px;
+  padding: 2px 10px; font-size: 9.5px; color: #888; flex: 1;
+}
+.looker-img-link { display: block; position: relative; }
+.looker-img-link img { width: 100%; display: block; transition: transform .3s; }
+.looker-img-link:hover img { transform: scale(1.02); }
+.looker-img-overlay {
+  position: absolute; inset: 0; background: rgba(13, 52, 96, .42);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; transition: opacity .25s;
+}
+.looker-img-link:hover .looker-img-overlay { opacity: 1; }
+.looker-overlay-btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 9px 18px; border-radius: 10px; background: rgba(255, 255, 255, .95);
+  color: var(--text-dark); font-size: 11.5px; font-weight: 700;
+  font-family: 'Poppins', sans-serif; box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
+}
+.looker-overlay-btn svg { stroke: var(--text-dark); fill: none; }
+
+/* ── Divider ── */
+.section-divider {
+  margin: 10px 0; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(26, 107, 181, .15), transparent);
+}
+
+/* ── Mobile bottom nav active state for Kumu ── */
+.mob-nav-item[data-page="kumu-eda"].active .mob-nav-icon svg {
+  stroke: var(--green-dark);
+}
+
+/* ── Fix for EDA notebook card in SNA context ── */
+#page-kumu-eda .eda-notebook-card {
+  background: #fff;
+  border: 1px solid #e6edf6;
+  border-radius: 10px;
+  box-shadow: 0 1px 8px rgba(26, 107, 181, 0.05);
+  margin-bottom: 14px;
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: stretch;
+  overflow: hidden;
+  transition: box-shadow 0.25s, border-color 0.25s;
+  gap: 0;
+  padding: 0 !important;
+}
+#page-kumu-eda .eda-notebook-card:hover {
+  box-shadow: 0 6px 24px rgba(26, 107, 181, 0.09);
+  border-color: #ccdcf0;
+}
+#page-kumu-eda .eda-notebook-content {
+  flex: 1;
+  min-width: 0;
+  padding: 28px 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+#page-kumu-eda .eda-notebook-preview {
+  width: 300px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 22px 20px;
+  background: #f7faff;
+  border-left: 1px solid #e6edf6;
+}
+
+/* ── Responsive ── */
+@media (max-width: 960px) {
+  #page-kumu-eda .eda-notebook-card {
+    flex-direction: column !important;
+  }
+  #page-kumu-eda .eda-notebook-preview {
+    width: 100%;
+    border-left: none;
+    border-top: 1px solid #e6edf6;
+    order: -1;
+    padding: 18px 22px;
+  }
+  #page-kumu-eda .eda-img-frame { max-width: 460px; margin: 0 auto; }
+}
+
+@media (max-width: 768px) {
+  #page-kumu-eda .eda-notebook-content { padding: 18px 16px; gap: 12px; }
+  #page-kumu-eda .eda-stats-row { 
+    display: flex !important; 
+    flex-wrap: wrap;
+    gap: 8px 0;
+  }
+  #page-kumu-eda .eda-stat-item {
+    flex: 1 1 40% !important;
+    padding: 4px 0 !important;
+  }
+  #page-kumu-eda .eda-stat-sep { display: none; }
+  #page-kumu-eda .eda-stat-num { font-size: 20px !important; }
+  #page-kumu-eda .looker-features { gap: 8px; }
+  #page-kumu-eda .looker-feat-item { gap: 8px; }
+  #page-kumu-eda .looker-feat-icon { width: 28px; height: 28px; }
+  #page-kumu-eda .looker-feat-title { font-size: 11px; }
+  #page-kumu-eda .looker-feat-sub { font-size: 10px; }
+}
+
+@media (max-width: 480px) {
+  #page-kumu-eda .eda-stats-row { 
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 4px 8px;
+  }
+  #page-kumu-eda .eda-stat-item {
+    padding: 6px 0 !important;
+    border-bottom: 1px solid #eef2f8;
+  }
+  #page-kumu-eda .eda-stat-item:last-child { border-bottom: none; }
+  #page-kumu-eda .eda-stat-num { font-size: 18px !important; }
+  #page-kumu-eda .eda-stat-lbl { font-size: 8.5px !important; }
 }

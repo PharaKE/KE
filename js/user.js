@@ -2,7 +2,8 @@
    KE · user.js — Profile Page
 ════════════════════════════════ */
 
-const API_BASE = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
+const API_BASE = window.__ENV?.API_BASE_URL || `${window.location.origin}/api`;
+
 
 /* ── Authentication Check ── */
 function checkAuth() {
@@ -21,6 +22,7 @@ async function apiCall(endpoint, options = {}) {
 
   const config = {
     ...options,
+    credentials: 'include',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${token}`,
@@ -63,6 +65,8 @@ async function loadProfile() {
     document.getElementById('detailGender').textContent = data.user.gender || 'Not specified';
     document.getElementById('detailPosition').textContent = data.user.position || 'Not specified';
     document.getElementById('detailOrg').textContent = data.user.organization || 'Not specified';
+    document.getElementById('detailEmail').textContent = data.user.email || 'Not linked (manual account)';
+    document.getElementById('detailJoined').textContent = formatJoinedDate(data.user.createdAt);
     
     // ADD THIS LINE - Update access level display
     updateAccessLevelDisplay(data.user.accessLevel);
@@ -185,6 +189,12 @@ function outsideAvatarClick(e) {
   if (dd && !dd.contains(e.target) && e.target !== btn) {
     closeAvatarDropdown();
   }
+}
+
+function formatJoinedDate(dateStr) {
+  if (!dateStr) return 'Unknown';
+  const d = new Date(dateStr);
+  return d.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' });
 }
 
 /* ── Edit Modal ── */

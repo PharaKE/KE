@@ -7,11 +7,13 @@ const jwt = require('jsonwebtoken');
 const fs = require('fs').promises;
 const multer = require('multer');
 const cookieParser = require('cookie-parser'); // ✅ ADDED
+const { OAuth2Client } = require('google-auth-library');
 
 // Load .env from ROOT directory
 require('dotenv').config({ path: path.join(__dirname, '..', '.env') });
 
 const app = express();
+app.set('trust proxy', 1); 
 const PORT = process.env.PORT || 3000;
 const JWT_SECRET = process.env.JWT_SECRET;
 if (!JWT_SECRET) {
@@ -19,6 +21,12 @@ if (!JWT_SECRET) {
     process.exit(1);
 }
 const SALT_ROUNDS = 10;
+
+const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
+if (!GOOGLE_CLIENT_ID) {
+    console.error('WARNING: GOOGLE_CLIENT_ID is not defined — Google Sign-In will not work.');
+}
+const googleClient = new OAuth2Client(GOOGLE_CLIENT_ID);
 
 // ── RAG Python backend URL ──
 // All AI/chat requests are proxied to the FastAPI RAG service (ke_rag_backend.py)
@@ -45,6 +53,7 @@ const PUBLIC_PAGES = new Set([
     '/index.html',
     '/login.html',
     '/term.html',
+    '/aboutsc.html',
     '/aboutke.html'
 ]);
 
@@ -85,7 +94,11 @@ const protectRoute = async (req, res, next) => {
     }
     
     // Skip public pages
-    if (PUBLIC_PAGES.has(req.path) || req.path === '') {
+    const normalizedPath = (req.path !== '/' && !path.extname(req.path))
+        ? req.path + '.html'
+        : req.path;
+
+    if (PUBLIC_PAGES.has(normalizedPath) || req.path === '/' || req.path === '') {
         return next();
     }
     
@@ -123,12 +136,12 @@ const protectRoute = async (req, res, next) => {
         const accessLevel = sessionResult.rows[0].access_level;
         
         // Check admin-only pages
-        if (ADMIN_PAGES.has(req.path) && accessLevel !== 'admin') {
+        if (ADMIN_PAGES.has(normalizedPath) && accessLevel !== 'admin') {
             return res.redirect('/user.html');
         }
         
         // Check pro-only pages
-        if (PRO_PAGES.has(req.path) && accessLevel === 'standard') {
+        if (PRO_PAGES.has(normalizedPath) && accessLevel === 'standard') {
             return res.redirect('/GEI.html');
         }
         
@@ -145,40 +158,6 @@ const protectRoute = async (req, res, next) => {
 
 // ── APPLY PROTECTION MIDDLEWARE ── ✅ ADDED
 app.use(protectRoute);
-
-// ── CONFIG INJECTION (MUST be before express.static) ──
-app.use((req, res, next) => {
-    if (req.path.startsWith('/api/') || req.path.match(/\.(css|js|png|jpg|jpeg|gif|svg|ico|woff|woff2|ttf|eot|map|json)$/)) {
-        return next();
-    }
-    
-    if (!req.path.endsWith('.html') && req.path !== '/' && !req.path.endsWith('/')) {
-        return next();
-    }
-    
-    let targetPath = path.join(__dirname, '..', req.path);
-    if (req.path === '/' || req.path.endsWith('/')) {
-        targetPath = path.join(targetPath, 'index.html');
-    }
-    
-    fs.access(targetPath)
-        .then(() => fs.readFile(targetPath, 'utf-8'))
-        .then(content => {
-            const configScript = `
-                <script>
-                    window.__ENV = {
-                        API_BASE_URL: '${req.protocol}://${req.get('host')}/api',
-                        RAG_BACKEND_URL: '${process.env.RAG_BACKEND_URL || 'http://127.0.0.1:8000'}',
-                    };
-                    console.log('[Config] Injected from server:', window.__ENV);
-                </script>
-            `;
-            const modified = content.replace('</head>', configScript + '</head>');
-            res.send(modified);
-        })
-        .catch(() => next());
-});
-
 
 // ══════════════════════════════════════════
 // Middleware
@@ -259,7 +238,7 @@ async function getActiveModel() {
     } catch (error) {
         console.warn('[Chatbot] DB model lookup failed, using fallback:', error.message);
         return {
-            model_name:   process.env.GROQ_MODEL   || 'llama-3.3-70b-versatile',
+            model_name:   process.env.GROQ_MODEL   || 'openai/gpt-oss-20b',
             api_endpoint: process.env.GROQ_API_URL  || 'https://api.groq.com/openai/v1/chat/completions',
         };
     }
@@ -325,6 +304,23 @@ app.get('/api/config', (req, res) => {
         apiBaseUrl: baseUrl,
         ragBackendUrl: process.env.RAG_BACKEND_URL || 'http://127.0.0.1:8000',
     });
+});
+
+// Redirect /foo.html -> /foo
+app.get(/^\/(.+)\.html$/, (req, res) => {
+    const queryStr = req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : '';
+    return res.redirect(301, '/' + req.params[0] + queryStr);
+});
+
+// Serve /foo.html when someone requests /foo
+app.get(/^\/([^./]+)$/, async (req, res, next) => {
+    const candidate = path.join(__dirname, '..', req.params[0] + '.html');
+    try {
+        await fs.access(candidate);
+        return res.sendFile(candidate);
+    } catch {
+        return next();
+    }
 });
 
 // Then serve static files
@@ -483,6 +479,96 @@ app.post('/api/auth/logout', authenticateToken, async (req, res) => {
     }
 });
 
+
+
+
+// Google Sign-In
+app.post('/api/auth/google', async (req, res) => {
+    try {
+        const { credential } = req.body; // ID token from Google Identity Services
+        if (!credential) {
+            return res.status(400).json({ error: 'Missing Google credential' });
+        }
+
+        const ticket = await googleClient.verifyIdToken({
+            idToken: credential,
+            audience: GOOGLE_CLIENT_ID,
+        });
+        const payload = ticket.getPayload();
+
+        if (!payload.email_verified) {
+            return res.status(401).json({ error: 'Google email not verified' });
+        }
+
+        const googleId = payload.sub;
+        const email = payload.email;
+        const fullName = payload.name || email.split('@')[0];
+
+        let userResult = await pool.query(
+            'SELECT id, full_name, access_level, is_active FROM users WHERE google_id = $1',
+            [googleId]
+        );
+
+        if (userResult.rows.length === 0) {
+            userResult = await pool.query(
+                'SELECT id, full_name, access_level, is_active FROM users WHERE LOWER(email) = LOWER($1)',
+                [email]
+            );
+
+            if (userResult.rows.length > 0) {
+                await pool.query(
+                    `UPDATE users SET google_id = $1, auth_provider = 'google', updated_at = NOW() WHERE id = $2`,
+                    [googleId, userResult.rows[0].id]
+                );
+            } else {
+                const insertResult = await pool.query(
+                    `INSERT INTO users (full_name, email, google_id, auth_provider)
+                     VALUES ($1, $2, $3, 'google')
+                     RETURNING id, full_name, access_level, is_active`,
+                    [fullName, email, googleId]
+                );
+                userResult = insertResult;
+            }
+        }
+
+        const user = userResult.rows[0];
+
+        if (!user.is_active) {
+            return res.status(403).json({ error: 'Account is deactivated' });
+        }
+
+        const token = jwt.sign(
+            { userId: user.id, fullName: user.full_name, accessLevel: user.access_level },
+            JWT_SECRET,
+            { expiresIn: '24h' }
+        );
+
+        const expiresAt = new Date();
+        expiresAt.setHours(expiresAt.getHours() + 24);
+
+        await pool.query(
+            'INSERT INTO login_sessions (user_id, session_token, expires_at) VALUES ($1, $2, $3)',
+            [user.id, token, expiresAt]
+        );
+
+        res.cookie('ess_token', token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 24 * 60 * 60 * 1000
+        });
+
+        res.json({
+            message: 'Sign in successful',
+            token,
+            user: { id: user.id, fullName: user.full_name, accessLevel: user.access_level }
+        });
+    } catch (error) {
+        console.error('Google login error:', error);
+        res.status(401).json({ error: 'Google sign-in failed' });
+    }
+});
+
 // ══════════════════════════════════════════
 // USER PROFILE ENDPOINTS
 // ══════════════════════════════════════════
@@ -503,9 +589,9 @@ app.get('/api/user/profile', authenticateToken, async (req, res) => {
         const { userId } = req.user;
         
         const result = await pool.query(
-            `SELECT id, full_name, gender, position, organization,
+            `SELECT id, full_name, email, gender, position, organization,
                     access_level, created_at AS account_created,
-                    city, member_since, avatar_key
+                    city, member_since, avatar_key, created_at
              FROM users WHERE id = $1`,
             [userId]
         );
@@ -524,7 +610,9 @@ app.get('/api/user/profile', authenticateToken, async (req, res) => {
                 gender:       u.gender,
                 position:     u.position,
                 organization: u.organization,
-                accessLevel:  u.access_level
+                email:        u.email,
+                accessLevel:  u.access_level,
+                createdAt:    result.rows[0].created_at,
             },
             profile: {
                 city:        u.city,
@@ -1223,6 +1311,8 @@ app.get('/api/sna/all-data', async (req, res) => {
 
         const sna_overall = cityStatsResult.rows.map(stat => ({
             'City':                        stat.city,
+            'Latitude':                    stat.latitude,        
+            'Longitude':                   stat.longitude,
             'Total Entrepreneurs':         stat.total_entrepreneurs,
             'Rigistered':                  stat.registered,
             'Not Registered':              stat.not_registered,
@@ -1581,7 +1671,7 @@ app.get('/api/admin/users', authenticateToken, requireAdmin, async (req, res) =>
     try {
         const limit = parseInt(req.query.limit) || 1000;
         const result = await pool.query(
-            `SELECT id, full_name, gender, position, organization,
+            `SELECT id, full_name, email, gender, position, organization,
                     access_level, is_active, created_at, avatar_key
              FROM users
              ORDER BY created_at DESC
@@ -2000,19 +2090,46 @@ app.put('/api/admin/sna/city-stats/:id', authenticateToken, requireAdmin, async 
         const b = req.body;
         const result = await pool.query(`
             UPDATE sna_city_stats SET
-                survey_year = $1, city = $2, total_entrepreneurs = $3,
-                registered = $4, not_registered = $5, no_answer = $6,
-                ideation_prototype = $7, early_operational = $8, scaling = $9,
-                innovative_venture = $10, livelihood_sustaining = $11,
-                social_business = $12, traditional_business = $13,
-                mentorship_received = $14, peer_exchange = $15,
-                external_funding_received = $16
-            WHERE id = $17 RETURNING id, city, survey_year
-        `, [b.survey_year, b.city, b.total_entrepreneurs, b.registered,
-            b.not_registered, b.no_answer, b.ideation_prototype, b.early_operational,
-            b.scaling, b.innovative_venture, b.livelihood_sustaining, b.social_business,
-            b.traditional_business, b.mentorship_received, b.peer_exchange,
-            b.external_funding_received, req.params.id]);
+                survey_year = $1, 
+                city = $2, 
+                latitude = $3,
+                longitude = $4,
+                total_entrepreneurs = $5,
+                registered = $6, 
+                not_registered = $7, 
+                no_answer = $8,
+                ideation_prototype = $9, 
+                early_operational = $10, 
+                scaling = $11,
+                innovative_venture = $12, 
+                livelihood_sustaining = $13,
+                social_business = $14, 
+                traditional_business = $15,
+                mentorship_received = $16, 
+                peer_exchange = $17,
+                external_funding_received = $18
+            WHERE id = $19 RETURNING id, city, survey_year
+        `, [
+            b.survey_year, 
+            b.city, 
+            b.latitude || null,
+            b.longitude || null,
+            b.total_entrepreneurs, 
+            b.registered,
+            b.not_registered, 
+            b.no_answer, 
+            b.ideation_prototype, 
+            b.early_operational,
+            b.scaling, 
+            b.innovative_venture, 
+            b.livelihood_sustaining, 
+            b.social_business,
+            b.traditional_business, 
+            b.mentorship_received, 
+            b.peer_exchange,
+            b.external_funding_received, 
+            req.params.id
+        ]);
         if (result.rows.length === 0) return res.status(404).json({ error: 'Row not found' });
         res.json({ message: 'Updated', row: result.rows[0] });
     } catch (error) {
@@ -2680,6 +2797,423 @@ app.delete('/api/admin/gei/group-historical/:id', authenticateToken, requireAdmi
     res.status(500).json({ error: 'Internal server error' });
   }
 });
+
+
+
+
+
+// ══════════════════════════════════════════
+// ECOSYSTEM TRACK ENDPOINTS
+// ══════════════════════════════════════════
+
+// ── GET /api/ecosystem/organizations ──────────────────────
+app.get('/api/ecosystem/organizations', async (req, res) => {
+    try {
+        const result = await pool.query(`
+            SELECT 
+                id, name, img, short, role, freq, reports,
+                outcome_job_creation, outcome_revenue_growth, 
+                outcome_private_capital, outcome_sdg_contribution,
+                sort_order, created_at, updated_at
+            FROM ecosystem_organizations
+            ORDER BY sort_order, name
+        `);
+        res.json(result.rows);
+    } catch (error) {
+        console.error('Error fetching ecosystem organizations:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// ── GET /api/ecosystem/programmes ─────────────────────────
+app.get('/api/ecosystem/programmes', async (req, res) => {
+    try {
+        const { year, org_id, status, city } = req.query;
+        let query = `SELECT * FROM ecosystem_programmes WHERE 1=1`;
+        const params = [];
+        let i = 1;
+        
+        if (year) { query += ` AND survey_year = $${i++}`; params.push(parseInt(year)); }
+        if (org_id) { query += ` AND org_id = $${i++}`; params.push(org_id); }
+        if (status) { query += ` AND status = $${i++}`; params.push(status); }
+        if (city) { query += ` AND $${i++} = ANY(geography)`; params.push(city); }
+        
+        query += ' ORDER BY sort_order, name';
+        
+        const result = await pool.query(query, params);
+        res.json(result.rows);
+    } catch (error) {
+        console.error('Error fetching ecosystem programmes:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// ── GET /api/ecosystem/programmes/:id ─────────────────────
+app.get('/api/ecosystem/programmes/:id', async (req, res) => {
+    try {
+        const result = await pool.query(
+            'SELECT * FROM ecosystem_programmes WHERE id = $1',
+            [req.params.id]
+        );
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Programme not found' });
+        }
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Error fetching programme:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// ── GET /api/ecosystem/indicators ─────────────────────────
+app.get('/api/ecosystem/indicators', async (req, res) => {
+    try {
+        const { org_id, type } = req.query;
+        let query = `SELECT * FROM ecosystem_indicator_matrix WHERE 1=1`;
+        const params = [];
+        let i = 1;
+        
+        if (org_id) { query += ` AND org_id = $${i++}`; params.push(org_id); }
+        if (type) { query += ` AND indicator_type = $${i++}`; params.push(type); }
+        
+        query += ' ORDER BY sort_order, org_id, indicator_name';
+        
+        const result = await pool.query(query, params);
+        res.json(result.rows);
+    } catch (error) {
+        console.error('Error fetching indicators:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// ── GET /api/ecosystem/provinces ──────────────────────────
+app.get('/api/ecosystem/provinces', async (req, res) => {
+    try {
+        const result = await pool.query(
+            'SELECT * FROM ecosystem_provinces ORDER BY name'
+        );
+        res.json(result.rows);
+    } catch (error) {
+        console.error('Error fetching provinces:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// ── GET /api/ecosystem/all-data ───────────────────────────
+app.get('/api/ecosystem/all-data', async (req, res) => {
+    try {
+        const [orgs, programmes, indicators, provinces] = await Promise.all([
+            pool.query('SELECT * FROM ecosystem_organizations ORDER BY sort_order, name'),
+            pool.query('SELECT *, funding::numeric as funding FROM ecosystem_programmes ORDER BY sort_order, name'),
+            pool.query('SELECT * FROM ecosystem_indicator_matrix ORDER BY org_id, indicator_type, indicator_name'),
+            pool.query('SELECT * FROM ecosystem_provinces ORDER BY name')  // ← This is correct
+        ]);
+        
+        res.json({
+            organizations: orgs.rows,
+            programmes: programmes.rows,
+            indicators: indicators.rows,
+            provinces: provinces.rows  // ← This is correct
+        });
+    } catch (error) {
+        console.error('Error fetching all ecosystem data:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// ── ADMIN: CRUD for Organizations ──────────────────────────
+
+// POST /api/admin/ecosystem/organizations
+app.post('/api/admin/ecosystem/organizations', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { id, name, img, short, role, freq, reports, outcome_job_creation, outcome_revenue_growth, outcome_private_capital, outcome_sdg_contribution, sort_order } = req.body;
+        
+        if (!id || !name || !img || !short || !role) {
+            return res.status(400).json({ error: 'id, name, img, short, and role are required' });
+        }
+        
+        const result = await pool.query(`
+            INSERT INTO ecosystem_organizations 
+            (id, name, img, short, role, freq, reports, outcome_job_creation, outcome_revenue_growth, outcome_private_capital, outcome_sdg_contribution, sort_order)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+            RETURNING *
+        `, [id, name, img, short, role, freq, reports, outcome_job_creation, outcome_revenue_growth, outcome_private_capital, outcome_sdg_contribution, sort_order || 0]);
+        
+        res.status(201).json(result.rows[0]);
+    } catch (error) {
+        console.error('Error creating organization:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// PUT /api/admin/ecosystem/organizations/:id
+app.put('/api/admin/ecosystem/organizations/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, img, short, role, freq, reports, outcome_job_creation, outcome_revenue_growth, outcome_private_capital, outcome_sdg_contribution, sort_order } = req.body;
+        
+        const result = await pool.query(`
+            UPDATE ecosystem_organizations SET
+                name = $1, img = $2, short = $3, role = $4, freq = $5, reports = $6,
+                outcome_job_creation = $7, outcome_revenue_growth = $8, 
+                outcome_private_capital = $9, outcome_sdg_contribution = $10,
+                sort_order = $11, updated_at = NOW()
+            WHERE id = $12
+            RETURNING *
+        `, [name, img, short, role, freq, reports, outcome_job_creation, outcome_revenue_growth, outcome_private_capital, outcome_sdg_contribution, sort_order || 0, id]);
+        
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Organization not found' });
+        }
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Error updating organization:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// DELETE /api/admin/ecosystem/organizations/:id
+app.delete('/api/admin/ecosystem/organizations/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const result = await pool.query(
+            'DELETE FROM ecosystem_organizations WHERE id = $1 RETURNING id',
+            [req.params.id]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Organization not found' });
+        }
+        res.json({ deleted: req.params.id });
+    } catch (error) {
+        console.error('Error deleting organization:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// ── ADMIN: CRUD for Programmes ─────────────────────────────
+
+// POST /api/admin/ecosystem/programmes
+app.post('/api/admin/ecosystem/programmes', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { id, name, org_id, org_name, funding, funding_disclosed, start_year, end_year, 
+                source, domains, beneficiaries, segment, type, partners, geography, 
+                status, gender_pct, sector, history, survey_year, sort_order } = req.body;
+        
+        if (!id || !name || !org_id || !start_year) {
+            return res.status(400).json({ error: 'id, name, org_id, and start_year are required' });
+        }
+        
+        const result = await pool.query(`
+            INSERT INTO ecosystem_programmes 
+            (id, name, org_id, org_name, funding, funding_disclosed, start_year, end_year,
+             source, domains, beneficiaries, segment, type, partners, geography,
+             status, gender_pct, sector, history, survey_year, sort_order)
+            VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+            RETURNING *
+        `, [id, name, org_id, org_name, funding, funding_disclosed !== false, start_year, end_year,
+            source, domains || [], beneficiaries || [], segment, type, partners || [], geography || [],
+            status, gender_pct, sector, history, survey_year, sort_order || 0]);
+        
+        res.status(201).json(result.rows[0]);
+    } catch (error) {
+        console.error('Error creating programme:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// PUT /api/admin/ecosystem/programmes/:id
+app.put('/api/admin/ecosystem/programmes/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, org_id, org_name, funding, funding_disclosed, start_year, end_year,
+                source, domains, beneficiaries, segment, type, partners, geography,
+                status, gender_pct, sector, history, survey_year, sort_order } = req.body;
+        
+        const result = await pool.query(`
+            UPDATE ecosystem_programmes SET
+                name = $1, org_id = $2, org_name = $3, funding = $4, funding_disclosed = $5,
+                start_year = $6, end_year = $7, source = $8, domains = $9, beneficiaries = $10,
+                segment = $11, type = $12, partners = $13, geography = $14, status = $15,
+                gender_pct = $16, sector = $17, history = $18, survey_year = $19,
+                sort_order = $20, updated_at = NOW()
+            WHERE id = $21
+            RETURNING *
+        `, [name, org_id, org_name, funding, funding_disclosed !== false, start_year, end_year,
+            source, domains || [], beneficiaries || [], segment, type, partners || [], geography || [],
+            status, gender_pct, sector, history, survey_year, sort_order || 0, id]);
+        
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Programme not found' });
+        }
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Error updating programme:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// DELETE /api/admin/ecosystem/programmes/:id
+app.delete('/api/admin/ecosystem/programmes/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const result = await pool.query(
+            'DELETE FROM ecosystem_programmes WHERE id = $1 RETURNING id',
+            [req.params.id]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Programme not found' });
+        }
+        res.json({ deleted: req.params.id });
+    } catch (error) {
+        console.error('Error deleting programme:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// ── ADMIN: CRUD for Indicators ─────────────────────────────
+
+// POST /api/admin/ecosystem/indicators
+app.post('/api/admin/ecosystem/indicators', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { org_id, indicator_type, indicator_name, status, sort_order } = req.body;
+        
+        if (!org_id || !indicator_type || !indicator_name || !status) {
+            return res.status(400).json({ error: 'org_id, indicator_type, indicator_name, and status are required' });
+        }
+        
+        const result = await pool.query(`
+            INSERT INTO ecosystem_indicator_matrix 
+            (org_id, indicator_type, indicator_name, status, sort_order)
+            VALUES ($1, $2, $3, $4, $5)
+            ON CONFLICT (org_id, indicator_type, indicator_name) 
+            DO UPDATE SET status = $4, sort_order = $5, updated_at = NOW()
+            RETURNING *
+        `, [org_id, indicator_type, indicator_name, status, sort_order || 0]);
+        
+        res.status(201).json(result.rows[0]);
+    } catch (error) {
+        console.error('Error creating indicator:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// PUT /api/admin/ecosystem/indicators/:id
+app.put('/api/admin/ecosystem/indicators/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status, sort_order } = req.body;
+        
+        const result = await pool.query(`
+            UPDATE ecosystem_indicator_matrix SET
+                status = $1, sort_order = $2, updated_at = NOW()
+            WHERE id = $3
+            RETURNING *
+        `, [status, sort_order || 0, id]);
+        
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Indicator not found' });
+        }
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Error updating indicator:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// DELETE /api/admin/ecosystem/indicators/:id
+app.delete('/api/admin/ecosystem/indicators/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const result = await pool.query(
+            'DELETE FROM ecosystem_indicator_matrix WHERE id = $1 RETURNING id',
+            [req.params.id]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Indicator not found' });
+        }
+        res.json({ deleted: parseInt(req.params.id) });
+    } catch (error) {
+        console.error('Error deleting indicator:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+
+
+// GET /api/ecosystem/provinces (already exists, but ensure it returns data)
+app.get('/api/ecosystem/provinces', async (req, res) => {
+    try {
+        const result = await pool.query(
+            'SELECT * FROM ecosystem_provinces ORDER BY name'
+        );
+        res.json(result.rows);
+    } catch (error) {
+        console.error('Error fetching provinces:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// POST /api/admin/ecosystem/provinces
+app.post('/api/admin/ecosystem/provinces', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { name, latitude, longitude } = req.body;
+        
+        if (!name) {
+            return res.status(400).json({ error: 'Province name is required' });
+        }
+        
+        const result = await pool.query(`
+            INSERT INTO ecosystem_provinces (name, latitude, longitude)
+            VALUES ($1, $2, $3)
+            RETURNING *
+        `, [name, latitude, longitude]);
+        
+        res.status(201).json(result.rows[0]);
+    } catch (error) {
+        console.error('Error creating province:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// PUT /api/admin/ecosystem/provinces/:id
+app.put('/api/admin/ecosystem/provinces/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, latitude, longitude } = req.body;
+        
+        const result = await pool.query(`
+            UPDATE ecosystem_provinces SET
+                name = $1, latitude = $2, longitude = $3
+            WHERE id = $4
+            RETURNING *
+        `, [name, latitude, longitude, id]);
+        
+        if (result.rows.length === 0) {
+            return res.status(404).json({ error: 'Province not found' });
+        }
+        res.json(result.rows[0]);
+    } catch (error) {
+        console.error('Error updating province:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+// DELETE /api/admin/ecosystem/provinces/:id
+app.delete('/api/admin/ecosystem/provinces/:id', authenticateToken, requireAdmin, async (req, res) => {
+    try {
+        const result = await pool.query(
+            'DELETE FROM ecosystem_provinces WHERE id = $1 RETURNING id',
+            [req.params.id]
+        );
+        if (result.rowCount === 0) {
+            return res.status(404).json({ error: 'Province not found' });
+        }
+        res.json({ deleted: parseInt(req.params.id) });
+    } catch (error) {
+        console.error('Error deleting province:', error);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+
+
+
 
 // ══════════════════════════════════════════
 // SERVER STARTUP

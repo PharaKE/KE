@@ -67,12 +67,38 @@ body {
   border-bottom:1px solid rgba(255,255,255,0.08);
   flex-shrink:0; min-height:var(--header-h);
 }
+
+/* Base logo styling replacing inline styles */
+.sidebar-head-logo {
+  height: 38px;
+  width: auto;
+  object-fit: contain;
+  filter: brightness(0) invert(1);
+  opacity: 0.95;
+  flex-shrink: 0;
+}
+
+/* Vertical separator line */
+.sidebar-head-separator {
+  width: 1px;
+  height: 24px;
+  background-color: rgba(255, 255, 255, 0.2);
+  flex-shrink: 0;
+}
+
+/* Proportionate sizing for Swisscontact logo */
+.sidebar-swisscontact-logo {
+  height: 30px;
+}
+
 .sidebar-logo-ring {
   width:36px; height:36px; border-radius:10px; flex-shrink:0;
   background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.20);
   display:flex; align-items:center; justify-content:center;
 }
 .sidebar-logo-ring svg { stroke:#fff; opacity:0.9; }
+
+/* Retained text layout styles */
 .sidebar-brand { overflow:hidden; white-space:nowrap; transition:opacity 0.2s; }
 .sidebar-brand-name { font-size:14px; font-weight:800; color:#fff; }
 .sidebar-brand-sub  { font-size:9.5px; color:rgba(255,255,255,0.45); margin-top:1px; }

@@ -4,7 +4,7 @@
    ═══════════════════════════════ */
 
 // ─── CONSTANTS ───
-const API_BASE_URL = window.__ENV?.API_BASE_URL || 'http://localhost:3000/api';
+const API_BASE_URL = window.__ENV?.API_BASE_URL || `${window.location.origin}/api`;
 let GEI = null;
 const YEARS = ['2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025'];
 const PILLARS = ['economic','human_capital','connectedness','governance','market_potential'];
@@ -18,6 +18,24 @@ const INCOME_COLORS = {
   'Lower middle income':   { base:'#c8a800', shades:['#8a7400','#c8a800','#f5d000','#f7dc55','#f9e88a'] },
   'Low income':            { base:'#c86432', shades:['#8a4020','#c86432','#e08050','#eda880','#f5c8a8'] }
 };
+
+function checkAccessLevel() {
+    const token = localStorage.getItem('ess_token');
+    if (!token) {
+        window.location.href = 'login.html';
+        return false;
+    }
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        const accessLevel = payload.accessLevel || 'standard';
+        // GEI is accessible to both standard and pro users
+        window.userAccessLevel = accessLevel;
+        return true;
+    } catch (e) {
+        window.location.href = 'login.html';
+        return false;
+    }
+}
 
 function getIncomeColor(income, score) {
   const ic = INCOME_COLORS[income] || INCOME_COLORS['Low income'];
@@ -61,13 +79,13 @@ function showPage(name) {
 // ─── DATA LOAD ───
 async function loadData() {
   try {
-    const res = await fetch(`${API_BASE_URL}/all-data`);
+    const res = await fetch(`${API_BASE_URL}/all-data`, { credentials: 'include' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     GEI = await res.json();
     
     // Load coordinates separately for map
     if (!GEI.coordinates) {
-      const coordRes = await fetch(`${API_BASE_URL}/coordinates`);
+      const coordRes = await fetch(`${API_BASE_URL}/coordinates`, { credentials: 'include' });
       if (coordRes.ok) {
         GEI.coordinates = await coordRes.json();
       }
@@ -193,7 +211,7 @@ function renderMap(data) {
       center:[20,10], zoom:2, minZoom:1, maxZoom:6, 
       zoomControl:true, attributionControl:false 
     });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png', {
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png?key=cb1_2asn_1_eacf1a35c9e3f64f219165c0', {
       attribution:'&copy; CartoDB'
     }).addTo(mapInstance);
   }
@@ -676,7 +694,7 @@ function updateComparison() {
   cs.forEach((c,i) => {
     const rank = allSorted.findIndex(x=>x.country===c.country)+1;
     const incColor = (INCOME_COLORS[c.income]||INCOME_COLORS['Low income']).base;
-    const scoreColor = ['var(--green-dark)','var(--blue-dark)','#8a6800'][i];
+    const scoreColor = ['var(--green-dark)','var(--blue)','var(--yellow-dark)'][i];
     kpiHtml += `<div class="kpi-card">
       <div class="kpi-label" style="font-size:12px;font-weight:700;color:var(--text-dark);text-transform:none;letter-spacing:0">${c.country}</div>
       <div class="kpi-value" style="font-size:44px;color:${scoreColor};margin:6px 0">${c.index_score}</div>
@@ -994,8 +1012,11 @@ function toggleMobileSidebar() {
 
 // ─── BOOT ───
 window.addEventListener('load', () => {
-  loadData();
-  setTimeout(() => { if(GEI) showCountryDetail(); }, 1200);
+    // Add access check here
+    if (!checkAccessLevel()) return;
+    
+    loadData();
+    setTimeout(() => { if(GEI) showCountryDetail(); }, 1200);
 });
 
 // Close sidebar on nav item click (mobile)
