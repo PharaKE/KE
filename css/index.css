@@ -162,16 +162,16 @@ body { font-family:'Poppins',sans-serif; min-height:100vh; background:var(--bg);
 }
 .nav-brand { font-size:15px; font-weight:800; color:var(--text-dark); line-height:1.2; }
 .nav-sub   { font-size:12px; color:var(--text-light); margin-top:1px; }
-.nav-links { display:flex; align-items:center; gap:2px; }
+.nav-links { display:flex; align-items:flex-end; gap:2px; }
 .nav-link {
-  display:flex; align-items:center; gap:6px; padding:7px 12px;
+  display:flex; align-items:flex-end; gap:6px; padding:7px 12px;
   border-radius:9px; font-size:12px; font-weight:600;
   color:var(--text-mid); text-decoration:none; transition:all 0.2s; white-space:nowrap;
 }
 .nav-link svg { opacity:0.65; transition:opacity 0.2s; }
 .nav-link:hover { background:rgba(26,107,181,0.07); color:var(--text-dark); }
 .nav-link:hover svg { opacity:1; }
-.nav-link.active { background:rgba(26,155,95,0.10); color:var(--green-dark); }
+.nav-link.active { background:transparent; color:var(--green); }
 .nav-link.active svg { opacity:1; stroke:var(--green); }
 .nav-cta {
   display:flex; align-items:center; gap:7px;
@@ -375,6 +375,11 @@ body { font-family:'Poppins',sans-serif; min-height:100vh; background:var(--bg);
 .mission-icon-teal svg { stroke:var(--teal); }
 .mission-icon-purple { background:rgba(106,59,181,0.10); border:1px solid rgba(106,59,181,0.20); }
 .mission-icon-purple svg { stroke:var(--purple); }
+.mission-icon-plain {
+  background: none;
+  border: none;
+  justify-content: flex-start;
+}
 .mission-card h3 { font-size:14px; font-weight:800; color:var(--text-dark); margin-bottom:10px; }
 .mission-card p  { font-size:12px; color:var(--text-mid); line-height:1.65; }
 

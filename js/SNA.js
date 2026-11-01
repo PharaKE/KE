@@ -256,7 +256,7 @@ function renderOverviewPage() {
     { city:'Siem Reap',  cls:'sr', row:sr },
     { city:'Battambang', cls:'bb', row:bb },
   ];
-  summaryEl.innerHTML = cityData.map(({ city, cls, row }) => {
+  if (summaryEl) summaryEl.innerHTML = cityData.map(({ city, cls, row }) => {
     if (!row) return '';
     const reg = row['Rigistered'] || 0;
     const regPct = Math.round(reg / row['Total Entrepreneurs'] * 100);
@@ -436,131 +436,264 @@ function renderOverviewPage() {
 
 
 
-// ─── CAMBODIA MAP ─── (MOVE THIS HERE - AFTER renderOverviewPage)
-function initCambodiaMap(overallData) {
-    // Use the passed data instead of SNA.sna_overall
-    const overall = overallData || SNA.sna_overall;
-    
-    // Build cities from the data with their coordinates
-    const cities = {};
-    overall.forEach(stat => {
-        const cityName = stat.City;
-        // Check if coordinates exist in the data
-        if (stat.Latitude && stat.Longitude) {
-            const colorMap = {
-                'Phnom Penh': '#1a9b5f',
-                'Siem Reap': '#1a6bb5',
-                'Battambang': '#c8b800'
-            };
-            cities[cityName] = {
-                lat: parseFloat(stat.Latitude),
-                lng: parseFloat(stat.Longitude),
-                color: colorMap[cityName] || '#6b8aaa',
-                data: stat,
-                displayName: cityName
-            };
-        }
-    });
-    
-    // If no cities with coordinates, show message
-    if (Object.keys(cities).length === 0) {
-        console.warn('No coordinates available for cities');
-        document.getElementById('cambodia-map').innerHTML = 
-            '<div style="display:flex;align-items:center;justify-content:center;height:100%;color:#6b8aaa;font-size:14px;">📍 No city coordinate data available</div>';
-        return;
+// ─── CAMBODIA MAP · province choropleth + city detail panel ───
+const SNM_GRADIENT = ['#e3f4ec', '#8fd8b8', '#3cb98a', '#1a9b8a', '#1a6bb5', '#0d4a82'];
+let snmGeo = null, snmMap = null, snmLayer = null, snmLabels = null, snmRO = null;
+let snmSelected = null, snmMetric = 'total', snmUserMoved = false, snmFitting = false;
+let snmState = { cities:{}, min:0, max:1, total:0 };
+
+const SNM_ALIAS = {
+  siemriep:'siemreap', sihanoukville:'preahsihanouk', krongpreahsihanouk:'preahsihanouk',
+  mondolkiri:'mondulkiri', ratanakiri:'ratanakkiri', otdarmeanchey:'oddarmeanchey',
+  tbongkhmum:'tboungkhmum', kracheh:'kratie', krongkep:'kep', krongpailin:'pailin'
+};
+const snmNorm = n => { const k = String(n||'').toLowerCase().replace(/[^a-z]/g,''); return SNM_ALIAS[k] || k; };
+const snmEsc  = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const snmPct  = (a,b) => b ? Math.round(a / b * 100) : 0;
+
+const SNM_METRICS = {
+  total:  { label:'Entrepreneurs',      get:c => c.total  },
+  mentor: { label:'Mentored',           get:c => c.mentor },
+  funded: { label:'Externally funded',  get:c => c.funded }
+};
+
+function snmLerp(a, b, t){
+  const p = h => [1,3,5].map(i => parseInt(h.substr(i,2),16));
+  const [r1,g1,b1] = p(a), [r2,g2,b2] = p(b);
+  return `rgb(${Math.round(r1+(r2-r1)*t)},${Math.round(g1+(g2-g1)*t)},${Math.round(b1+(b2-b1)*t)})`;
+}
+function snmColor(t){
+  t = Math.max(0, Math.min(1, t));
+  const seg = t * (SNM_GRADIENT.length - 1), i = Math.min(Math.floor(seg), SNM_GRADIENT.length - 2);
+  return snmLerp(SNM_GRADIENT[i], SNM_GRADIENT[i+1], seg - i);
+}
+async function snmLoadGeo(){
+  if (snmGeo) return snmGeo;
+  try { snmGeo = await (await fetch('cambodia-provinces.json')).json(); }
+  catch(err){ console.error('Could not load province boundaries', err); }
+  return snmGeo;
+}
+
+/* Build one record per surveyed city from every SNA table */
+function snmBuild(overall){
+  const out = {};
+  const ents = SNA.entrepreneurs || [];
+  const col = (rows, labelKey, city) => (rows||[]).map(r => ({ label:r[labelKey], v:+r[city]||0 })).filter(x => x.label);
+  overall.forEach(r => {
+    const name = r.City, key = snmNorm(name);
+    const mine = ents.filter(e => snmNorm(e.city) === key);
+    const yes = f => mine.filter(e => (e[f]||'').toLowerCase() === 'yes').length;
+    const tally = (f, n) => { const m = {}; mine.forEach(e => { const v = String(e[f]||'').trim() || 'Not specified'; m[v] = (m[v]||0)+1; });
+      return Object.entries(m).sort((a,b) => b[1]-a[1]).slice(0,n); };
+    out[key] = {
+      key, name, total:r['Total Entrepreneurs']||0,
+      registered:r['Rigistered']||0, notReg:r['Not Registered']||0, noAns:r['No Answer']||0,
+      mentor:r['Mentorship received']||0, peer:r['Peer Exchange']||0, funded:r['External Funding Received']||0, eso:yes('eso_support'),
+      stages:[['Ideation & Prototype', r['Ideation & Prototype state']||0], ['Early & Operational', r['Early &Operational Stage']||0], ['Scaling', r['Scaling Stage']||0]],
+      sectors:tally('sector',5), types:tally('business_type',4), genders:tally('gender',3),
+      providers: col(SNA.eso_providers,'ESOs',name).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,6),
+      support: (SNA.support_from_esos||[]).map(s => {
+        const n = (SNA.actual_support_need||[]).find(x => x['Support'] === s['Support']);
+        return { label:s['Support'], got:+s[name]||0, need:n ? (+n[name]||0) : 0 };
+      }).filter(x => x.need || x.got).sort((a,b) => b.need-a.need).slice(0,5),
+      funding: col(SNA.external_funding,'Type of External Funding',name).filter(x=>x.v>0).sort((a,b)=>b.v-a.v),
+      benefits: col(SNA.mentor_benefits,'Benefit',name).filter(x=>x.v>0).sort((a,b)=>b.v-a.v).slice(0,4)
+    };
+  });
+  return out;
+}
+
+function snmFit(){
+  if (!snmMap || !snmLayer) return;
+  const el = snmMap.getContainer();
+  if (!el.clientWidth || !el.clientHeight) return;     // page hidden — retry when shown
+  snmFitting = true;
+  snmMap.invalidateSize({ animate:false });
+  snmMap.fitBounds(snmLayer.getBounds(), { padding:[22,22], animate:false });
+  snmMap.setMinZoom(snmMap.getZoom() - 1);
+  snmFitting = false;
+  snmZoomClass();
+}
+function snmZoomClass(){
+  if (!snmMap || !snmLayer) return;
+  const base = snmMap.getBoundsZoom(snmLayer.getBounds(), false, L.point(44,44));
+  snmMap.getContainer().classList.toggle('snm-zoomed', snmMap.getZoom() >= base + 0.9);
+}
+
+function snmInit(){
+  snmMap = L.map('cambodia-map', { zoomControl:false, attributionControl:false, maxZoom:10, zoomSnap:0.25, scrollWheelZoom:false });
+  L.control.zoom({ position:'bottomright' }).addTo(snmMap);
+  snmMap.createPane('snmCountry').style.zIndex = 450;
+  snmMap.createPane('snmLabels').style.zIndex = 470;
+  snmMap.getPane('snmLabels').style.pointerEvents = 'none';
+  snmMap.on('zoomstart dragstart', () => { if (!snmFitting) snmUserMoved = true; });
+  snmMap.on('zoomend', snmZoomClass);
+  snmMap.on('click', () => snmSelect(null));
+  if (window.ResizeObserver){
+    snmRO = new ResizeObserver(() => { if (!snmUserMoved) snmFit(); else snmMap.invalidateSize(); });
+    snmRO.observe(snmMap.getContainer());
+  }
+  document.getElementById('snm-reset')?.addEventListener('click', () => { snmUserMoved = false; snmFit(); });
+  document.querySelectorAll('.snm-seg button').forEach(b => b.addEventListener('click', () => {
+    snmMetric = b.dataset.metric;
+    document.querySelectorAll('.snm-seg button').forEach(x => x.classList.toggle('active', x === b));
+    snmDraw();
+  }));
+  document.getElementById('snm-panel')?.addEventListener('click', e => {
+    if (e.target.closest('[data-back]')) return snmSelect(null);
+    const t = e.target.closest('[data-city]'); if (t) snmSelect(t.dataset.city);
+  });
+}
+
+async function initCambodiaMap(overallData){
+  const overall = overallData || SNA.sna_overall;
+  const geo = await snmLoadGeo(); if (!geo) return;
+  if (!snmMap) snmInit();
+  const cities = snmBuild(overall);
+  snmState = { cities, total:Object.values(cities).reduce((s,c) => s + c.total, 0), min:0, max:1 };
+  snmDraw();
+  if (!snmUserMoved) snmFit();
+}
+
+function snmDraw(){
+  const { cities } = snmState, M = SNM_METRICS[snmMetric];
+  const vals = Object.values(cities).map(M.get);
+  snmState.max = Math.max(1, ...vals); snmState.min = vals.length ? Math.min(...vals) : 0;
+  if (snmLayer)  snmMap.removeLayer(snmLayer);
+  if (snmLabels) snmMap.removeLayer(snmLabels);
+
+  // covered cities sit in the 0.25–1 range so they never look like "no data"
+  const tOf = c => 0.25 + 0.75 * (M.get(c) / snmState.max);
+  const styleFor = (f, hover) => {
+    const k = snmNorm(f.properties.name), c = cities[k], sel = snmSelected === k;
+    return {
+      pane:'snmCountry', bubblingMouseEvents:false, className:'snm-province',
+      color: sel ? '#0b2545' : '#ffffff', weight: sel ? 3 : (hover ? 2.6 : 1.1),
+      fillColor: c ? snmColor(tOf(c)) : '#eef2f1', fillOpacity: c ? 0.97 : 0.92
+    };
+  };
+  snmLayer = L.geoJSON(snmGeo, {
+    style: f => styleFor(f, false),
+    onEachFeature: (f, layer) => {
+      const k = snmNorm(f.properties.name), c = cities[k];
+      layer.bindTooltip(c
+        ? `<b>${snmEsc(c.name)}</b><br>${M.get(c)} ${M.label.toLowerCase()}<br><span class="snm-tip-hint">Click for details</span>`
+        : `<b>${snmEsc(f.properties.name)}</b><br>No survey data yet`,
+        { sticky:true, className:'snm-tip', direction:'top', offset:[0,-6] });
+      layer.on({
+        mouseover: () => { layer.setStyle(styleFor(f, true)); layer.bringToFront(); },
+        mouseout:  () => snmLayer.resetStyle(layer),
+        click: e => { L.DomEvent.stopPropagation(e); if (c) snmSelect(k); }
+      });
     }
-    
-    // Update legend counts
-    Object.keys(cities).forEach(cityName => {
-        const city = cities[cityName];
-        const count = city.data['Total Entrepreneurs'] || 0;
-        // Update legend elements
-        const legendId = `map-${cityName.toLowerCase().replace(' ', '-')}-count`;
-        const legendEl = document.getElementById(legendId);
-        if (legendEl) legendEl.textContent = count;
-    });
-    
-    // Find max entrepreneurs for sizing
-    const maxEnt = Math.max(
-        ...Object.values(cities).map(c => c.data?.['Total Entrepreneurs'] || 0)
-    );
-    
-    // Initialize map
-    const map = L.map('cambodia-map').setView([12.5, 104.5], 7);
-    
-    // Add tile layer
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png?key=cb1_2asn_1_eacf1a35c9e3f64f219165c0', {
-        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, &copy; CartoDB',
-        maxZoom: 19,
-        minZoom: 5
-    }).addTo(map);
-    
-    // Add city markers
-    Object.entries(cities).forEach(([name, city]) => {
-        if (!city.data) return;
-        
-        const total = city.data['Total Entrepreneurs'] || 0;
-        const registered = city.data['Rigistered'] || 0;
-        const esoSupport = esoFromCity(name);
-        
-        // Circle marker size (adjust these values for smaller bubbles)
-        const radius = 14 + (total / maxEnt) * 25;
-        
-        // Create popup content
-        const popupContent = `
-            <div style="font-family:'Poppins',sans-serif; min-width:170px; padding:2px 0;">
-                <div style="font-weight:700; font-size:16px; color:#1a2540; margin-bottom:6px;">
-                    ${name}
-                    <span style="font-weight:400; font-size:13px; color:#6b8aaa; margin-left:4px;">🏙️</span>
-                </div>
-                <div style="border-top:1px solid #eef3f8; padding-top:6px; margin-top:4px;">
-                    <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:2px;">
-                        <span style="color:#6b8aaa;">Total</span>
-                        <span style="font-weight:700; color:#1a2540;">${total}</span>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; font-size:13px; margin-bottom:2px;">
-                        <span style="color:#6b8aaa;">Registered</span>
-                        <span style="font-weight:600; color:#1a9b5f;">${registered}</span>
-                    </div>
-                    <div style="display:flex; justify-content:space-between; font-size:13px;">
-                        <span style="color:#6b8aaa;">ESO Support</span>
-                        <span style="font-weight:600; color:#1a6bb5;">${esoSupport}</span>
-                    </div>
-                </div>
-            </div>
-        `;
-        
-        // Create circle marker
-        const circle = L.circleMarker([city.lat, city.lng], {
-            radius: radius,
-            fillColor: city.color,
-            color: '#ffffff',
-            weight: 2,
-            opacity: 1,
-            fillOpacity: 0.8,
-            className: 'city-marker'
-        }).addTo(map);
-        
-        circle.bindPopup(popupContent, {
-            maxWidth: 280,
-            className: 'custom-popup'
-        });
-        
-        // Add city name label
-        L.marker([city.lat - 0.12, city.lng], {
-            icon: L.divIcon({
-                className: 'city-label',
-                html: `<div style="font-family:'Poppins',sans-serif; font-weight:700; font-size:13px; color:#1a2540; text-shadow: 0 1px 6px rgba(255,255,255,0.9), 0 0 2px rgba(255,255,255,0.8); letter-spacing:0.3px;">${name}</div>`,
-                iconSize: [0, 0],
-                iconAnchor: [0, 0]
-            })
-        }).addTo(map);
-    });
-    
-    // Resize map after a moment
-    setTimeout(() => {
-        map.invalidateSize();
-    }, 100);
+  }).addTo(snmMap);
+
+  snmLabels = L.layerGroup().addTo(snmMap);
+  snmGeo.features.forEach(f => {
+    const c = cities[snmNorm(f.properties.name)], light = !c || tOf(c) < 0.62;
+    const html = `<div class="snm-label ${light ? 'dark-text' : 'light-text'} ${c ? 'covered' : 'minor'}">
+      <span class="n">${snmEsc(f.properties.name)}</span>${c ? `<span class="v">${M.get(c)}</span>` : ''}</div>`;
+    L.marker(f.properties.c, { pane:'snmLabels', interactive:false, icon:L.divIcon({ className:'snm-label-wrap', html, iconSize:[0,0] }) }).addTo(snmLabels);
+  });
+
+  const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  set('snm-legend-min', String(snmState.min)); set('snm-legend-max', String(snmState.max));
+  set('snm-legend-title', M.label);
+  set('snm-chip-total', String(snmState.total));
+  set('snm-chip-meta', `${Object.keys(cities).length} cities surveyed`);
+  if (snmSelected && !cities[snmSelected]) snmSelected = null;
+  snmPanel();
+}
+
+function snmSelect(key){
+  snmSelected = (key && key === snmSelected) ? null : key;
+  if (snmLayer) snmLayer.eachLayer(l => snmLayer.resetStyle(l));
+  if (snmSelected && snmLayer) snmLayer.eachLayer(l => { if (snmNorm(l.feature.properties.name) === snmSelected) l.bringToFront(); });
+  snmPanel();
+}
+
+/* ─── detail panel ─── */
+function snmPanel(){
+  const el = document.getElementById('snm-panel'); if (!el) return;
+  const { cities, total } = snmState, list = Object.values(cities).sort((a,b) => b.total - a.total);
+  const M = SNM_METRICS[snmMetric];
+  const bar = (pct, color) => `<div class="snm-bar"><span style="width:${Math.max(3, Math.min(100, pct))}%;background:${color}"></span></div>`;
+  const row = (label, val, pct, color, sub) => `<div class="snm-item"><div class="snm-item-top"><span class="snm-item-name">${snmEsc(label)}</span><em>${val}</em></div>${bar(pct, color)}${sub ? `<div class="snm-item-sub">${sub}</div>` : ''}</div>`;
+
+  if (!snmSelected || !cities[snmSelected]){
+    const sum = f => list.reduce((s,c) => s + f(c), 0);
+    el.innerHTML = `
+      <div class="snm-head"><div class="snm-eyebrow">Survey coverage</div><div class="snm-title">Cambodia</div>
+        <div class="snm-sub">Click a highlighted province to see its entrepreneurs, ESOs and funding. Grey provinces have no survey data yet.</div></div>
+      <div class="snm-stats">
+        <div class="snm-stat"><div class="k">Entrepreneurs</div><div class="v">${total}</div></div>
+        <div class="snm-stat"><div class="k">Cities</div><div class="v">${list.length}<small>/25</small></div></div>
+        <div class="snm-stat"><div class="k">Registered</div><div class="v">${snmPct(sum(c=>c.registered), total)}%</div></div>
+      </div>
+      <div class="snm-section">Cities by ${M.label.toLowerCase()}</div>
+      ${[...list].sort((a,b) => M.get(b) - M.get(a)).map((c,i) => `
+        <button class="snm-city" data-city="${c.key}">
+          <span class="snm-rank">${i+1}</span>
+          <span class="snm-city-main"><span class="snm-item-top"><b>${snmEsc(c.name)}</b><em>${M.get(c)}</em></span>
+            ${bar(M.get(c) / snmState.max * 100, snmColor(0.25 + 0.75 * M.get(c) / snmState.max))}
+            <span class="snm-item-sub">Registered ${snmPct(c.registered,c.total)}% · Mentored ${c.mentor} · Funded ${c.funded}</span></span>
+        </button>`).join('')}
+      <div class="snm-section">Network engagement · all cities</div>
+      ${row('ESO support', `${snmPct(sum(c=>c.eso), total)}%`, snmPct(sum(c=>c.eso), total), C_GREEN)}
+      ${row('Mentorship received', `${snmPct(sum(c=>c.mentor), total)}%`, snmPct(sum(c=>c.mentor), total), C_BLUE)}
+      ${row('Peer exchange', `${snmPct(sum(c=>c.peer), total)}%`, snmPct(sum(c=>c.peer), total), C_ORANGE)}
+      ${row('External funding', `${snmPct(sum(c=>c.funded), total)}%`, snmPct(sum(c=>c.funded), total), C_YELLOW)}`;
+    return;
+  }
+
+  const c = cities[snmSelected];
+  const maxStage = Math.max(1, ...c.stages.map(s => s[1]));
+  const maxNeed  = Math.max(1, ...c.support.map(s => Math.max(s.need, s.got)));
+  const maxProv  = Math.max(1, ...c.providers.map(p => p.v));
+  const maxFund  = Math.max(1, ...c.funding.map(p => p.v));
+  const maxBen   = Math.max(1, ...c.benefits.map(p => p.v));
+  el.innerHTML = `
+    <div class="snm-head">
+      <button class="snm-back" data-back>← All Cambodia</button>
+      <div class="snm-title">${snmEsc(c.name)}</div>
+      <div class="snm-sub">${snmPct(c.total, total)}% of all surveyed entrepreneurs</div>
+    </div>
+    <div class="snm-stats">
+      <div class="snm-stat"><div class="k">Entrepreneurs</div><div class="v">${c.total}</div></div>
+      <div class="snm-stat"><div class="k">Registered</div><div class="v">${snmPct(c.registered, c.total)}%</div></div>
+      <div class="snm-stat"><div class="k">ESO support</div><div class="v">${snmPct(c.eso, c.total)}%</div></div>
+    </div>
+
+    <div class="snm-section">Network engagement</div>
+    ${row('Mentorship received', `${c.mentor} · ${snmPct(c.mentor,c.total)}%`, snmPct(c.mentor,c.total), C_GREEN)}
+    ${row('Peer exchange', `${c.peer} · ${snmPct(c.peer,c.total)}%`, snmPct(c.peer,c.total), C_BLUE)}
+    ${row('External funding', `${c.funded} · ${snmPct(c.funded,c.total)}%`, snmPct(c.funded,c.total), C_YELLOW)}
+
+    <div class="snm-section">Business stage</div>
+    ${c.stages.map(([l,v]) => row(l, v, v / maxStage * 100, C_BLUE, `${snmPct(v,c.total)}% of city`)).join('')}
+
+    ${c.providers.length ? `<div class="snm-section">Top ESOs reaching ${snmEsc(c.name)}</div>
+    ${c.providers.map(p => row(p.label, `${p.v} reached`, p.v / maxProv * 100, C_GREEN)).join('')}` : ''}
+
+    ${c.support.length ? `<div class="snm-section">ESO support · received vs needed</div>
+    ${c.support.map(s => `<div class="snm-item"><div class="snm-item-top"><span class="snm-item-name">${snmEsc(s.label)}</span><em>${s.got} / ${s.need}</em></div>
+      <div class="snm-bar need"><span class="n" style="width:${Math.max(3,s.need/maxNeed*100)}%"></span><span class="g" style="width:${s.got/maxNeed*100}%"></span></div>
+      <div class="snm-item-sub">${s.need > s.got ? `Gap of ${s.need - s.got}` : 'Need met'}</div></div>`).join('')}
+    <div class="snm-key"><i class="g"></i>Received<i class="n"></i>Needed</div>` : ''}
+
+    ${c.funding.length ? `<div class="snm-section">External funding sources</div>
+    ${c.funding.map(p => row(p.label, p.v, p.v / maxFund * 100, C_YELLOW)).join('')}` : ''}
+
+    ${c.benefits.length ? `<div class="snm-section">Mentorship benefits</div>
+    ${c.benefits.map(p => row(p.label, p.v, p.v / maxBen * 100, C_ORANGE)).join('')}` : ''}
+
+    <div class="snm-section">Entrepreneur profile</div>
+    <div class="snm-profile">
+      ${c.sectors.length ? `<div><small>Top sectors</small><p>${c.sectors.map(([l,v]) => `${snmEsc(l)} <b>${v}</b>`).join(' · ')}</p></div>` : ''}
+      ${c.types.length ? `<div><small>Business types</small><p>${c.types.map(([l,v]) => `${snmEsc(l)} <b>${v}</b>`).join(' · ')}</p></div>` : ''}
+      ${c.genders.length ? `<div><small>Gender</small><p>${c.genders.map(([l,v]) => `${snmEsc(l)} <b>${v}</b>`).join(' · ')}</p></div>` : ''}
+    </div>`;
+  el.scrollTop = 0;
 }
 
 function esoFromCity(city) {
@@ -985,22 +1118,22 @@ function renderEdaCard(item) {
       <div class="eda-divider"></div>
       <div class="eda-stats-row">
         <div class="eda-stat-item">
-          <div class="eda-stat-num" style="color:#1a6bb5">390</div>
+          <div class="eda-stat-num" style="color:##3a5070">390</div>
           <div class="eda-stat-lbl">Data Points</div>
         </div>
         <div class="eda-stat-sep"></div>
         <div class="eda-stat-item">
-          <div class="eda-stat-num" style="color:#1a9b5f">3</div>
+          <div class="eda-stat-num" style="color:#3a5070">3</div>
           <div class="eda-stat-lbl">Cities</div>
         </div>
         <div class="eda-stat-sep"></div>
         <div class="eda-stat-item">
-          <div class="eda-stat-num" style="color:#cfb532">15+</div>
+          <div class="eda-stat-num" style="color:#3a5070">15+</div>
           <div class="eda-stat-lbl">Variables</div>
         </div>
         <div class="eda-stat-sep"></div>
         <div class="eda-stat-item">
-          <div class="eda-stat-num" style="color:#d48c1a">8+</div>
+          <div class="eda-stat-num" style="color:#3a5070">8+</div>
           <div class="eda-stat-lbl">Sections</div>
         </div>
       </div>
@@ -1037,7 +1170,7 @@ function renderLookerCard(item) {
       <div class="looker-features">
         <div class="looker-feat-item">
           <div class="looker-feat-icon blue">
-            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#3a5070" stroke-width="2.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
           </div>
           <div>
             <div class="looker-feat-title">Multi-page Report</div>

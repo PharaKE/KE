@@ -105,7 +105,7 @@ VALUES
         'Annual performance report highlighting KE''s programmes, impact metrics, entrepreneur support statistics, and strategic highlights for 2021.',
         'https://drive.google.com/file/d/1uE3naRuxqDc-ZRkigCxdBc9shoV3Ieaq/view?usp=sharing',
         'uploads/covers/KE-Anual-Report-Cover 2021 EN.png',
-        'annual', 'Khmer Enterprise', 'en', 2021, FALSE, 8
+        'annual', 'Khmer Enterprise', 'en', 2021, FALSE, 9
     ),
     (
         'annual',
@@ -114,7 +114,7 @@ VALUES
         'របាយការណ៍ប្រចាំឆ្នាំ ២០២១ ដែលបង្ហាញពីសមិទ្ធផល និងផែនការនៃ Khmer Enterprise ក្នុងការគាំទ្រ SMEs ។',
         'https://drive.google.com/file/d/1SFkh1sM9EtEYEPjcUnePTUu4T8RDCGuE/view?usp=sharing',
         'uploads/covers/KE-Anual-Report-Cover 2021 KH.png',
-        'annual', 'Khmer Enterprise', 'kh', 2021, FALSE, 9
+        'annual', 'Khmer Enterprise', 'kh', 2021, FALSE, 10
     ),
     -- 2022
     (
@@ -124,7 +124,7 @@ VALUES
         'Annual performance report highlighting KE''s programmes, impact metrics, entrepreneur support statistics, and strategic highlights for 2022.',
         'https://drive.google.com/file/d/1orVsYDaewkMCU_vFyczAELJ-db85_74a/view?usp=sharing',
         'uploads/covers/KE-Anual-Report-Cover 2022 EN.png',
-        'annual', 'Khmer Enterprise', 'en', 2022, FALSE, 6
+        'annual', 'Khmer Enterprise', 'en', 2022, FALSE, 7
     ),
     (
         'annual',
@@ -133,7 +133,7 @@ VALUES
         'របាយការណ៍ប្រចាំឆ្នាំ ២០២២ ដែលបង្ហាញពីសមិទ្ធផល និងផែនការនៃ Khmer Enterprise ក្នុងការគាំទ្រ SMEs ។',
         'https://drive.google.com/file/d/1v_oYPUCucfIFH6QoNTunOX_6j7C88HMz/view?usp=sharing',
         'uploads/covers/KE-Anual-Report-Cover 2022 KH.png',
-        'annual', 'Khmer Enterprise', 'kh', 2022, FALSE, 7
+        'annual', 'Khmer Enterprise', 'kh', 2022, FALSE, 8
     ),
     -- 2023
     (
@@ -144,6 +144,15 @@ VALUES
         'https://drive.google.com/file/d/1QgQJIh64yajnQLlDOyTkSYxhg90NpkvJ/view?usp=sharing',
         'uploads/covers/KE_Annual_report23_EN.png',
         'annual', 'Khmer Enterprise', 'en', 2023, FALSE, 5
+    ),
+    (
+        'annual',
+        'KE Annual Report 2023',
+        'Khmer Enterprise — Khmer Edition',
+        'របាយការណ៍ប្រចាំឆ្នាំ ២០២៣ ដែលបង្ហាញពីសមិទ្ធផល និងផែនការនៃ Khmer Enterprise ក្នុងការគាំទ្រ SMEs ។',
+        'https://drive.google.com/file/d/10Fk1oDga6f3v-fgQ8X-Jlyj7bk_c6la9/view?usp=sharing',
+        'uploads/covers/KE_Annual_report23_KH.png',
+        'annual', 'Khmer Enterprise', 'kh', 2023, FALSE, 6
     ),
     -- 2024
     (

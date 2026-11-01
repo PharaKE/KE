@@ -275,7 +275,7 @@ function showPage(name) {
   const mobNav = document.querySelector(`.mob-nav-item[data-page="${name}"]`);
   if (mobNav) mobNav.classList.add('active');
   window.scrollTo({top:0, behavior:'smooth'});
-  if (name === 'fundraising') setTimeout(()=>{ if(mapInstance) mapInstance.invalidateSize(); },200);
+  if (name === 'fundraising') setTimeout(()=>{ if(mapInstance){ mapInstance.invalidateSize(); if(!mapUserMoved) fitCambodia(); } },150);
 }
 
 function initAll(){
@@ -618,14 +618,29 @@ function initOrgLogoStrip(){
     setTimeout(() => runCycle(token), PAUSE_BETWEEN_CYCLES);
   });
 
+  // Re-measure whenever the strip's size changes — including the moment the
+  // Overview page is first shown (it is hidden at load, so width starts at 0).
   let resizeTimer = null;
-  window.addEventListener('resize', () => {
+  let lastWidth = wrapper.clientWidth;
+  const restart = () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(() => {
-      cycleToken++; // invalidate any pending timeout from before the resize
+      if (!wrapper.clientWidth) return;       // still hidden — wait
+      lastWidth = wrapper.clientWidth;
+      cycleToken++;                           // cancel any pending cycle
       runCycle(cycleToken);
-    }, 200);
-  });
+    }, 100);
+  };
+  if (window.ResizeObserver) {
+    new ResizeObserver(() => {
+      const w = wrapper.clientWidth;
+      if (w === lastWidth) return;
+      // Ignore tiny width changes while running (e.g. page scrollbar appearing)
+      if (lastWidth && track.classList.contains('flowing') && Math.abs(w - lastWidth) < 60) return;
+      restart();
+    }).observe(wrapper);
+  }
+  window.addEventListener('resize', restart);
 
   runCycle(cycleToken);
 }
@@ -830,34 +845,249 @@ function provinceAgg(data){
   return agg;
 }
 
-function renderFundingMap(data){
-  if (!mapInstance){
-    mapInstance = L.map('funding-map', { center:[12.55,104.99], zoom:7, minZoom:6, maxZoom:9, zoomControl:true, attributionControl:false });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager_nolabels/{z}/{x}/{y}{r}.png?key=cb1_2asn_1_eacf1a35c9e3f64f219165c0', { attribution:'&copy; CartoDB' }).addTo(mapInstance);
-  }
-  mapLayers.forEach(l=>mapInstance.removeLayer(l));
-  mapLayers = [];
-  const agg = provinceAgg(data);
-  const values = Object.values(agg).map(a=>a.funding);
-  const maxFund = Math.max(1, ...values);
-  Object.entries(agg).forEach(([name,a])=>{
-    if (a.count === 0 || !a.lat || !a.lng) return;
-    const intensity = a.funding / maxFund;
-    const radius = 8 + intensity*28;
-    const fillColor = intensity>0.66 ? '#0d6e42' : intensity>0.33 ? '#1a9b5f' : '#7fd4ae';
-    const circle = L.circle([a.lat, a.lng], {
-      radius: radius*850, color:'rgba(255,255,255,0.9)', weight:2,
-      fillColor, fillOpacity:0.5
-    }).addTo(mapInstance);
-    circle.bindPopup(`
-      <div style="font-family:Poppins,sans-serif;min-width:170px">
-        <div style="font-weight:700;font-size:13px;margin-bottom:4px">${name}</div>
-        <div style="font-size:11px;color:#555;margin-bottom:6px">${a.count} programme${a.count>1?'s':''} active</div>
-        <div style="font-size:19px;font-weight:800;color:#0d6e42">${fmtMoney(a.funding)}</div>
-        <div style="font-size:9.5px;color:#888;margin-top:2px">Estimated allocated funding</div>
-      </div>`);
-    mapLayers.push(circle);
+/* ═════════ Funding map v2 — province choropleth + detail panel ═════════ */
+const MAP_GRADIENT = ['#e9f6f0', '#a6e0c6', '#4fbf95', '#1f9a78', '#17728a', '#0d4a82'];
+let provinceGeo = null, provinceLayer = null, labelLayer = null;
+let mapSelected = null, mapMetric = 'funding', mapUserMoved = false, mapFitting = false, mapRO = null;
+let mapState = { byKey:{}, max:1, totalFunding:0, data:[] };
+
+const PROVINCE_ALIAS = {
+  siemriep:'siemreap', sihanoukville:'preahsihanouk', krongpreahsihanouk:'preahsihanouk', kampongsom:'preahsihanouk',
+  mondolkiri:'mondulkiri', ratanakiri:'ratanakkiri', otdarmeanchey:'oddarmeanchey', tbongkhmum:'tboungkhmum',
+  kracheh:'kratie', krongkep:'kep', krongpailin:'pailin'
+};
+const normProv = n => { const k = String(n||'').toLowerCase().replace(/[^a-z]/g,''); return PROVINCE_ALIAS[k] || k; };
+const escHtml = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function numFund(p){
+  if (p.funding_disclosed === false) return 0;
+  let v = p.funding;
+  if (typeof v === 'string') v = parseFloat(v.replace(/,/g,''));
+  return (typeof v === 'number' && isFinite(v)) ? v : 0;
+}
+function lerpColor(a, b, t){
+  const p = h => [1,3,5].map(i => parseInt(h.substr(i,2),16));
+  const [r1,g1,b1] = p(a), [r2,g2,b2] = p(b);
+  return `rgb(${Math.round(r1+(r2-r1)*t)},${Math.round(g1+(g2-g1)*t)},${Math.round(b1+(b2-b1)*t)})`;
+}
+function gradientColor(t){
+  t = Math.max(0, Math.min(1, t));
+  const seg = t * (MAP_GRADIENT.length - 1), i = Math.min(Math.floor(seg), MAP_GRADIENT.length - 2);
+  return lerpColor(MAP_GRADIENT[i], MAP_GRADIENT[i+1], seg - i);
+}
+async function loadProvinceGeo(){
+  if (provinceGeo) return provinceGeo;
+  try { provinceGeo = await (await fetch('cambodia-provinces.json')).json(); }
+  catch(err){ console.error('Could not load province boundaries', err); }
+  return provinceGeo;
+}
+
+/* Aggregate programmes → province → organization */
+function provinceDetailAgg(data){
+  const out = {};
+  ECO_DATA.provinces.forEach(p => { out[normProv(p.name)] = { key:normProv(p.name), name:p.name, funding:0, count:0, orgs:{}, progs:[] }; });
+  data.forEach(p => {
+    const geos = p.geography || [];
+    const share = geos.length ? numFund(p) / geos.length : 0;
+    const org = orgById(p.org_id);
+    const orgName = org ? org.short : (p.org_name || 'Other');
+    geos.forEach(g => {
+      const r = out[normProv(g)]; if (!r) return;
+      r.count++; r.funding += share;
+      const o = r.orgs[orgName] || (r.orgs[orgName] = { name:orgName, id:p.org_id, funding:0, count:0 });
+      o.funding += share; o.count++;
+      r.progs.push({ p, share, total:numFund(p), disclosed:p.funding_disclosed !== false });
+    });
   });
+  return out;
+}
+const metricVal = r => mapMetric === 'funding' ? r.funding : r.count;
+const fmtMetric = v => mapMetric === 'funding' ? fmtMoney(v) : `${v} programme${v===1?'':'s'}`;
+
+function fitCambodia(){
+  if (!mapInstance || !provinceLayer) return;
+  const el = mapInstance.getContainer();
+  if (!el.clientWidth || !el.clientHeight) return;      // page hidden — try again when shown
+  mapFitting = true;
+  mapInstance.invalidateSize({ animate:false });
+  mapInstance.fitBounds(provinceLayer.getBounds(), { padding:[22,22], animate:false });
+  mapInstance.setMinZoom(mapInstance.getZoom() - 1);
+  mapFitting = false;
+  updateLabelZoom();
+}
+function updateLabelZoom(){
+  if (!mapInstance || !provinceLayer) return;
+  const base = mapInstance.getBoundsZoom(provinceLayer.getBounds(), false, L.point(44,44));
+  mapInstance.getContainer().classList.toggle('khm-zoomed', mapInstance.getZoom() >= base + 0.9);
+}
+
+function initMapOnce(){
+  mapInstance = L.map('funding-map', { zoomControl:false, attributionControl:false, maxZoom:10, zoomSnap:0.25, scrollWheelZoom:false });
+  L.control.zoom({ position:'bottomright' }).addTo(mapInstance);
+  mapInstance.createPane('cambodia').style.zIndex = 450;
+  mapInstance.createPane('khmLabels').style.zIndex = 470;
+  mapInstance.getPane('khmLabels').style.pointerEvents = 'none';
+  mapInstance.on('zoomstart dragstart', () => { if (!mapFitting) mapUserMoved = true; });
+  mapInstance.on('zoomend', updateLabelZoom);
+  mapInstance.on('click', () => selectProvince(null));
+  // refit when the (initially hidden) page becomes visible / container resizes
+  if (window.ResizeObserver){
+    mapRO = new ResizeObserver(() => { if (!mapUserMoved) fitCambodia(); else mapInstance.invalidateSize(); });
+    mapRO.observe(mapInstance.getContainer());
+  }
+  document.getElementById('map-reset')?.addEventListener('click', () => { mapUserMoved = false; fitCambodia(); });
+  document.querySelectorAll('.map-seg button').forEach(b => b.addEventListener('click', () => {
+    mapMetric = b.dataset.metric;
+    document.querySelectorAll('.map-seg button').forEach(x => x.classList.toggle('active', x === b));
+    drawProvinces();
+  }));
+  document.getElementById('map-panel')?.addEventListener('click', e => {
+    if (e.target.closest('[data-back]')) return selectProvince(null);
+    const t = e.target.closest('[data-prov]'); if (t) selectProvince(t.dataset.prov);
+  });
+}
+
+async function renderFundingMap(data){
+  const geo = await loadProvinceGeo(); if (!geo) return;
+  if (!mapInstance) initMapOnce();
+  const byKey = provinceDetailAgg(data);
+  mapState = { byKey, data, totalFunding:Object.values(byKey).reduce((s,r)=>s+r.funding,0), max:1 };
+  drawProvinces();
+  if (!mapUserMoved) fitCambodia();
+}
+
+function drawProvinces(){
+  const { byKey, data } = mapState;
+  mapState.max = Math.max(1, ...Object.values(byKey).map(metricVal));
+  if (provinceLayer) mapInstance.removeLayer(provinceLayer);
+  if (labelLayer) mapInstance.removeLayer(labelLayer);
+
+  const tOf = r => r && r.count > 0 ? Math.sqrt(metricVal(r) / mapState.max) : 0;
+  const styleFor = (f, hover) => {
+    const r = byKey[normProv(f.properties.name)], has = r && r.count > 0;
+    const sel = mapSelected === normProv(f.properties.name);
+    return {
+      pane:'cambodia', bubblingMouseEvents:false, className:'khm-province',
+      color: sel ? '#0b2545' : '#ffffff', weight: sel ? 3 : (hover ? 2.6 : 1.1),
+      fillColor: has ? gradientColor(tOf(r)) : '#eef2f1', fillOpacity: has ? 0.97 : 0.92
+    };
+  };
+  provinceLayer = L.geoJSON(provinceGeo, {
+    style: f => styleFor(f, false),
+    onEachFeature: (f, layer) => {
+      const k = normProv(f.properties.name), r = byKey[k];
+      layer.bindTooltip(`<b>${escHtml(f.properties.name)}</b><br>${r && r.count ? fmtMetric(metricVal(r)) : 'No programmes'}<br><span class="khm-tip-hint">Click for details</span>`, { sticky:true, className:'khm-tip', direction:'top', offset:[0,-6] });
+      layer.on({
+        mouseover: () => { layer.setStyle(styleFor(f, true)); layer.bringToFront(); },
+        mouseout:  () => provinceLayer.resetStyle(layer),
+        click: e => { L.DomEvent.stopPropagation(e); selectProvince(k); }
+      });
+    }
+  }).addTo(mapInstance);
+
+  // labels
+  labelLayer = L.layerGroup().addTo(mapInstance);
+  const SMALL = ['Kep','Phnom Penh','Pailin','Kandal','Svay Rieng','Takeo','Kampot','Preah Sihanouk'];
+  provinceGeo.features.forEach(f => {
+    const r = byKey[normProv(f.properties.name)], has = r && r.count > 0, t = tOf(r);
+    const light = !has || t < 0.5;
+    const html = `<div class="khm-label ${light?'dark-text':'light-text'} ${SMALL.includes(f.properties.name)?'small':''}">
+        <span class="n">${escHtml(f.properties.name)}</span>${has ? `<span class="v">${mapMetric==='funding' ? fmtMoney(r.funding) : r.count}</span>` : ''}</div>`;
+    L.marker(f.properties.c, { pane:'khmLabels', interactive:false, icon:L.divIcon({ className:'khm-label-wrap', html, iconSize:[0,0] }) }).addTo(labelLayer);
+  });
+
+  safeSetText('map-legend-min', mapMetric === 'funding' ? '$0' : '0');
+  safeSetText('map-legend-max', mapMetric === 'funding' ? fmtMoney(mapState.max) : String(mapState.max));
+  safeSetText('map-chip-total', fmtMoney(mapState.totalFunding));
+  safeSetText('map-chip-meta', `${data.length} programme${data.length===1?'':'s'} · ${Object.values(byKey).filter(r=>r.count>0).length}/25 provinces`);
+  if (mapSelected && !byKey[mapSelected]) mapSelected = null;
+  renderMapPanel();
+}
+
+function selectProvince(key){
+  mapSelected = (key && key === mapSelected) ? null : key;
+  if (provinceLayer) provinceLayer.eachLayer(l => provinceLayer.resetStyle(l));
+  if (mapSelected && provinceLayer){
+    provinceLayer.eachLayer(l => { if (normProv(l.feature.properties.name) === mapSelected) l.bringToFront(); });
+  }
+  renderMapPanel();
+}
+
+/* ─── detail panel ─── */
+function renderMapPanel(){
+  const el = document.getElementById('map-panel'); if (!el) return;
+  const { byKey, totalFunding, data } = mapState;
+  const ranked = Object.values(byKey).filter(r => r.count > 0).sort((a,b) => b.funding - a.funding || b.count - a.count);
+  const maxF = Math.max(1, ...ranked.map(r => r.funding));
+  const tinyBar = (pct, color) => `<div class="mp-bar"><span style="width:${Math.max(3, pct)}%;background:${color}"></span></div>`;
+  const orgChip = (id, name, s) => `${getOrgLogo(id, s||20)}<span>${escHtml(name)}</span>`;
+
+  if (!mapSelected || !byKey[mapSelected]){
+    // national overview
+    const orgTot = {};
+    data.forEach(p => { const o = orgById(p.org_id), n = o ? o.short : (p.org_name||'Other'); const x = orgTot[n] || (orgTot[n] = { name:n, id:p.org_id, funding:0, count:0 }); x.funding += numFund(p); x.count++; });
+    const orgs = Object.values(orgTot).sort((a,b)=>b.funding-a.funding).slice(0,6), maxO = Math.max(1, ...orgs.map(o=>o.funding));
+    el.innerHTML = `
+      <div class="mp-head"><div class="mp-eyebrow">National overview</div><div class="mp-title">Cambodia</div>
+        <div class="mp-sub">Click any province on the map to see who is funding it.</div></div>
+      <div class="mp-stats">
+        <div class="mp-stat"><div class="k">Funding</div><div class="v">${fmtMoney(totalFunding)}</div></div>
+        <div class="mp-stat"><div class="k">Programmes</div><div class="v">${data.length}</div></div>
+        <div class="mp-stat"><div class="k">Provinces</div><div class="v">${ranked.length}<small>/25</small></div></div>
+      </div>
+      <div class="mp-section">Top provinces by funding</div>
+      ${ranked.slice(0,6).map((r,i) => `
+        <button class="mp-row" data-prov="${r.key}">
+          <span class="mp-rank">${i+1}</span>
+          <span class="mp-row-main"><span class="mp-row-top"><b>${escHtml(r.name)}</b><em>${fmtMoney(r.funding)}</em></span>
+          ${tinyBar(r.funding/maxF*100, gradientColor(Math.sqrt(r.funding/maxF)))}</span>
+        </button>`).join('') || '<div class="mp-empty">No programmes match the current filters.</div>'}
+      <div class="mp-section">Top funders nationwide</div>
+      ${orgs.map(o => `
+        <div class="mp-org"><div class="mp-org-top"><span class="mp-org-name">${orgChip(o.id,o.name)}</span><em>${o.funding ? fmtMoney(o.funding) : 'Not disclosed'}</em></div>
+          ${tinyBar(o.funding/maxO*100, getOrgColor(o.name))}<div class="mp-org-sub">${o.count} programme${o.count===1?'':'s'}</div></div>`).join('')}
+      <div class="mp-foot">Programme funding is split evenly across the provinces it covers.</div>`;
+    return;
+  }
+
+  // selected province
+  const r = byKey[mapSelected];
+  const rank = ranked.findIndex(x => x.key === r.key) + 1;
+  const share = totalFunding ? Math.round(r.funding / totalFunding * 100) : 0;
+  const orgs = Object.values(r.orgs).sort((a,b)=>b.funding-a.funding || b.count-a.count), maxO = Math.max(1, ...orgs.map(o=>o.funding));
+  const progs = [...r.progs].sort((a,b)=>b.share-a.share);
+  el.innerHTML = `
+    <div class="mp-head">
+      <button class="mp-back" data-back>← All Cambodia</button>
+      <div class="mp-title">${escHtml(r.name)} ${r.count ? `<span class="mp-rankpill">#${rank} of ${ranked.length}</span>` : ''}</div>
+      <div class="mp-sub">${r.count ? `${share}% of mapped national funding` : 'No programmes recorded in this province'}</div>
+    </div>
+    <div class="mp-stats">
+      <div class="mp-stat"><div class="k">Funding</div><div class="v">${fmtMoney(r.funding)}</div></div>
+      <div class="mp-stat"><div class="k">Programmes</div><div class="v">${r.count}</div></div>
+      <div class="mp-stat"><div class="k">Organizations</div><div class="v">${orgs.length}</div></div>
+    </div>
+    ${r.count ? `
+    <div class="mp-section">Funding by organization</div>
+    ${orgs.map(o => `
+      <div class="mp-org"><div class="mp-org-top"><span class="mp-org-name">${orgChip(o.id,o.name)}</span><em>${o.funding ? fmtMoney(o.funding) : 'Not disclosed'}</em></div>
+        ${tinyBar(o.funding/maxO*100, getOrgColor(o.name))}
+        <div class="mp-org-sub">${o.count} programme${o.count===1?'':'s'}${r.funding ? ` · ${Math.round(o.funding/r.funding*100)}% of province` : ''}</div></div>`).join('')}
+    <div class="mp-section">Programmes in ${escHtml(r.name)}</div>
+    ${progs.map(({p,share,total,disclosed}) => {
+      const st = (p.status||'').toLowerCase(), o = orgById(p.org_id);
+      return `<div class="mp-prog">
+        <div class="mp-prog-name">${escHtml(p.name)}</div>
+        <div class="mp-prog-meta"><span class="mp-org-name">${orgChip(p.org_id, o ? o.short : (p.org_name||'Other'), 18)}</span><span class="badge-status ${st}">${escHtml(p.status||'—')}</span></div>
+        <div class="mp-prog-nums">
+          <div><small>Allocated here</small><b>${disclosed ? fmtMoney(share) : 'Not disclosed'}</b></div>
+          <div><small>Programme total</small><b>${disclosed ? fmtMoney(total) : '—'}</b></div>
+          <div><small>Timeline</small><b>${p.start_year||'—'}–${p.end_year||'—'}</b></div>
+        </div>
+        ${(p.domains||[]).length ? `<div class="mp-tags">${p.domains.slice(0,3).map(d=>`<span>${escHtml(d)}</span>`).join('')}</div>` : ''}
+      </div>`; }).join('')}
+    <div class="mp-foot">Programme funding is split evenly across the provinces it covers.</div>` : ''}`;
+  el.scrollTop = 0;
 }
 
 function renderSourceChart(data){

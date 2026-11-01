@@ -367,12 +367,12 @@ body.access-standard .nav-item[data-requires="pro"] {
 /* Badges on covers */
 .year-badge {
   position:absolute; top:12px; right:12px;
-  background:rgba(13,52,96,0.75); color:#fff; backdrop-filter:blur(6px);
+  background:var(--glass); color:var(--text-dark); backdrop-filter:blur(6px);
   font-size:11px; font-weight:800; padding:4px 11px; border-radius:10px;
   letter-spacing:0.5px;
 }
 .year-badge.new {
-  background:linear-gradient(135deg,#1a9b5f,#1a6bb5);
+  background:var(--glass);
 }
 .featured-badge {
   position:absolute; top:12px; left:12px;
@@ -391,25 +391,25 @@ body.access-standard .nav-item[data-requires="pro"] {
 
 /* Tags */
 .report-tag {
-  font-size:9.5px; font-weight:700; letter-spacing:0.8px; text-transform:uppercase;
-  padding:3px 9px; border-radius:10px;
+  font-size:9.5px; font-weight:700; letter-spacing:0px; text-transform:uppercase;
+  padding:left; border-radius:10px;
 }
-.report-tag.annual   { background:#dcf5ec; color:#0d5e38; }
-.report-tag.research { background:#dbeeff; color:#0d4a82; }
-.report-tag.global   { background:#f0ebff; color:#4a2ea0; }
+.report-tag.annual   { background:none; color:#0d5e38; }
+.report-tag.research { background:none; color:#0d4a82; }
+.report-tag.global   { background:none; color:#4a2ea0; }
 
 /* Lang badges */
 .report-lang {
   font-size:9px; font-weight:800; padding:3px 8px; border-radius:6px; letter-spacing:0.5px;
 }
-.report-lang.en { background:#e8f0fb; color:#1a6bb5; }
-.report-lang.kh { background:#fef3d0; color:#8a6500; }
+.report-lang.en { background:none; color:#1a6bb5; }
+.report-lang.kh { background:none; color:#8a6500; }
 
 /* Format badge */
 .report-format {
   display:inline-flex; align-items:center; gap:4px;
   font-size:9.5px; font-weight:700; letter-spacing:0.6px; text-transform:uppercase;
-  padding:3px 9px; border-radius:10px; background:#fde8e8; color:#c0392b;
+  padding:3px 9px; border-radius:10px; background:none; color:#c0392b;
 }
 
 /* ── Khmer Text ── */

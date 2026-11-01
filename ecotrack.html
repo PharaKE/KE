@@ -164,13 +164,13 @@
       </button>
       <div class="topbar-title">Ecosystem <span>Builder</span> Tracking</div>
       <nav class="top-nav" id="topNav" role="navigation" aria-label="Page navigation">
-        <button class="top-nav-item active" onclick="showPage('overview')" data-page="overview">
-         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard-icon lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
-          Overview
-        </button>
-        <button class="top-nav-item" onclick="showPage('fundraising')" data-page="fundraising">
+        <button class="top-nav-item active" onclick="showPage('fundraising')" data-page="fundraising">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pinned-icon lucide-map-pinned"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0"/><circle cx="12" cy="8" r="2"/><path d="M8.714 14h-3.71a1 1 0 0 0-.948.683l-2.004 6A1 1 0 0 0 3 22h18a1 1 0 0 0 .948-1.316l-2-6a1 1 0 0 0-.949-.684h-3.712"/></svg>
           Fundraising Map
+        </button>
+        <button class="top-nav-item" onclick="showPage('overview')" data-page="overview">
+         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard-icon lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg>
+          Overview
         </button>
         <button class="top-nav-item" onclick="showPage('organizations')" data-page="organizations">
           <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark-icon lucide-landmark"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg>
@@ -187,30 +187,30 @@
       </nav>
     </div>
     <!-- ══════════════ PAGE: OVERVIEW ══════════════ -->
-    <div class="page active fade-in" id="page-overview">
+    <div class="page fade-in" id="page-overview">
       <div class="section-title"><span>Ecosystem Builder</span> Tracking Platform</div>
       <div class="section-sub">Coordination, funding flows and programme mapping across Cambodia's entrepreneurship ecosystem · Mock data for prototyping</div>
       <div class="kpi-grid fade-in stagger-1">
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-building2-icon lucide-building-2"><path d="M10 12h4"/><path d="M10 8h4"/><path d="M14 21v-3a2 2 0 0 0-4 0v3"/><path d="M6 10H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2"/><path d="M6 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/></svg></div>
+          <div class="kpi-icon"><img src="icons/Ecosystem builders.png" alt="" width="50" height="50"></div>
           <div class="kpi-label">Ecosystem Builders</div>
           <div class="kpi-value blue" id="ov-orgs">—</div>
           <div class="kpi-sub">Consulted across 15 one to ones</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-notebook-pen-icon lucide-notebook-pen"><path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/></svg></div>
+          <div class="kpi-icon"><img src="icons/Programmes tracked.png" alt="" width="50" height="50"></div>
           <div class="kpi-label">Programmes Tracked</div>
           <div class="kpi-value green" id="ov-programmes">—</div>
           <div class="kpi-sub" id="ov-ongoing-sub">—</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--yellow-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="kpi-icon"><img src="icons/Disclosed funding.png" alt="" width="40" height="50"></div>
           <div class="kpi-label">Disclosed Funding</div>
           <div class="kpi-value" id="ov-funding" style="color:#c8b800">—</div>
           <div class="kpi-sub">Sum of disclosable programme values</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--orange-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-icon lucide-map"><path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/></svg></div>
+          <div class="kpi-icon"><img src="icons/Geographic coverage.png" alt="" width="50" height="50"></div>
           <div class="kpi-label">Geographic Coverage</div>
           <div class="kpi-value orange" id="ov-provinces">—</div>
           <div class="kpi-sub">Provinces / municipalities reached</div>
@@ -258,9 +258,9 @@
       </div>
     </div>
     <!-- ══════════════ PAGE: FUNDRAISING MAP ══════════════ -->
-    <div class="page fade-in" id="page-fundraising">
+    <div class="page active fade-in" id="page-fundraising">
       <div class="section-title"><span>Fundraising</span> &amp; Funding Map</div>
-      <div class="section-sub">Estimated funding flows by geography · Bubble size &amp; fill intensity = allocated funding</div>
+      <div class="section-sub">Estimated funding flows by geography · Province colour gradient = allocated funding</div>
       <div class="filters-row">
         <div class="filter-group">
           <div class="filter-label">Domain</div>
@@ -287,25 +287,25 @@
       </div>
       <div class="kpi-grid fade-in stagger-1">
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-dollar-sign-icon lucide-circle-dollar-sign"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><path d="M12 18V6"/></svg></div>
+          <div class="kpi-icon"><img src="icons/Total Estimated Funding.png" alt="" width="50" height="50"></div>
           <div class="kpi-label">Total Estimated Funding</div>
           <div class="kpi-value blue" id="fr-kpi-total">—</div>
           <div class="kpi-sub">Across filtered programmes</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-route-icon lucide-route"><circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/></svg></div>
+          <div class="kpi-icon"><img src="icons/Matching Programmes.png" alt="" width="50" height="50"></div>
           <div class="kpi-label">Matching Programmes</div>
           <div class="kpi-value green" id="fr-kpi-programmes">—</div>
           <div class="kpi-sub">In current filter selection</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--yellow-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-expand-icon lucide-expand"><path d="m15 15 6 6"/><path d="m15 9 6-6"/><path d="M21 16v5h-5"/><path d="M21 8V3h-5"/><path d="M3 16v5h5"/><path d="m3 21 6-6"/><path d="M3 8V3h5"/><path d="M9 9 3 3"/></svg></div>
+          <div class="kpi-icon"><img src="icons/Avg. Programme Size_2.png" alt="" width="60" height="50"></div>
           <div class="kpi-label">Avg. Programme Size</div>
           <div class="kpi-value" id="fr-kpi-avg" style="color:#c8b800">—</div>
           <div class="kpi-sub">Of disclosed programmes</div>
         </div>
         <div class="kpi-card">
-          <div class="kpi-icon"><svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--orange-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder-lock-icon lucide-folder-lock"><rect width="8" height="5" x="14" y="17" rx="1"/><path d="M10 20H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H20a2 2 0 0 1 2 2v2.5"/><path d="M20 17v-2a2 2 0 1 0-4 0v2"/></svg></div>
+          <div class="kpi-icon"><img src="icons/Undisclosed Funding.png" alt="" width="55" height="50"></div>
           <div class="kpi-label">Undisclosed Funding</div>
           <div class="kpi-value orange" id="fr-kpi-undisclosed">—</div>
           <div class="kpi-sub">Share of programmes non-disclosable</div>
@@ -313,11 +313,25 @@
       </div>
       <div class="glass-card full-width fade-in stagger-2">
         <div class="card-title"><div class="card-title-dot green"></div>Funding Distribution Map — Cambodia</div>
-        <div id="funding-map"></div>
-        <div class="map-legend">
-          <span><i style="background:#7fd4ae"></i>Lower funding intensity</span>
-          <span><i style="background:#1a9b5f"></i>Medium funding intensity</span>
-          <span><i style="background:#0d6e42"></i>Higher funding intensity</span>
+        <div class="map-shell">
+          <div class="map-stage">
+            <div id="funding-map"></div>
+            <div class="map-overlay map-tl">
+              <div class="map-chip"><small>Total mapped funding</small><b id="map-chip-total">—</b><span id="map-chip-meta"></span></div>
+            </div>
+            <div class="map-overlay map-tr">
+              <div class="map-seg"><button class="active" data-metric="funding">Funding</button><button data-metric="count">Programmes</button></div>
+              <button class="map-reset" id="map-reset" title="Reset view">⤢</button>
+            </div>
+            <div class="map-overlay map-bl">
+              <div class="map-legend2">
+                <div class="map-legend-grad"></div>
+                <div class="map-legend-labels"><span id="map-legend-min">$0</span><span id="map-legend-max">—</span></div>
+                <div class="map-legend-none"><i></i>No programmes</div>
+              </div>
+            </div>
+          </div>
+          <aside class="map-panel" id="map-panel"></aside>
         </div>
       </div>
       <div class="grid-2 fade-in stagger-3">
@@ -551,13 +565,13 @@
 </div>
 <!-- MOBILE BOTTOM NAV -->
 <nav class="mobile-bottom-nav" id="mobileBottomNav">
-  <button class="mob-nav-item active" onclick="showPage('overview')" data-page="overview">
-    <span class="mob-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard-icon lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span>
-    <span class="mob-nav-label">Overview</span>
-  </button>
-  <button class="mob-nav-item" onclick="showPage('fundraising')" data-page="fundraising">
+  <button class="mob-nav-item active" onclick="showPage('fundraising')" data-page="fundraising">
     <span class="mob-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pinned-icon lucide-map-pinned"><path d="M18 8c0 3.613-3.869 7.429-5.393 8.795a1 1 0 0 1-1.214 0C9.87 15.429 6 11.613 6 8a6 6 0 0 1 12 0"/><circle cx="12" cy="8" r="2"/><path d="M8.714 14h-3.71a1 1 0 0 0-.948.683l-2.004 6A1 1 0 0 0 3 22h18a1 1 0 0 0 .948-1.316l-2-6a1 1 0 0 0-.949-.684h-3.712"/></svg></span>
     <span class="mob-nav-label">Map</span>
+  </button>
+  <button class="mob-nav-item" onclick="showPage('overview')" data-page="overview">
+    <span class="mob-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-layout-dashboard-icon lucide-layout-dashboard"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></svg></span>
+    <span class="mob-nav-label">Overview</span>
   </button>
   <button class="mob-nav-item" onclick="showPage('organizations')" data-page="organizations">
     <span class="mob-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark-icon lucide-landmark"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg></span>
