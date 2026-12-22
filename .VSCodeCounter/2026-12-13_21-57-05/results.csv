@@ -1,0 +1,65 @@
+"filename", "language", "Ignore", "HTML", "YAML", "Markdown", "PostCSS", "JSON", "JavaScript", "Python", "pip requirements", "MS SQL", "comment", "blank", "total"
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\.dockerignore", "Ignore", 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\GEI.html", "HTML", 0, 686, 0, 0, 0, 0, 0, 0, 0, 0, 24, 37, 747
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\SNA.html", "HTML", 0, 468, 0, 0, 0, 0, 0, 0, 0, 0, 32, 43, 543
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\Setup Instructions.md", "Markdown", 0, 0, 0, 41, 0, 0, 0, 0, 0, 0, 0, 8, 49
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\aboutke.html", "HTML", 0, 415, 0, 0, 0, 0, 0, 0, 0, 0, 21, 32, 468
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\aboutsc.html", "HTML", 0, 354, 0, 0, 0, 0, 0, 0, 0, 0, 24, 16, 394
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\admin.html", "HTML", 0, 1018, 0, 0, 0, 0, 0, 0, 0, 0, 42, 101, 1161
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\backend\ke_rag_backend.py", "Python", 0, 0, 0, 0, 0, 0, 0, 342, 0, 0, 47, 62, 451
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\backend\requirements.txt", "pip requirements", 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 11
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\backend\server.js", "JavaScript", 0, 0, 0, 0, 0, 0, 2762, 0, 0, 0, 226, 393, 3381
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\cambodia-provinces.json", "JSON", 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\chatbot.html", "HTML", 0, 222, 0, 0, 0, 0, 0, 0, 0, 0, 19, 31, 272
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\SNA.css", "PostCSS", 0, 0, 0, 0, 1322, 0, 0, 0, 0, 0, 108, 132, 1562
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\aboutke.css", "PostCSS", 0, 0, 0, 0, 702, 0, 0, 0, 0, 0, 39, 59, 800
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\aboutsc.css", "PostCSS", 0, 0, 0, 0, 688, 0, 0, 0, 0, 0, 26, 55, 769
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\admin.css", "PostCSS", 0, 0, 0, 0, 752, 0, 0, 0, 0, 0, 65, 75, 892
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\chatbot.css", "PostCSS", 0, 0, 0, 0, 565, 0, 0, 0, 0, 0, 38, 54, 657
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\ecotrack.css", "PostCSS", 0, 0, 0, 0, 1298, 0, 0, 0, 0, 0, 145, 118, 1561
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\gei.css", "PostCSS", 0, 0, 0, 0, 898, 0, 0, 0, 0, 0, 121, 97, 1116
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\index.css", "PostCSS", 0, 0, 0, 0, 903, 0, 0, 0, 0, 0, 53, 86, 1042
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\kumu_eda.css", "PostCSS", 0, 0, 0, 0, 510, 0, 0, 0, 0, 0, 44, 50, 604
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\login.css", "PostCSS", 0, 0, 0, 0, 461, 0, 0, 0, 0, 0, 63, 60, 584
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\logout.css", "PostCSS", 0, 0, 0, 0, 143, 0, 0, 0, 0, 0, 13, 23, 179
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\report.css", "PostCSS", 0, 0, 0, 0, 512, 0, 0, 0, 0, 0, 51, 56, 619
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\term.css", "PostCSS", 0, 0, 0, 0, 532, 0, 0, 0, 0, 0, 28, 34, 594
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\user.css", "PostCSS", 0, 0, 0, 0, 682, 0, 0, 0, 0, 0, 41, 73, 796
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\data\SNA_2024_cleaned.json", "JSON", 0, 0, 0, 0, 0, 8533, 0, 0, 0, 0, 0, 0, 8533
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\data\gei_data_2025.json", "JSON", 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 1
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\data\gei_data_2026.json", "JSON", 0, 0, 0, 0, 0, 8739, 0, 0, 0, 0, 0, 0, 8739
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\docker-compose.yml", "YAML", 0, 0, 77, 0, 0, 0, 0, 0, 0, 0, 4, 5, 86
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\dockerizing.md", "Markdown", 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 6, 17
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\ecotrack.html", "HTML", 0, 605, 0, 0, 0, 0, 0, 0, 0, 0, 16, 2, 623
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\index.html", "HTML", 0, 482, 0, 0, 0, 0, 0, 0, 0, 0, 20, 24, 526
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\SNA.js", "JavaScript", 0, 0, 0, 0, 0, 0, 1154, 0, 0, 0, 53, 79, 1286
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\aboutke.js", "JavaScript", 0, 0, 0, 0, 0, 0, 44, 0, 0, 0, 10, 12, 66
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\aboutsc.js", "JavaScript", 0, 0, 0, 0, 0, 0, 67, 0, 0, 0, 11, 18, 96
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\admin.js", "JavaScript", 0, 0, 0, 0, 0, 0, 3157, 0, 0, 0, 116, 261, 3534
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\chatbot.js", "JavaScript", 0, 0, 0, 0, 0, 0, 727, 0, 0, 0, 64, 150, 941
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\ecotrack.js", "JavaScript", 0, 0, 0, 0, 0, 0, 1630, 0, 0, 0, 118, 197, 1945
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\gei.js", "JavaScript", 0, 0, 0, 0, 0, 0, 981, 0, 0, 0, 51, 112, 1144
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\index.js", "JavaScript", 0, 0, 0, 0, 0, 0, 418, 0, 0, 0, 45, 61, 524
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\login.js", "JavaScript", 0, 0, 0, 0, 0, 0, 340, 0, 0, 0, 29, 69, 438
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\logout.js", "JavaScript", 0, 0, 0, 0, 0, 0, 82, 0, 0, 0, 42, 17, 141
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\report.js", "JavaScript", 0, 0, 0, 0, 0, 0, 220, 0, 0, 0, 23, 37, 280
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\term.js", "JavaScript", 0, 0, 0, 0, 0, 0, 99, 0, 0, 0, 15, 17, 131
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\user.js", "JavaScript", 0, 0, 0, 0, 0, 0, 313, 0, 0, 0, 43, 70, 426
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\login.html", "HTML", 0, 245, 0, 0, 0, 0, 0, 0, 0, 0, 8, 38, 291
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\001_gei_schema.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 57, 28, 9, 94
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\002_sna_schema.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 103, 36, 11, 150
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\003_login_schema.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 44, 15, 5, 64
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\004_chatbot_schema.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 61, 27, 13, 101
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\005_content_schema.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 278, 22, 11, 311
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\006_ecosystem_track_schema.sql", "MS SQL", 0, 0, 0, 0, 0, 0, 0, 0, 0, 250, 24, 21, 295
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\package-lock.json", "JSON", 0, 0, 0, 0, 0, 2913, 0, 0, 0, 0, 0, 1, 2914
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\package.json", "JSON", 0, 0, 0, 0, 0, 41, 0, 0, 0, 0, 0, 1, 42
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\readme.md", "Markdown", 0, 0, 0, 123, 0, 0, 0, 0, 0, 0, 0, 43, 166
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\report.html", "HTML", 0, 212, 0, 0, 0, 0, 0, 0, 0, 0, 11, 17, 240
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\requirements.txt", "pip requirements", 0, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 11
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\scripts\migrateGEIData.js", "JavaScript", 0, 0, 0, 0, 0, 0, 229, 0, 0, 0, 26, 24, 279
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\scripts\migrateSNAData.js", "JavaScript", 0, 0, 0, 0, 0, 0, 220, 0, 0, 0, 25, 24, 269
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\scripts\seed_admin.js", "JavaScript", 0, 0, 0, 0, 0, 0, 44, 0, 0, 0, 0, 9, 53
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\term.html", "HTML", 0, 437, 0, 0, 0, 0, 0, 0, 0, 0, 17, 35, 489
+"c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\user.html", "HTML", 0, 337, 0, 0, 0, 0, 0, 0, 0, 0, 20, 22, 379
+"Total", "-", 8, 5481, 77, 175, 9968, 20228, 12487, 342, 22, 793, 2189, 3116, 54886

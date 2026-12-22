@@ -113,8 +113,6 @@ function updateAccessLevelDisplay(accessLevel) {
         
         accessLevelEl.textContent = displayText;
         accessLevelEl.className = `ptag ${badgeClass}`;
-        accessLevelEl.style.fontSize = '10px';
-        accessLevelEl.style.padding = '2px 9px';
     }
 }
 
@@ -327,6 +325,52 @@ function scrollToSection(sectionId, btn) {
   if (btn) btn.classList.add('active');
 }
 
+
+/* ── Hero artwork: staggered rows that adapt to card size ── */
+function buildHeroArt() {
+  const art = document.querySelector('.hero-art');
+  if (!art) return;
+  const w = art.offsetWidth, h = art.offsetHeight;
+  if (!w || !h) return;
+
+  const cols    = w < 520 ? 4 : 6;                       // fewer icons on phones
+  const step    = w / cols;
+  const size    = Math.max(46, Math.min(96, step * .62));
+  const target  = step * (w < 520 ? .95 : .8);           // wanted row spacing
+  const n       = 2 * Math.max(1, Math.round(h / target / 2)); // even → top & bottom rows match
+  const rowH    = h / n;
+  const frag    = document.createDocumentFragment();
+
+  for (let r = 0; r <= n; r++) {
+    const odd   = r % 2 === 1;                           // middle rows sit in the gaps
+    const count = odd ? cols - 1 : cols;
+    for (let c = 0; c < count; c++) {
+      const cx  = odd ? (c + 1) * step : (c + .5) * step;
+      const img = document.createElement('img');
+      img.src = 'images/artwork_1.png'; img.alt = '';
+      img.style.width = img.style.height = size + 'px';
+      img.style.left  = (cx - size / 2) + 'px';
+      img.style.top   = (r * rowH - size / 2) + 'px';    // r=0 and r=n are half cut by the edges
+      frag.appendChild(img);
+    }
+  }
+  art.textContent = '';
+  art.appendChild(frag);
+}
+
+function initHeroArt() {
+  const art = document.querySelector('.hero-art');
+  if (!art) return;
+  let last = '';
+  const run = () => {
+    const key = art.offsetWidth + 'x' + art.offsetHeight;
+    if (key !== last) { last = key; buildHeroArt(); }
+  };
+  if ('ResizeObserver' in window) new ResizeObserver(run).observe(art);
+  else window.addEventListener('resize', run);
+  run();
+}
+
 /* ── Init ── */
 document.addEventListener('DOMContentLoaded', () => {
   if (!localStorage.getItem('ess_token')) {
@@ -334,6 +378,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
   }
   setAccessLevelClass(); // Add this line
+  initHeroArt();
 
   // Load profile from backend
   loadProfile();

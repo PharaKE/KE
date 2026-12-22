@@ -5,12 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>KE · Entrepreneur Support 2026</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
 <link rel="stylesheet" href="css/gei.css">
+<link rel="stylesheet" href="css/sidebar-art.css">
 <link rel="stylesheet" href="css/logout.css">
 <link rel="icon" type="image/x-icon" href="images/favicon.ico">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
 </head>
 <body>
 
@@ -27,6 +28,7 @@
 
 <div id="app">
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
+<div class="filter-backdrop" id="filterBackdrop" onclick="closeFilterSheet()"></div>
 
   <!-- logout model-->
   <div class="logout-overlay" id="logoutOverlay" onclick="LogoutModal.close()">
@@ -176,6 +178,11 @@
       </nav>
 
       <div class="topbar-right">
+        <button type="button" class="filter-toggle-btn" id="filterToggleBtn" onclick="openFilterSheet()" aria-label="Open filters">
+          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
+          <span class="filter-toggle-btn-label">Filters</span>
+          <span class="filter-badge" id="filterBadge"></span>
+        </button>
         <span class="badge-source">Opinium GEI</span>
       </div>
     </div>
@@ -185,7 +192,20 @@
       <div class="section-title"><span>Global</span> Entrepreneurship</div>
       <div class="section-sub">137 markets ranked across 5 pillars · Slicer by Country, Region & Income Type</div>
 
-      <div class="filters-row">
+      <div class="filters-row filter-sheet">
+        <div class="sheet-head">
+          <span class="sheet-grabber"></span>
+          <div class="sheet-title-row">
+            <span class="sheet-title">Filter Countries</span>
+            <button type="button" class="sheet-close" onclick="closeFilterSheet()" aria-label="Close filters">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="filter-group">
+          <div class="filter-label">Year Published</div>
+          <select class="filter-select" id="filter-year" onchange="applyFilters()"></select>
+        </div>
         <div class="filter-group">
           <div class="filter-label">Region</div>
           <select class="filter-select" id="filter-region" onchange="applyFilters()"><option value="">All Regions</option></select>
@@ -198,9 +218,9 @@
           <div class="filter-label">Country Search</div>
           <select class="filter-select" id="filter-country" onchange="applyFilters()"><option value="">All Countries</option></select>
         </div>
-        <div class="filter-group">
-          <div class="filter-label">&nbsp;</div>
-          <button class="filter-btn" onclick="resetFilters()">↺ Reset</button>
+        <div class="sheet-foot">
+          <button class="filter-btn filter-btn-ghost" onclick="resetFilters()">↺ Reset</button>
+          <button type="button" class="filter-btn" onclick="closeFilterSheet()">Show results</button>
         </div>
       </div>
 
@@ -242,20 +262,25 @@
 
       <!-- MAP + TOP LIST -->
       <div class="grid-2-1 fade-in stagger-2">
-        <div class="glass-card">
-          <div class="card-title"><div class="card-title-dot blue"></div>World Entrepreneurship Map</div>
+        <div class="glass-card map-card">
+          <div class="card-title map-card-title">
+            <div class="card-title-dot blue"></div>World Entrepreneurship Map
+            <div class="map-mode" role="group" aria-label="Colour the map by">
+              <button type="button" class="map-mode-btn active" data-mode="score" aria-pressed="true" onclick="setMapMode('score')">Score</button>
+              <button type="button" class="map-mode-btn" data-mode="income" aria-pressed="false" onclick="setMapMode('income')">Income type</button>
+            </div>
+          </div>
           <div id="world-map"></div>
-          <div style="font-size:9.5px;color:var(--text-light);margin-top:6px;text-align:center">Click any country for details · Color = Income Type · Shade = Score Level</div>
-          <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:5px;font-size:9px">
-            <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:50%;background:#1a6bb5;display:inline-block"></span>High Income</span>
-            <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:50%;background:#27a891;display:inline-block"></span>Upper Middle</span>
-            <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:50%;background:#c8a800;display:inline-block"></span>Lower Middle</span>
-            <span style="display:flex;align-items:center;gap:4px"><span style="width:10px;height:10px;border-radius:50%;background:#c86432;display:inline-block"></span>Low Income</span>
+          <div class="map-info" id="map-info">Tap a country to see its score and pillars</div>
+          <div class="map-legend" id="map-legend"></div>
+          <div class="map-hint">
+            <span class="hint-desktop">Click a country for details · Drag to pan · Ctrl/⌘ + scroll to zoom</span>
+            <span class="hint-touch">Tap a country for details · Drag to move · Pinch to zoom</span>
           </div>
         </div>
-        <div class="glass-card">
+        <div class="glass-card top-card">
           <div class="card-title"><div class="card-title-dot green"></div>Top 20 Countries</div>
-          <div class="table-container" style="max-height:320px;overflow-y:auto">
+          <div class="table-container" style="overflow-y:auto">
             <table class="data-table" id="top-table">
               <thead><tr><th>#</th><th>Country</th><th>Score</th></tr></thead>
               <tbody id="top-table-body"></tbody>
@@ -336,7 +361,16 @@
     <div class="page fade-in" id="page-comparison">
       <div class="section-title"><span>Country</span> Comparison</div>
       <div class="section-sub">Compare up to 3 countries across all 5 pillars and global index score</div>
-      <div class="comparison-selectors">
+      <div class="comparison-selectors filter-sheet">
+        <div class="sheet-head">
+          <span class="sheet-grabber"></span>
+          <div class="sheet-title-row">
+            <span class="sheet-title">Choose Countries</span>
+            <button type="button" class="sheet-close" onclick="closeFilterSheet()" aria-label="Close filters">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
         <div class="country-selector-card">
           <span class="country-selector-label c1">Country 1 (Green)</span>
           <select class="filter-select" id="cmp-c1" style="min-width:175px" onchange="updateComparison()"><option value="">Select Country</option></select>
@@ -349,6 +383,13 @@
           <span class="country-selector-label c3">Country 3 (Yellow)</span>
           <select class="filter-select" id="cmp-c3" style="min-width:175px" onchange="updateComparison()"><option value="">Select Country</option></select>
         </div>
+        <div class="country-selector-card">
+          <span class="country-selector-label">Edition Year</span>
+          <select class="filter-select" id="cmp-year" onchange="updateComparison()"></select>
+        </div>
+        <div class="sheet-foot">
+          <button type="button" class="filter-btn" onclick="closeFilterSheet()">Show results</button>
+        </div>
       </div>
       <div id="cmp-kpi-row" class="kpi-grid" style="grid-template-columns:repeat(3,1fr)"></div>
       <div class="grid-2" style="margin-top:12px">
@@ -357,7 +398,7 @@
           <canvas id="cmpRadar" height="160"></canvas>
         </div>
         <div class="glass-card">
-          <div class="card-title"><div class="card-title-dot blue"></div>Historical Index Score (2011–2025)</div>
+          <div class="card-title"><div class="card-title-dot blue"></div>Historical Index Score (2011–2026)</div>
           <canvas id="cmpTrend" height="160"></canvas>
         </div>
       </div>
@@ -371,17 +412,38 @@
     <div class="page fade-in" id="page-country-detail">
       <div class="section-title"><span>Country</span> Detail View</div>
       <div class="section-sub">Select any country to see full profile, pillar breakdown and historical trend</div>
-      <div class="filters-row">
+      <div class="filters-row filter-sheet">
+        <div class="sheet-head">
+          <span class="sheet-grabber"></span>
+          <div class="sheet-title-row">
+            <span class="sheet-title">Select Country</span>
+            <button type="button" class="sheet-close" onclick="closeFilterSheet()" aria-label="Close filters">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
+        </div>
         <div class="filter-group">
           <div class="filter-label">Select Country</div>
           <select class="filter-select" id="detail-country" style="min-width:220px" onchange="showCountryDetail()"><option value="">Choose Country…</option></select>
         </div>
+        <div class="filter-group">
+          <div class="filter-label">Edition Year</div>
+          <select class="filter-select" id="detail-year" onchange="showCountryDetail()"></select>
+        </div>
+        <div class="sheet-foot">
+          <button type="button" class="filter-btn" onclick="closeFilterSheet()">Show results</button>
+        </div>
       </div>
       <div id="country-detail-content" style="display:none">
         <div class="detail-hero fade-in">
-          <div class="detail-hero-name" id="dh-name">—</div>
-          <div class="detail-hero-sub" id="dh-sub">—</div>
-          <div class="detail-hero-score"><span id="dh-score">—</span><span>/100</span></div>
+          <div class="hero-top">
+            <div class="hero-top-text">
+              <div class="detail-hero-name" id="dh-name">—</div>
+              <div class="detail-hero-sub" id="dh-sub">—</div>
+              <div class="detail-hero-score"><span id="dh-score">—</span><span>/100</span></div>
+            </div>
+            <div class="hero-shape" id="dh-shape"></div>
+          </div>
           <div class="detail-hero-meta" id="dh-meta"></div>
         </div>
         <div class="pillar-grid fade-in">
@@ -417,7 +479,7 @@
             <canvas id="detailRadar" height="150"></canvas>
           </div>
           <div class="glass-card">
-            <div class="card-title"><div class="card-title-dot blue"></div>Index Score Trend (2011–2025)</div>
+            <div class="card-title"><div class="card-title-dot blue"></div>Index Score Trend (2011–2026)</div>
             <canvas id="detailTrend" height="150"></canvas>
           </div>
         </div>
@@ -434,94 +496,80 @@
         <h1>
           Opinium Global Entrepreneurship Index
         </h1>
-        <p>A strategic analysis of 137 global markets benchmarked across 15 years. Key findings on what drives and hinders entrepreneurship worldwide.</p>
+        <p>How countries compare as places to start, run and grow a business, seen through five pillars of entrepreneurship.</p>
         <div class="meta">
           <span class="insight-meta-badge">
             <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
-            2025 Edition
+            <span id="ins-edition-badge">2026</span>&nbsp;Edition
           </span>
           <span class="insight-meta-badge">
             <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-            137 Markets
+            Global Benchmark
           </span>
           <span class="insight-meta-badge">
             <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-            26 Indicators
+            Country Rankings
           </span>
           <span class="insight-meta-badge">
             <svg xmlns="http://www.w3.org/2000/svg" width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:middle;margin-right:3px"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-            15 Year Track
+            Long-term Trends
           </span>
           <span class="insight-meta-badge">5 Pillars</span>
         </div>
       </div>
 
-      <div class="section-title" style="margin-bottom:5px"><span>Key</span> Findings</div>
-      <div class="section-sub">Six headline conclusions from the report</div>
-      <div class="finding-grid fade-in">
-        <div class="finding-card">
-          <div class="finding-num green">01</div>
-          <div class="finding-title">West Retains Overall Lead — For Now</div>
-          <div class="finding-text">North America and Europe maintain top positions with North America scoring <strong>77/100</strong>. However, East Asia & Pacific is closing rapidly, now at 60/100 vs Europe's 66/100.</div>
+      <div class="filters-row filter-sheet">
+        <div class="sheet-head">
+          <span class="sheet-grabber"></span>
+          <div class="sheet-title-row">
+            <span class="sheet-title">Insights Edition</span>
+            <button type="button" class="sheet-close" onclick="closeFilterSheet()" aria-label="Close filters">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
         </div>
-        <div class="finding-card">
-          <div class="finding-num blue">02</div>
-          <div class="finding-title">Asian Tigers Dominate Elite Rankings</div>
-          <div class="finding-text">Singapore (#1, 96/100) and Hong Kong (#2, 94/100) hold the top. Macao ranks 4th. The Nordics Denmark (#3), Sweden (#6) lead Europe. All Nordic & Benelux nations rank in the global Top 20.</div>
+        <div class="filter-group">
+          <div class="filter-label">Edition Year</div>
+          <select class="filter-select" id="ins-year" onchange="renderInsightsPage()"></select>
         </div>
-        <div class="finding-card">
-          <div class="finding-num yellow">03</div>
-          <div class="finding-title">UK Stuck Outside Top 20 for 6 Years</div>
-          <div class="finding-text">The UK ranks 23rd at <strong>79/100</strong>, down 3 pts from 2011. Connectedness dropped 9 pts due to lagging digital infrastructure. Strong governance (88/100) isn't enough to break back in.</div>
-        </div>
-        <div class="finding-card">
-          <div class="finding-num green">04</div>
-          <div class="finding-title">EU Losing Edge to APAC Competition</div>
-          <div class="finding-text">The EU's average dropped 3 pts to <strong>74/100</strong>. Economic & Financial Access fell 8 pts, linked to post-2008 austerity and tighter banking regulations.</div>
-        </div>
-        <div class="finding-card">
-          <div class="finding-num blue">05</div>
-          <div class="finding-title">USA Falls to Rank 30 Despite Strength</div>
-          <div class="finding-text">The US scores <strong>75/100</strong>, ranking 30th. Financial strength (86/100) is offset by Human Capital challenges (-8 pts since 2011) and trade barriers.</div>
-        </div>
-        <div class="finding-card">
-          <div class="finding-num yellow">06</div>
-          <div class="finding-title">Gender Gap Remains Critical</div>
-          <div class="finding-text">Women received just <strong>1.8% of equity investment in H1 2024</strong>. The Invest in Women Taskforce has committed over £250m to address this structural gap.</div>
+        <div class="sheet-foot">
+          <button type="button" class="filter-btn" onclick="closeFilterSheet()">Show results</button>
         </div>
       </div>
 
-      <div class="section-title" style="margin-bottom:5px;margin-top:6px"><span>Strategic</span> Takeaways</div>
-      <div class="section-sub">Actionable insights for policymakers, investors and entrepreneurs</div>
-      <div class="key-takeaway fade-in">
-        <div class="takeaway-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      <div class="section-title" style="margin-bottom:5px"><span>The Five</span> Pillars</div>
+      <div class="section-sub">What makes a strong environment for entrepreneurs</div>
+      <div class="finding-grid fade-in">
+        <div class="finding-card">
+          <div class="finding-num green">01</div>
+          <div class="finding-title">Economic &amp; Financial Access</div>
+          <div class="finding-text">Whether the economy and financial system give businesses the resources they need. It covers national wealth, investment flowing in, credit and banking access. Money in the economy only helps when entrepreneurs can actually reach it.</div><img class="finding-art" src="images/Economic.png" alt="">
         </div>
-        <div><div class="takeaway-title">Infrastructure Investment is Non-Negotiable</div><div class="takeaway-text">Countries falling in Connectedness UK (-9 pts) and EU (-7 pts) show digital infrastructure is no longer optional. Full-fibre broadband, 5G, and electricity access directly correlate with startup density.</div></div>
-      </div>
-      <div class="key-takeaway fade-in">
-        <div class="takeaway-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+        <div class="finding-card">
+          <div class="finding-num blue">02</div>
+          <div class="finding-title">Human Capital</div>
+          <div class="finding-text">Whether businesses can find the people they need as they grow. It looks at health, education, workforce participation and migration. A skilled and active workforce helps a small venture become a larger employer.</div><img class="finding-art" src="images/Human%20Capital.png" alt="">
         </div>
-        <div><div class="takeaway-title">Access to Finance Remains the #1 Structural Barrier</div><div class="takeaway-text">The EU's 8-point decline in Economic & Financial Access reflects a global truth: post crisis austerity disproportionately hurts entrepreneurs who rely on credit, equity, and government-backed lending.</div></div>
-      </div>
-      <div class="key-takeaway fade-in">
-        <div class="takeaway-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--blue)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        <div class="finding-card">
+          <div class="finding-num yellow">03</div>
+          <div class="finding-title">Connectedness</div>
+          <div class="finding-text">Access to electricity, mobile services, the internet and broadband. These let businesses run daily operations, take payments and reach customers. Expectations keep rising, so steady upgrades matter.</div><img class="finding-art" src="images/Connectedness.png" alt="">
         </div>
-        <div><div class="takeaway-title">Asia-Pacific is the World's Rising Entrepreneurship Powerhouse</div><div class="takeaway-text">Singapore and Hong Kong's sustained leadership reflects deliberate policy choices. The UAE (now #11, up 12 places since 2011) shows rapid reform can shift rankings dramatically within a decade.</div></div>
-      </div>
-      <div class="key-takeaway fade-in">
-        <div class="takeaway-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+        <div class="finding-card">
+          <div class="finding-num green">04</div>
+          <div class="finding-title">Governance</div>
+          <div class="finding-text">How effective and reliable institutions are, including government effectiveness, regulatory quality, rule of law and control of corruption. Predictable rules make it easier to plan and invest for the long term.</div><img class="finding-art" src="images/Governance.png" alt="">
         </div>
-        <div><div class="takeaway-title">Cambodia's Path: From 23 to 37 — Growth Trajectory but Governance Gap</div><div class="takeaway-text">Cambodia improved 14 points since 2011 one of the best growth stories in Southeast Asia. Economic & Financial Access (51/100) is strong. However, a governance score of 17/100 is the single largest constraint.</div></div>
-      </div>
-      <div class="key-takeaway fade-in">
-        <div class="takeaway-icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#e05252" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+        <div class="finding-card">
+          <div class="finding-num blue">05</div>
+          <div class="finding-title">Market Potential</div>
+          <div class="finding-text">The size and reach of the markets open to businesses. It combines urban population and consumer demand at home with trade and exports abroad. Smaller economies can widen their market through trade.</div><img class="finding-art" src="images/Market%20Potential.png" alt="">
         </div>
-        <div><div class="takeaway-title">Geopolitical Instability Destroys Entrepreneurial Momentum Rapidly</div><div class="takeaway-text">Russia's 18-place drop (to rank 79) is the most dramatic example. Hungary (-11) and Poland (-7) also show how policy uncertainty translates almost immediately into weaker entrepreneurial environments.</div></div>
+        <div class="finding-card">
+          <div class="finding-num yellow">✓</div>
+          <div class="finding-title">The Full Picture</div>
+          <div class="finding-text">No single pillar is enough on its own. Strong environments combine several advantages, and a weakness in one can hold back the others. Comparing all five shows where action may matter most.</div><img class="finding-art" src="images/The%20Full%20Picture.png" alt="">
+        </div>
       </div>
 
       <div class="section-title" style="margin-bottom:5px;margin-top:6px"><span>Regional</span> Scoreboard</div>
@@ -535,19 +583,19 @@
         <div class="glass-card">
           <div class="card-title"><div class="card-title-dot green"></div>
             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--yellow-dark)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11"/></svg>
-            Top 20 Markets 2025
+            Top 20 GEI Score <span id="ins-top-year">2026</span>
           </div>
           <div id="insight-top-20"></div>
         </div>
         <div class="glass-card">
           <div class="card-title"><div class="card-title-dot green"></div>
             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--green)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>
-            Rising Stars 2025
+            Rising Stars (RANK) <span id="ins-rise-year">2026</span>
           </div>
           <div id="insight-rising"></div>
           <div class="card-title" style="margin-top:14px"><div class="card-title-dot" style="background:#e05252"></div>
             <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#e05252" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="margin-right:3px"><polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/></svg>
-            Biggest Declines 2025
+            Biggest Declines (RANK) <span id="ins-fall-year">2026</span>
           </div>
           <div id="insight-falling"></div>
         </div>
@@ -561,18 +609,42 @@
       </div>
       <div class="section-sub">In depth analysis of Cambodia's position in the Global Entrepreneurship Index</div>
 
-      <div class="detail-hero fade-in" style="background:linear-gradient(135deg,#0d6e42 0%,#1a6bb5 100%)">
-        <div class="detail-hero-name">
-          🇰🇭 Kingdom of Cambodia
+      <div class="filters-row filter-sheet">
+        <div class="sheet-head">
+          <span class="sheet-grabber"></span>
+          <div class="sheet-title-row">
+            <span class="sheet-title">Cambodia Edition</span>
+            <button type="button" class="sheet-close" onclick="closeFilterSheet()" aria-label="Close filters">
+              <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            </button>
+          </div>
         </div>
-        <div class="detail-hero-sub">East Asia & Pacific · Lower Middle Income</div>
-        <div class="detail-hero-score" id="cam-score">37<span>/100</span></div>
+        <div class="filter-group">
+          <div class="filter-label">Edition Year</div>
+          <select class="filter-select" id="cam-year" onchange="renderCambodiaPage()"></select>
+        </div>
+        <div class="sheet-foot">
+          <button type="button" class="filter-btn" onclick="closeFilterSheet()">Show results</button>
+        </div>
+      </div>
+
+      <div class="detail-hero fade-in" style="background:linear-gradient(135deg,#0d6e42 0%,#1a6bb5 100%)">
+        <div class="hero-top">
+          <div class="hero-top-text">
+            <div class="detail-hero-name">
+              Kingdom of Cambodia
+            </div>
+            <div class="detail-hero-sub">East Asia & Pacific · Lower Middle Income</div>
+            <div class="detail-hero-score" id="cam-score">37<span>/100</span></div>
+          </div>
+          <div class="hero-shape" id="cam-shape"></div>
+        </div>
         <div class="detail-hero-meta">
           <div class="detail-meta-item"><strong id="cam-rank">~101st</strong>Global Rank</div>
-          <div class="detail-meta-item"><strong>+14 pts</strong>Since 2011</div>
-          <div class="detail-meta-item"><strong>23 → 37</strong>Score Growth</div>
-          <div class="detail-meta-item"><strong>51/100</strong>Economic Access</div>
-          <div class="detail-meta-item"><strong>17/100</strong>Governance</div>
+          <div class="detail-meta-item"><strong id="cam-growth">+14 pts</strong>Since 2011</div>
+          <div class="detail-meta-item"><strong id="cam-growth-range">23 → 37</strong>Score Growth</div>
+          <div class="detail-meta-item"><strong id="cam-eco-meta">51/100</strong>Economic Access</div>
+          <div class="detail-meta-item"><strong id="cam-gov-meta">17/100</strong>Governance</div>
         </div>
       </div>
 
@@ -580,38 +652,38 @@
         <div class="pillar-card">
           <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
           <div class="pillar-name">Economic & Financial</div>
-          <div class="pillar-value" style="color:var(--green-dark)">51</div>
+          <div class="pillar-value" id="cam-p-economic" style="color:var(--green-dark)">51</div>
           <div style="font-size:9px;color:var(--text-light);margin-top:3px">Strongest Pillar</div>
         </div>
         <div class="pillar-card">
           <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
           <div class="pillar-name">Human Capital</div>
-          <div class="pillar-value" style="color:var(--blue-dark)">37</div>
+          <div class="pillar-value" id="cam-p-human_capital" style="color:var(--blue-dark)">37</div>
           <div style="font-size:9px;color:var(--text-light);margin-top:3px">Below Average</div>
         </div>
         <div class="pillar-card">
           <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
           <div class="pillar-name">Connectedness</div>
-          <div class="pillar-value" style="color:var(--blue-dark)">43</div>
+          <div class="pillar-value" id="cam-p-connectedness" style="color:var(--blue-dark)">43</div>
           <div style="font-size:9px;color:var(--text-light);margin-top:3px">Improving</div>
         </div>
         <div class="pillar-card">
           <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark-icon lucide-landmark"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg></div>
           <div class="pillar-name">Governance</div>
-          <div class="pillar-value" style="color:#e05252">17</div>
+          <div class="pillar-value" id="cam-p-governance" style="color:#e05252">17</div>
           <div style="font-size:9px;color:#e05252;margin-top:3px">Critical Gap</div>
         </div>
         <div class="pillar-card">
           <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
           <div class="pillar-name">Market Potential</div>
-          <div class="pillar-value" style="color:var(--blue-dark)">38</div>
+          <div class="pillar-value" id="cam-p-market_potential" style="color:var(--blue-dark)">38</div>
           <div style="font-size:9px;color:var(--text-light);margin-top:3px">Growing</div>
         </div>
       </div>
 
       <div class="grid-2 fade-in">
         <div class="glass-card">
-          <div class="card-title"><div class="card-title-dot green"></div>Cambodia Score Trend 2011–2025</div>
+          <div class="card-title"><div class="card-title-dot green"></div>Cambodia Score Trend 2011–2026</div>
           <canvas id="camTrend" height="140"></canvas>
         </div>
         <div class="glass-card">
@@ -627,30 +699,28 @@
 
       <div class="glass-card full-width fade-in" style="margin-top:13px">
         <div class="card-title"><div class="card-title-dot green"></div>
-          🇰🇭 Strategic Analysis for Khmer Enterprise
+          Strategic Analysis for Khmer Enterprise
         </div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:18px;padding:4px 0">
           <div>
             <div style="font-size:12.5px;font-weight:700;color:var(--green-dark);margin-bottom:9px;display:flex;align-items:center;gap:6px">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
               Strengths &amp; Opportunities
             </div>
             <div style="font-size:11.5px;color:var(--text-mid);line-height:1.85">
-              <strong>Strong Growth Momentum:</strong> 14 point gain since 2011 one of SEA's best improvement stories.<br><br>
-              <strong>Financial Access Surprise:</strong> Score of 51/100 in Economic & Financial Access outperforms the overall index, suggesting the financial ecosystem is developing faster than governance.<br><br>
-              <strong>Digital Economy Entry:</strong> Connectedness at 43/100 shows rapid mobile adoption fertile ground for digital entrepreneurs and fintech innovators.<br><br>
+              <strong>Strong Growth Momentum:</strong> <span id="cam-txt-gain">14</span> point gain since 2011 one of SEA's best improvement stories.<br><br>
+              <strong>Financial Access Surprise:</strong> Score of <span id="cam-txt-eco">51</span>/100 in Economic & Financial Access outperforms the overall index, suggesting the financial ecosystem is developing faster than governance.<br><br>
+              <strong>Digital Economy Entry:</strong> Connectedness at <span id="cam-txt-con">43</span>/100 shows rapid mobile adoption fertile ground for digital entrepreneurs and fintech innovators.<br><br>
               <strong>Young Demographics:</strong> Cambodia's young population creates a growing consumer market and expanding labour pool for Human Capital improvement.
             </div>
           </div>
           <div>
             <div style="font-size:12.5px;font-weight:700;color:#e05252;margin-bottom:9px;display:flex;align-items:center;gap:6px">
-              <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#e05252" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
               Challenges &amp; Priority Areas
             </div>
             <div style="font-size:11.5px;color:var(--text-mid);line-height:1.85">
-              <strong>Governance Gap (17/100):</strong> Cambodia's most critical constraint. Rule of law, corruption control, and regulatory transparency must improve to advance beyond rank 100.<br><br>
-              <strong>Market Potential (38/100):</strong> Limited trade intensity and domestic market size constrain entrepreneur scale up. Regional economic integration is key.<br><br>
-              <strong>Skills & Human Capital (37/100):</strong> Investment in digital skills, STEM education, and vocational training is essential for building the talent pipeline.<br><br>
+              <strong>Governance Gap (<span id="cam-txt-gov">17</span>/100):</strong> Cambodia's most critical constraint. Rule of law, corruption control, and regulatory transparency must improve to advance beyond rank <span id="cam-txt-rank">100</span>.<br><br>
+              <strong>Market Potential (<span id="cam-txt-mkt">38</span>/100):</strong> Limited trade intensity and domestic market size constrain entrepreneur scale up. Regional economic integration is key.<br><br>
+              <strong>Skills & Human Capital (<span id="cam-txt-hc">37</span>/100):</strong> Investment in digital skills, STEM education, and vocational training is essential for building the talent pipeline.<br><br>
               <strong>KE Priority:</strong> Programs addressing governance literacy, cross border trade facilitation, and digital skills align with Cambodia's highest leverage improvement areas.
             </div>
           </div>
@@ -695,6 +765,7 @@
   </button>
 </nav>
 
+<script src="js/world-countries.js"></script>
 <script src="js/gei.js"></script>
 <script src="js/logout.js"></script>
 </body>

@@ -67,7 +67,7 @@ function renderCards(items) {
         const isFeatured = item.is_featured;
         const stagger    = `stagger-${(i % 4) + 1}`;
         const yearBadge  = item.year
-            ? `<div class="year-badge ${item.year >= 2024 ? 'new' : ''}">${item.year}</div>`
+            ? `<div class="year-badge ${item.type} ${item.year >= 2024 ? 'new' : ''}">${item.year}</div>`
             : '';
         const featuredBadge = isFeatured
             ? `<div class="featured-badge">

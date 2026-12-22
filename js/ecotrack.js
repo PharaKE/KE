@@ -126,7 +126,7 @@ function buildIndicatorMatrix(indicators) {
 window.addEventListener('load', () => {
     if (!checkAccessLevel()) return;
     filterNavigationByAccessLevel();
-    
+    showPage('fundraising');
     setTimeout(() => {
         document.getElementById('loader').style.display = 'none';
         fetchEcosystemData();
@@ -145,7 +145,7 @@ const SOURCE_COLORS = ['#1a6bb5','#1a9b7a','#c8a800','#c86432','#7b4fbf','#2ecc8
 // used everywhere an org needs a color (Sankey, Organization Impact chart, etc.)
 // so the same org is always the same color across the whole dashboard.
 const ORG_COLOR_MAP = {
-  'KE': '#8BC34A',            // light green
+  'KE': '#1FA855',            // green
   'Swisscontact': '#1E88E5',  // blue
   'Oxfam': '#2E7D32',         // green
   'UN Women': '#4FC3F7',      // light blue
@@ -264,8 +264,49 @@ function filterNavigationByAccessLevel() {
     });
 }
 
+
+function setSheetTop(){
+  const tb = document.querySelector('.topbar');
+  if (tb) document.documentElement.style.setProperty('--sheet-top', Math.round(tb.getBoundingClientRect().bottom) + 'px');
+}
+function updateFilterBadge(){
+  const badge = document.getElementById('filterBadge'); if (!badge) return;
+  const sheet = document.querySelector('.page.active .filter-sheet');
+  let n = 0;
+  if (sheet) sheet.querySelectorAll('select, input[type="text"]').forEach(el => { if (String(el.value || '').trim()) n++; });
+  badge.textContent = n;
+  badge.style.display = n ? 'flex' : 'none';
+}
+function openFilterSheet(id){
+  setSheetTop();
+  document.getElementById(id)?.classList.add('open');
+  document.body.classList.add('sheet-open');
+  document.getElementById('mobileFilterBtn')?.setAttribute('aria-expanded', 'true');
+}
+function openCurrentPageFilterSheet(){
+  if (document.body.classList.contains('sheet-open')) return closeFilterSheet();   // button doubles as a toggle
+  const active = document.querySelector('.page.active');
+  if (!active) return;
+  if (active.id === 'page-fundraising') openFilterSheet('fr-sheet');
+  else if (active.id === 'page-programmes') openFilterSheet('pg-sheet');
+}
+function closeFilterSheet(){
+  document.querySelectorAll('.filter-sheet.open').forEach(s => s.classList.remove('open'));
+  document.body.classList.remove('sheet-open');
+  document.getElementById('mobileFilterBtn')?.setAttribute('aria-expanded', 'false');
+  updateFilterBadge();
+}
+window.addEventListener('resize', setSheetTop);
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeFilterSheet(); });
+document.addEventListener('change', e => { if (e.target.closest && e.target.closest('.filter-sheet')) updateFilterBadge(); });
+document.addEventListener('input',  e => { if (e.target.closest && e.target.closest('.filter-sheet')) updateFilterBadge(); });
+document.addEventListener('click',  e => { if (e.target.closest && e.target.closest('[data-filter-reset]')) setTimeout(updateFilterBadge, 0); });
+
+
+
 /* ─── NAVIGATION ─── */
 function showPage(name) {
+  closeFilterSheet();
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
   document.querySelectorAll('.top-nav-item').forEach(b => b.classList.remove('active'));
@@ -274,6 +315,12 @@ function showPage(name) {
   document.querySelectorAll('.mob-nav-item').forEach(b => b.classList.remove('active'));
   const mobNav = document.querySelector(`.mob-nav-item[data-page="${name}"]`);
   if (mobNav) mobNav.classList.add('active');
+
+  // ── SHOW/HIDE the filter button using has-filters (same as GEI) ──
+  const FILTER_PAGES = ['fundraising', 'programmes'];
+  document.body.classList.toggle('has-filters', FILTER_PAGES.includes(name));
+  updateFilterBadge();
+
   window.scrollTo({top:0, behavior:'smooth'});
   if (name === 'fundraising') setTimeout(()=>{ if(mapInstance){ mapInstance.invalidateSize(); if(!mapUserMoved) fitCambodia(); } },150);
 }
@@ -322,32 +369,7 @@ function renderOverview(){
   });
   const domLabels = Object.keys(domainCount).sort((a,b)=>domainCount[b]-domainCount[a]);
   const domData = domLabels.map(d=>domainCount[d]);
-  const ctx1 = document.getElementById('domainChart');
-  if (charts.domain) charts.domain.destroy();
-  if (ctx1 && domLabels.length > 0) {
-    const domMax = Math.max(...domData);
-    charts.domain = new Chart(ctx1,{
-      type:'bar',
-      data:{ labels:domLabels, datasets:[{ data:domData, backgroundColor:'rgba(26,155,95,0.65)', borderColor:'rgba(26,155,95,0.9)', borderWidth:0, borderRadius:4 }]},
-      options:{ indexAxis:'y',
-        layout: { padding: { right: 26 } },
-        plugins:{
-          legend:{display:false},
-          datalabels: {
-            display: true,
-            color: '#1a6b45',
-            anchor: 'end',
-            align: 'end',
-            clip: false,
-            font: { family: 'Poppins', size: 9.5, weight: '700' },
-            formatter: (v) => v
-          }
-        },
-        scales:{ x:{beginAtZero:true, max: domMax * 1.18, grid:{color:'rgba(26,107,181,0.07)'}, ticks:{font:{family:'Poppins',size:9}}},
-                 y:{grid:{display:false}, ticks:{font:{family:'Poppins',size:9.5}}}},
-        responsive:true, maintainAspectRatio:true, aspectRatio: window.innerWidth>768?1.6:1.0 }
-    });
-  }
+  flTreemap('domainChart', domLabels, domData);
   
   // status donut with center text
   const statusCount = {};
@@ -366,16 +388,16 @@ function renderOverview(){
           legend: donutLegendOptions(),
           tooltip:{callbacks:{label:function(ctx){return ctx.label+': '+ctx.raw+' programmes';}}},
           datalabels: {
-            display: (ctx) => (ctx.dataset.data[ctx.dataIndex] / sTotal) >= 0.06,
+            display: true,
             color: '#fff',
             font: { family: 'Poppins', size: 10.5, weight: '700' },
             formatter: (v) => `${Math.round(v / sTotal * 100)}%`
           }
         },
-        responsive:true, maintainAspectRatio:true, aspectRatio: window.innerWidth>768?1.6:1.0, cutout:'62%' },
-      plugins: [{
+        responsive:true, maintainAspectRatio:false, cutout:'62%' },
+      plugins: [htmlLegendPlugin('sourceChart'), {
         id: 'centerText',
-        afterDraw: function(chart) {
+        beforeDatasetsDraw: function(chart) {
           const {ctx, chartArea: {top, bottom, left, right}} = chart;
           const centerX = (left + right) / 2;
           const centerY = (top + bottom) / 2;
@@ -415,6 +437,44 @@ function renderOverview(){
   renderFlowSankeyChart();
 }
 
+/* ─── Aligned HTML legend (dot · name · %) shared by the source donut + domain polar charts ───
+   Items are listed largest → smallest, in the same order as the slices. Click an item to show/hide a slice. */
+function ensureLegendWrap(canvas){
+  let wrap = canvas.closest('.cl-wrap');
+  if (wrap) return wrap;
+  wrap = document.createElement('div'); wrap.className = 'cl-wrap';
+  const box = document.createElement('div'); box.className = 'cl-canvas';
+  const list = document.createElement('ul'); list.className = 'cl-legend';
+  canvas.parentNode.insertBefore(wrap, canvas);
+  box.appendChild(canvas); wrap.appendChild(box); wrap.appendChild(list);
+  return wrap;
+}
+function htmlLegendPlugin(canvasId){
+  return {
+    id: 'htmlLegend',
+    afterUpdate(chart){
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const list = ensureLegendWrap(canvas).querySelector('.cl-legend');
+      const ds = chart.data.datasets[0];
+      const sig = chart.id + '|' + chart.data.labels.map((l, i) => l + ':' + ds.data[i] + ':' + (chart.getDataVisibility(i) ? 1 : 0)).join(',');
+      if (list._sig === sig) return;            // nothing changed (e.g. a hover update) → leave the DOM alone
+      list._sig = sig;
+      const total = ds.data.reduce((s, v) => s + (+v || 0), 0) || 1;
+      list.innerHTML = '';
+      chart.data.labels.forEach((label, i) => {
+        const color = Array.isArray(ds.borderColor) ? ds.borderColor[i] : ds.borderColor;
+        const pct = Math.round((+ds.data[i] || 0) / total * 100);
+        const li = document.createElement('li');
+        li.className = 'cl-item' + (chart.getDataVisibility(i) ? '' : ' off');
+        li.innerHTML = `<i style="background:${color}"></i><span class="cl-name" title="${escHtml(String(label))}">${escHtml(String(label))}</span><b class="cl-pct">${pct < 1 ? '<1' : pct}%</b>`;
+        li.addEventListener('click', () => { chart.toggleDataVisibility(i); chart.update(); });
+        list.appendChild(li);
+      });
+    }
+  };
+}
+
 /* ─── Shared, consistent legend layout for every donut/pie chart ───
    Right-side vertical list on wide screens reads as a clean aligned column;
    bottom, left-aligned rows on narrow screens avoid the "scattered center" look
@@ -435,139 +495,157 @@ function hashStr(s){
   return h;
 }
 
-/* ─── Sankey: Organization → Domain → Status flow of programmes ─── */
-function renderFlowSankeyChart(){
-  const ctx = document.getElementById('flowSankeyChart');
-  if (!ctx) return;
-  if (charts.sankey) { charts.sankey.destroy(); charts.sankey = null; }
-  const existingMsg = ctx.parentElement.querySelector('.sankey-fallback-msg');
-  if (existingMsg) existingMsg.remove();
+/* ─── Sankey: Organization → Domain → Status (custom SVG, Flourish-style) ─── */
+const SANKEY_DOMAIN_SHORT = {
+  'Digital Economy & Fintech':'Digital & Fintech', 'Tourism & Hospitality':'Tourism', 'Manufacturing & Light Industry':'Manufacturing',
+  'Green & Climate-Smart Business':'Green Business', 'Women Economic Empowerment':"Women's Empowerment", 'Handicraft & Creative Industry':'Handicraft',
+  'Financial Services & Access to Finance':'Finance Access'
+};
+const SANKEY_DOMAIN_PALETTE = ['#4e79e7','#16b8a6','#f2a33a','#e8634f','#a66bd6','#e0569a','#4cb5e8','#8fbf4a'];
+const SANKEY_STATUS_COLOR = { Ongoing:'#1a9b5f', Planned:'#3b82f6', Completed:'#8b6fd6', Paused:'#f0a020', Unknown:'#9aa8b8' };
+const SANKEY_GREY = '#aab6c4';
+let sankeyRO = null, sankeyLastW = 0;
 
-  // Guard: skip gracefully if the sankey plugin failed to load from CDN
-  const sankeyAvailable = (() => { try { return !!Chart.registry.controllers.get('sankey'); } catch(e){ return false; } })();
-  if (!sankeyAvailable) {
-    ctx.parentElement.insertAdjacentHTML('beforeend', '<div class="sankey-fallback-msg" style="text-align:center;color:var(--text-light);font-size:11px;padding:20px 0">Flow chart plugin unavailable — check network access to cdn.jsdelivr.net</div>');
+function renderFlowSankeyChart(){
+  const host = document.getElementById('flowSankey');
+  if (!host) return;
+  host.innerHTML = '';
+  if (typeof d3 === 'undefined' || typeof d3.sankey !== 'function') {
+    host.innerHTML = '<div style="text-align:center;color:var(--text-light);font-size:11px;padding:20px 0">Flow chart library unavailable — check network access to cdn.jsdelivr.net</div>';
     return;
   }
 
-  // 1) Total weight per domain, so we can bucket the long tail into "Other Domains"
-  //    and keep the diagram to a handful of clean, legible bands per column.
+  // 1) bucket the long tail of domains / orgs so every band stays readable
   const domainTotals = {};
   ECO_DATA.programmes.forEach(p => {
     const domains = (p.domains && p.domains.length) ? p.domains : ['Unspecified'];
     domains.forEach(d => { domainTotals[d] = (domainTotals[d] || 0) + 1 / domains.length; });
   });
   const grandTotal = Object.values(domainTotals).reduce((a, b) => a + b, 0) || 1;
-  const DOMAIN_THRESHOLD = 0.06; // domains contributing < 6% of all programmes get bucketed
-  const MAX_DOMAINS = 6;         // hard cap on distinct domain nodes, on top of the threshold
   const rankedDomains = Object.keys(domainTotals).sort((a, b) => domainTotals[b] - domainTotals[a]);
-  const keepDomains = new Set(
-    rankedDomains.filter((d, i) => i < MAX_DOMAINS && domainTotals[d] / grandTotal >= DOMAIN_THRESHOLD)
-  );
+  const keepDomains = new Set(rankedDomains.filter((d, i) => i < 6 && domainTotals[d] / grandTotal >= 0.06));
   const bucketDomain = d => keepDomains.has(d) ? d : 'Other Domains';
 
-  // 1b) Same idea for organizations — only kicks in if there are many, so the
-  //     handful of named orgs (KE, Oxfam, etc.) never get squeezed together.
   const orgTotals = {};
   ECO_DATA.programmes.forEach(p => {
     const org = orgById(p.org_id);
     const label = org ? org.short : (p.org_name || 'Other');
     orgTotals[label] = (orgTotals[label] || 0) + 1;
   });
-  const MAX_ORGS = 9;
   const rankedOrgs = Object.keys(orgTotals).sort((a, b) => orgTotals[b] - orgTotals[a]);
-  const keepOrgs = new Set(rankedOrgs.slice(0, MAX_ORGS));
+  const keepOrgs = new Set(rankedOrgs.slice(0, 9));
   const bucketOrg = o => keepOrgs.has(o) ? o : 'Other Orgs';
 
-  // 2) Build the two-stage flow: Organization(bucketed) → Domain(bucketed) → Status
+  // 2) nodes + links
+  const nodes = [], nodeIdx = new Map();
+  const domainOrder = rankedDomains.filter(d => keepDomains.has(d));
+  if (rankedDomains.some(d => !keepDomains.has(d))) domainOrder.push('Other Domains');
+  const colorOf = (col, name) => {
+    if (col === 0) return name === 'Other Orgs' ? SANKEY_GREY : getOrgColor(name);
+    if (col === 1) return name === 'Other Domains' ? SANKEY_GREY : SANKEY_DOMAIN_PALETTE[domainOrder.indexOf(name) % SANKEY_DOMAIN_PALETTE.length];
+    return SANKEY_STATUS_COLOR[name] || SANKEY_GREY;
+  };
+  const nodeOf = (col, name) => {
+    const k = col + '|' + name;
+    if (!nodeIdx.has(k)) { nodeIdx.set(k, nodes.length); nodes.push({ name, col, color: colorOf(col, name) }); }
+    return nodeIdx.get(k);
+  };
   const flows = {};
   ECO_DATA.programmes.forEach(p => {
     const org = orgById(p.org_id);
     const orgLabel = bucketOrg(org ? org.short : (p.org_name || 'Other'));
     const domains = (p.domains && p.domains.length) ? p.domains : ['Unspecified'];
     const status = p.status || 'Unknown';
-    // dedupe bucketed domains per-programme so "Other Domains" isn't double counted
     const bucketed = [...new Set(domains.map(bucketDomain))];
     bucketed.forEach(d => {
-      const weight = 1 / bucketed.length;
-      const k1 = orgLabel + '→' + d;
-      flows[k1] = (flows[k1] || 0) + weight;
-      const k2 = d + ' ⇒ ' + status; // different arrow so from/to strings never collide across stages
-      flows[k2] = (flows[k2] || 0) + weight;
+      const w = 1 / bucketed.length;
+      const k1 = nodeOf(0, orgLabel) + '>' + nodeOf(1, d);
+      const k2 = nodeOf(1, d) + '>' + nodeOf(2, status);
+      flows[k1] = (flows[k1] || 0) + w;
+      flows[k2] = (flows[k2] || 0) + w;
     });
   });
+  const links = Object.entries(flows).map(([k, v]) => {
+    const [source, target] = k.split('>').map(Number);
+    return { source, target, value: Math.round(v * 100) / 100 };
+  }).filter(l => l.value > 0);
+  if (!links.length) return;
 
-  const data = Object.entries(flows).map(([k, v]) => {
-    const sep = k.includes('→') ? '→' : ' ⇒ ';
-    const [from, to] = k.split(sep);
-    return { from, to, flow: Math.round(v * 10) / 10 };
-  }).filter(f => f.flow > 0);
+  // 3) layout
+  const W = Math.max(host.clientWidth || 0, 640);
+  const colCount = [0, 0, 0]; nodes.forEach(n => colCount[n.col]++);
+  const H = Math.max(380, Math.min(680, Math.max(...colCount) * 36 + 70));
+  const M = { top: 30, right: 128, bottom: 8, left: 88 };
+  const graph = d3.sankey()
+    .nodeWidth(14).nodePadding(18).nodeSort((a, b) => b.value - a.value)
+    .extent([[M.left, M.top], [W - M.right, H - M.bottom]])({ nodes: nodes.map(n => ({ ...n })), links: links.map(l => ({ ...l })) });
 
-  if (!data.length) return;
-
-  // 3) Node color: named orgs get their fixed brand color; the Domain column
-  //    is shaded as a gray gradient and the Status column as a blue gradient,
-  //    each ranked by size so the biggest node in the column is darkest.
-  const domainOrder = rankedDomains.filter(d => keepDomains.has(d));
-  if (rankedDomains.some(d => !keepDomains.has(d))) domainOrder.push('Other Domains');
-
-  const statusTotals = {};
-  ECO_DATA.programmes.forEach(p => { const s = p.status || 'Unknown'; statusTotals[s] = (statusTotals[s] || 0) + 1; });
-  const statusOrder = Object.keys(statusTotals).sort((a, b) => statusTotals[b] - statusTotals[a]);
-
-  // Gradient endpoints — tweak these two functions to change how light/dark
-  // the columns get. i = rank within the column (0 = biggest), n = column size.
-  const shadeYellow = (i, n) => {
-    const t = n <= 1 ? 0 : i / (n - 1);
-    return `hsl(50, 85%, ${Math.round(50 + t * 20)}%)`;  // hue 50 = yellow
-  };
-  const shadeBlue = (i, n) => {
-    const t = n <= 1 ? 0 : i / (n - 1);
-    return `hsl(208, 70%, ${Math.round(45 + t * 25)}%)`; // light blue → lighter blue, still saturated
-  };
-
-  const nodeColor = (name) => {
-    const domainIdx = domainOrder.indexOf(name);
-    if (domainIdx !== -1) return shadeYellow(domainIdx, domainOrder.length);
-    const statusIdx = statusOrder.indexOf(name);
-    if (statusIdx !== -1) return shadeBlue(statusIdx, statusOrder.length);
-    if (ORG_COLOR_MAP[name]) return ORG_COLOR_MAP[name];
-    return SOURCE_COLORS[Math.abs(hashStr(name)) % SOURCE_COLORS.length];
-  };
-
-  // 4) Vertical order: biggest org first, so labels read top-to-bottom by
-  //    size instead of a random layout-solver order (a common cause of the
-  //    "two small labels crammed together" look).
-  const priority = {};
-  rankedOrgs.forEach((o, i) => { priority[keepOrgs.has(o) ? o : 'Other Orgs'] = i; });
-
-  charts.sankey = new Chart(ctx, {
-    type: 'sankey',
-    data: {
-      datasets: [{
-        label: 'Programme Flow',
-        data,
-        colorFrom: (c) => nodeColor(c.dataset.data[c.dataIndex].from),
-        colorTo: (c) => nodeColor(c.dataset.data[c.dataIndex].to),
-        colorMode: 'gradient',
-        alpha: 0.75,
-        borderWidth: 1,
-        borderColor: 'rgba(255,255,255,0.7)',
-        size: 'max',
-        priority,
-        font: { family: 'Poppins', size: 10, weight: '600' }
-      }]
-    },
-    options: {
-      layout: { padding: { top: 10, bottom: 10, left: 4, right: 24 } },
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: (c) => `${c.raw.from} → ${c.raw.to}: ${c.raw.flow} programme(s)` } }
-      },
-      responsive: true,
-      maintainAspectRatio: false
-    }
+  // 4) draw
+  const svg = d3.select(host).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+    .attr('aria-label', 'Programme flow from organization to domain to status')
+    .style('font-family', "'Poppins', sans-serif");
+  const defs = svg.append('defs');
+  graph.links.forEach((l, i) => {
+    const g = defs.append('linearGradient').attr('id', 'fsk-g' + i).attr('gradientUnits', 'userSpaceOnUse').attr('x1', l.source.x1).attr('x2', l.target.x0);
+    g.append('stop').attr('offset', '0%').attr('stop-color', l.source.color);
+    g.append('stop').attr('offset', '100%').attr('stop-color', l.target.color);
   });
+
+  // column headers
+  ['Organization', 'Domain', 'Status'].forEach((t, col) => {
+    const n = graph.nodes.find(x => x.col === col); if (!n) return;
+    svg.append('text').text(t.toUpperCase()).attr('x', (n.x0 + n.x1) / 2).attr('y', 12)
+      .attr('text-anchor', 'middle').attr('font-size', 9.5).attr('font-weight', 700).attr('letter-spacing', '0.09em').attr('fill', '#8aa0b8');
+  });
+
+  const BASE_OP = 0.42;
+  const link = svg.append('g').attr('fill', 'none').selectAll('path').data(graph.links).join('path')
+    .attr('class', 'fsk-link').attr('d', d3.sankeyLinkHorizontal())
+    .attr('stroke', (d, i) => `url(#fsk-g${i})`).attr('stroke-width', d => Math.max(1.5, d.width)).attr('stroke-opacity', BASE_OP);
+
+  const node = svg.append('g').selectAll('g').data(graph.nodes).join('g').attr('class', 'fsk-node');
+  node.append('rect').attr('x', d => d.x0).attr('y', d => d.y0).attr('width', d => d.x1 - d.x0)
+    .attr('height', d => Math.max(3, d.y1 - d.y0)).attr('rx', 3).attr('fill', d => d.color);
+  const fmtV = v => (Math.round(v * 10) / 10).toString();
+  const labelOf = d => d.col === 1 ? (SANKEY_DOMAIN_SHORT[d.name] || d.name) : d.name;
+  node.append('text').attr('y', d => (d.y0 + d.y1) / 2).attr('dy', '0.35em')
+    .attr('x', d => d.col === 0 ? d.x0 - 9 : d.x1 + 9).attr('text-anchor', d => d.col === 0 ? 'end' : 'start')
+    .attr('font-size', 11).attr('fill', '#1a2540').style('pointer-events', 'none')
+    .each(function(d){
+      const t = d3.select(this);
+      t.append('tspan').text(labelOf(d)).attr('font-weight', 700);
+      t.append('tspan').text('  ' + fmtV(d.value)).attr('font-weight', 500).attr('fill', '#7b92ab');
+    });
+
+  // 5) hover: trace a node or ribbon, fade the rest
+  const tip = d3.select(host).append('div').attr('class', 'fsk-tip');
+  const place = ev => {
+    const r = host.getBoundingClientRect();
+    const x = Math.min(ev.clientX - r.left + 14, r.width - 190), y = ev.clientY - r.top + 14;
+    tip.style('left', Math.max(0, x) + 'px').style('top', y + 'px');
+  };
+  const reset = () => { link.attr('stroke-opacity', BASE_OP); tip.style('opacity', 0); };
+  link.on('mouseenter', function(ev, d){
+      link.attr('stroke-opacity', l => l === d ? 0.8 : 0.1);
+      tip.html(`<b>${escHtml(labelOf(d.source))}</b> → <b>${escHtml(labelOf(d.target))}</b><br><span>${fmtV(d.value)} programme${d.value === 1 ? '' : 's'}</span>`).style('opacity', 1);
+      place(ev);
+    }).on('mousemove', place).on('mouseleave', reset);
+  node.on('mouseenter', function(ev, d){
+      link.attr('stroke-opacity', l => (l.source === d || l.target === d) ? 0.8 : 0.1);
+      tip.html(`<b>${escHtml(labelOf(d))}</b><br><span>${fmtV(d.value)} programme${d.value === 1 ? '' : 's'}</span>`).style('opacity', 1);
+      place(ev);
+    }).on('mousemove', place).on('mouseleave', reset);
+
+  // redraw when the card width changes (sidebar toggle, rotate, resize)
+  sankeyLastW = host.clientWidth;
+  if (window.ResizeObserver && !sankeyRO) {
+    let t = null;
+    sankeyRO = new ResizeObserver(() => {
+      clearTimeout(t);
+      t = setTimeout(() => { const el = document.getElementById('flowSankey'); if (el && el.clientWidth && Math.abs(el.clientWidth - sankeyLastW) > 24) renderFlowSankeyChart(); }, 160);
+    });
+    sankeyRO.observe(host);
+  }
 }
 
 function initOrgLogoStrip(){
@@ -768,6 +846,7 @@ function renderDomainFundingPolarChart(data){
   if (!labels.length) { return; }
   const values = labels.map(l => Math.round(byDomain[l]));
 
+  ensureLegendWrap(ctx);
   charts.domainPolar = new Chart(ctx, {
     type: 'polarArea',
     data: {
@@ -781,14 +860,14 @@ function renderDomainFundingPolarChart(data){
     },
     options: {
       plugins: {
-        legend: donutLegendOptions(),
+        legend: { display: false },
         tooltip: { callbacks: { label: (c) => `${c.label}: ${fmtMoney(c.raw)}` } }
       },
       scales: { r: { ticks: { display: false }, grid: { color: 'rgba(26,107,181,0.08)' } } },
       responsive: true,
-      maintainAspectRatio: true,
-      aspectRatio: window.innerWidth > 768 ? 1.5 : 1.0
-    }
+      maintainAspectRatio: false
+    },
+    plugins: [htmlLegendPlugin('domainFundingPolarChart')]
   });
 }
 
@@ -943,8 +1022,11 @@ function initMapOnce(){
   }));
   document.getElementById('map-panel')?.addEventListener('click', e => {
     if (e.target.closest('[data-back]')) return selectProvince(null);
+    if (e.target.closest('[data-tomap]')) return document.querySelector('.map-shell')?.scrollIntoView({ behavior:'smooth', block:'center' });
     const t = e.target.closest('[data-prov]'); if (t) selectProvince(t.dataset.prov);
   });
+  document.getElementById('map-chip-go')?.addEventListener('click', () =>
+    document.getElementById('province-insights')?.scrollIntoView({ behavior:'smooth', block:'start' }));
 }
 
 async function renderFundingMap(data){
@@ -998,9 +1080,8 @@ function drawProvinces(){
 
   safeSetText('map-legend-min', mapMetric === 'funding' ? '$0' : '0');
   safeSetText('map-legend-max', mapMetric === 'funding' ? fmtMoney(mapState.max) : String(mapState.max));
-  safeSetText('map-chip-total', fmtMoney(mapState.totalFunding));
-  safeSetText('map-chip-meta', `${data.length} programme${data.length===1?'':'s'} · ${Object.values(byKey).filter(r=>r.count>0).length}/25 provinces`);
   if (mapSelected && !byKey[mapSelected]) mapSelected = null;
+  updateMapChip();
   renderMapPanel();
 }
 
@@ -1010,84 +1091,139 @@ function selectProvince(key){
   if (mapSelected && provinceLayer){
     provinceLayer.eachLayer(l => { if (normProv(l.feature.properties.name) === mapSelected) l.bringToFront(); });
   }
+  updateMapChip();
   renderMapPanel();
 }
 
-/* ─── detail panel ─── */
+/* ─── map chip: follows the selected province ─── */
+function updateMapChip(){
+  const { byKey, totalFunding, data } = mapState;
+  const r = mapSelected && byKey[mapSelected];
+  const go = document.getElementById('map-chip-go');
+  if (r){
+    const share = totalFunding ? Math.round(r.funding / totalFunding * 100) : 0;
+    safeSetText('map-chip-label', r.name);
+    safeSetText('map-chip-total', r.count ? fmtMoney(r.funding) : '—');
+    safeSetText('map-chip-meta', r.count ? `${r.count} programme${r.count===1?'':'s'} · ${share}% of mapped` : 'No programmes recorded');
+    if (go) go.hidden = false;
+  } else {
+    safeSetText('map-chip-label', 'Total mapped funding');
+    safeSetText('map-chip-total', fmtMoney(totalFunding));
+    safeSetText('map-chip-meta', `${data.length} programme${data.length===1?'':'s'} · ${Object.values(byKey).filter(x=>x.count>0).length}/25 provinces`);
+    if (go) go.hidden = true;
+  }
+}
+
+/* ─── Province Insights (separate section — filters itself to the clicked province) ─── */
 function renderMapPanel(){
   const el = document.getElementById('map-panel'); if (!el) return;
   const { byKey, totalFunding, data } = mapState;
   const ranked = Object.values(byKey).filter(r => r.count > 0).sort((a,b) => b.funding - a.funding || b.count - a.count);
   const maxF = Math.max(1, ...ranked.map(r => r.funding));
-  const tinyBar = (pct, color) => `<div class="mp-bar"><span style="width:${Math.max(3, pct)}%;background:${color}"></span></div>`;
-  const orgChip = (id, name, s) => `${getOrgLogo(id, s||20)}<span>${escHtml(name)}</span>`;
+  const bar = (pct, color) => `<div class="pv-bar"><span style="width:${Math.max(3, Math.min(100, pct))}%;background:${color}"></span></div>`;
+  const stat = (k, v) => `<div class="pv-stat"><span class="k">${k}</span><span class="v">${v}</span></div>`;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const orgRow = (o, sub, pct) => `
+    <div class="pv-org">
+      <div class="pv-org-top"><span class="pv-org-name">${getOrgLogo(o.id, 22)}<span>${escHtml(o.name)}</span></span><b>${o.funding ? fmtMoney(o.funding) : 'Not disclosed'}</b></div>
+      ${bar(pct, getOrgColor(o.name))}<div class="pv-org-sub">${sub}</div>
+    </div>`;
 
+  const natRow = ({ tag, attr = '', lead, name, sub, amount, share, pct, color }) => `
+    <${tag} class="pv-row${tag === 'button' ? ' is-link' : ''}"${attr}>
+      <span class="pv-row-lead">${lead}</span>
+      <span class="pv-row-main"><b>${name}</b><small>${sub}</small></span>
+      <span class="pv-row-val"><b>${amount}</b><small>${share}</small></span>
+      <span class="pv-row-bar"><span style="width:${Math.max(3, Math.min(100, pct))}%;background:${color}"></span></span>
+    </${tag}>`;
+
+  /* —— national view —— */
   if (!mapSelected || !byKey[mapSelected]){
-    // national overview
     const orgTot = {};
-    data.forEach(p => { const o = orgById(p.org_id), n = o ? o.short : (p.org_name||'Other'); const x = orgTot[n] || (orgTot[n] = { name:n, id:p.org_id, funding:0, count:0 }); x.funding += numFund(p); x.count++; });
-    const orgs = Object.values(orgTot).sort((a,b)=>b.funding-a.funding).slice(0,6), maxO = Math.max(1, ...orgs.map(o=>o.funding));
+    data.forEach(p => { const o = orgById(p.org_id), n = o ? o.short : (p.org_name || 'Other'); const x = orgTot[n] || (orgTot[n] = { name:n, id:p.org_id, funding:0, count:0 }); x.funding += numFund(p); x.count++; });
+    const orgs = Object.values(orgTot).sort((a,b) => b.funding - a.funding || b.count - a.count), maxO = Math.max(1, ...orgs.map(o => o.funding)), orgSum = orgs.reduce((s, o) => s + o.funding, 0);
     el.innerHTML = `
-      <div class="mp-head"><div class="mp-eyebrow">National overview</div><div class="mp-title">Cambodia</div>
-        <div class="mp-sub">Click any province on the map to see who is funding it.</div></div>
-      <div class="mp-stats">
-        <div class="mp-stat"><div class="k">Funding</div><div class="v">${fmtMoney(totalFunding)}</div></div>
-        <div class="mp-stat"><div class="k">Programmes</div><div class="v">${data.length}</div></div>
-        <div class="mp-stat"><div class="k">Provinces</div><div class="v">${ranked.length}<small>/25</small></div></div>
+      <div class="pv-head"><div>
+        <div class="pv-eyebrow">National overview</div>
+        <div class="pv-title">All of Cambodia</div>
+        <div class="pv-sub">Click a province on the map, or pick one below, to filter this section to it.</div>
+      </div></div>
+      <div class="pv-stats">
+        ${stat('Mapped funding', fmtMoney(totalFunding))}${stat('Programmes', data.length)}
+        ${stat('Provinces covered', `${ranked.length}<small> / 25</small>`)}${stat('Organizations', orgs.length)}
       </div>
-      <div class="mp-section">Top provinces by funding</div>
-      ${ranked.slice(0,6).map((r,i) => `
-        <button class="mp-row" data-prov="${r.key}">
-          <span class="mp-rank">${i+1}</span>
-          <span class="mp-row-main"><span class="mp-row-top"><b>${escHtml(r.name)}</b><em>${fmtMoney(r.funding)}</em></span>
-          ${tinyBar(r.funding/maxF*100, gradientColor(Math.sqrt(r.funding/maxF)))}</span>
-        </button>`).join('') || '<div class="mp-empty">No programmes match the current filters.</div>'}
-      <div class="mp-section">Top funders nationwide</div>
-      ${orgs.map(o => `
-        <div class="mp-org"><div class="mp-org-top"><span class="mp-org-name">${orgChip(o.id,o.name)}</span><em>${o.funding ? fmtMoney(o.funding) : 'Not disclosed'}</em></div>
-          ${tinyBar(o.funding/maxO*100, getOrgColor(o.name))}<div class="mp-org-sub">${o.count} programme${o.count===1?'':'s'}</div></div>`).join('')}
-      <div class="mp-foot">Programme funding is split evenly across the provinces it covers.</div>`;
+      <div class="pv-cols even">
+        <div>
+          <div class="pv-section">Provinces <em>${ranked.length} · by funding</em></div>
+          <div class="pv-list">
+          ${ranked.map((r, i) => natRow({ tag:'button', attr:` type="button" data-prov="${r.key}"`, lead:`<span class="pv-rank-n">${String(i + 1).padStart(2, '0')}</span>`,
+            name:escHtml(r.name), sub:plural(r.count, 'programme'), amount:fmtMoney(r.funding), share:(totalFunding ? Math.round(r.funding / totalFunding * 100) : 0) + '% of total',
+            pct:r.funding / maxF * 100, color:gradientColor(Math.sqrt(r.funding / maxF)) })).join('') || '<div class="pv-empty">No programmes match the current filters.</div>'}
+          </div>
+        </div>
+        <div>
+          <div class="pv-section">Funders <em>${orgs.length} · nationwide</em></div>
+          <div class="pv-list">
+          ${orgs.map(o => natRow({ tag:'div', lead:getOrgLogo(o.id, 28),
+            name:escHtml(o.name), sub:plural(o.count, 'programme'), amount:o.funding ? fmtMoney(o.funding) : 'Not disclosed', share:(orgSum ? Math.round(o.funding / orgSum * 100) : 0) + '% of total',
+            pct:o.funding / maxO * 100, color:getOrgColor(o.name) })).join('') || '<div class="pv-empty">No data.</div>'}
+          </div>
+        </div>
+      </div>
+      <div class="pv-foot">Programme funding is split evenly across the provinces it covers.</div>`;
     return;
   }
 
-  // selected province
+  /* —— selected province —— */
   const r = byKey[mapSelected];
   const rank = ranked.findIndex(x => x.key === r.key) + 1;
   const share = totalFunding ? Math.round(r.funding / totalFunding * 100) : 0;
-  const orgs = Object.values(r.orgs).sort((a,b)=>b.funding-a.funding || b.count-a.count), maxO = Math.max(1, ...orgs.map(o=>o.funding));
-  const progs = [...r.progs].sort((a,b)=>b.share-a.share);
+  const orgs = Object.values(r.orgs).sort((a,b) => b.funding - a.funding || b.count - a.count), maxO = Math.max(1, ...orgs.map(o => o.funding));
+  const progs = [...r.progs].sort((a,b) => b.share - a.share);
   el.innerHTML = `
-    <div class="mp-head">
-      <button class="mp-back" data-back>← All Cambodia</button>
-      <div class="mp-title">${escHtml(r.name)} ${r.count ? `<span class="mp-rankpill">#${rank} of ${ranked.length}</span>` : ''}</div>
-      <div class="mp-sub">${r.count ? `${share}% of mapped national funding` : 'No programmes recorded in this province'}</div>
+    <div class="pv-head">
+      <div>
+        <div class="pv-eyebrow">Province</div>
+        <div class="pv-title">${escHtml(r.name)} ${r.count ? `<span class="pv-rank">#${rank} of ${ranked.length} by funding</span>` : ''}</div>
+        <div class="pv-sub">${r.count ? `${share}% of mapped national funding` : 'No programmes recorded in this province'}</div>
+      </div>
+      <div class="pv-actions">
+        <button type="button" class="pv-btn" data-tomap>↑ Back to map</button>
+        <button type="button" class="pv-btn" data-back>✕ Clear selection</button>
+      </div>
     </div>
-    <div class="mp-stats">
-      <div class="mp-stat"><div class="k">Funding</div><div class="v">${fmtMoney(r.funding)}</div></div>
-      <div class="mp-stat"><div class="k">Programmes</div><div class="v">${r.count}</div></div>
-      <div class="mp-stat"><div class="k">Organizations</div><div class="v">${orgs.length}</div></div>
+    <div class="pv-stats">
+      ${stat('Funding', fmtMoney(r.funding))}${stat('Share of national', share + '%')}${stat('Programmes', r.count)}${stat('Organizations', orgs.length)}
     </div>
     ${r.count ? `
-    <div class="mp-section">Funding by organization</div>
-    ${orgs.map(o => `
-      <div class="mp-org"><div class="mp-org-top"><span class="mp-org-name">${orgChip(o.id,o.name)}</span><em>${o.funding ? fmtMoney(o.funding) : 'Not disclosed'}</em></div>
-        ${tinyBar(o.funding/maxO*100, getOrgColor(o.name))}
-        <div class="mp-org-sub">${o.count} programme${o.count===1?'':'s'}${r.funding ? ` · ${Math.round(o.funding/r.funding*100)}% of province` : ''}</div></div>`).join('')}
-    <div class="mp-section">Programmes in ${escHtml(r.name)}</div>
-    ${progs.map(({p,share,total,disclosed}) => {
-      const st = (p.status||'').toLowerCase(), o = orgById(p.org_id);
-      return `<div class="mp-prog">
-        <div class="mp-prog-name">${escHtml(p.name)}</div>
-        <div class="mp-prog-meta"><span class="mp-org-name">${orgChip(p.org_id, o ? o.short : (p.org_name||'Other'), 18)}</span><span class="badge-status ${st}">${escHtml(p.status||'—')}</span></div>
-        <div class="mp-prog-nums">
-          <div><small>Allocated here</small><b>${disclosed ? fmtMoney(share) : 'Not disclosed'}</b></div>
-          <div><small>Programme total</small><b>${disclosed ? fmtMoney(total) : '—'}</b></div>
-          <div><small>Timeline</small><b>${p.start_year||'—'}–${p.end_year||'—'}</b></div>
+    <div class="pv-cols">
+      <div>
+        <div class="pv-section">Funding by organization</div>
+        ${orgs.map(o => orgRow(o, `${plural(o.count, 'programme')}${r.funding ? ` · ${Math.round(o.funding / r.funding * 100)}% of province` : ''}`, o.funding / maxO * 100)).join('')}
+      </div>
+      <div>
+        <div class="pv-section">Programmes in ${escHtml(r.name)} <em>${progs.length}</em></div>
+        <div class="pv-scroll">
+        ${progs.map(({p, share, total, disclosed}) => {
+          const st = (p.status || '').toLowerCase(), o = orgById(p.org_id);
+          return `<div class="pv-prog">
+            <div>
+              <div class="pv-prog-name">${escHtml(p.name)}</div>
+              <div class="pv-prog-meta">
+                <span class="pv-org-name">${getOrgLogo(p.org_id, 18)}<span>${escHtml(o ? o.short : (p.org_name || 'Other'))}</span></span>
+              </div>
+            </div>
+            <div class="pv-prog-nums">
+              <div><small>Status</small><b class="pv-st ${st}">${escHtml(p.status || '—')}</b></div>
+              <div><small>Allocated here</small><b>${disclosed ? fmtMoney(share) : 'Not disclosed'}</b></div>
+              <div><small>Programme total</small><b>${disclosed ? fmtMoney(total) : '—'}</b></div>
+              <div><small>Timeline</small><b>${p.start_year || '—'}–${p.end_year || '—'}</b></div>
+            </div>
+          </div>`; }).join('')}
         </div>
-        ${(p.domains||[]).length ? `<div class="mp-tags">${p.domains.slice(0,3).map(d=>`<span>${escHtml(d)}</span>`).join('')}</div>` : ''}
-      </div>`; }).join('')}
-    <div class="mp-foot">Programme funding is split evenly across the provinces it covers.</div>` : ''}`;
-  el.scrollTop = 0;
+      </div>
+    </div>
+    <div class="pv-foot">Programme funding is split evenly across the provinces it covers.</div>` : ''}`;
 }
 
 function renderSourceChart(data){
@@ -1109,7 +1245,7 @@ function renderSourceChart(data){
     }
   });
   
-  const labels = Object.keys(bySource);
+  const labels = Object.keys(bySource).sort((a, b) => bySource[b] - bySource[a]);
   const dataValues = labels.map(l => bySource[l]);
   const sTotal = dataValues.reduce((s, v) => s + v, 0);
   
@@ -1120,6 +1256,7 @@ function renderSourceChart(data){
   if (charts.source) charts.source.destroy();
   
   if (ctx && labels.length > 0) {
+    ensureLegendWrap(ctx);
     charts.source = new Chart(ctx, {
       type: 'doughnut',
       data: { 
@@ -1134,7 +1271,7 @@ function renderSourceChart(data){
       },
       options: { 
         plugins: {
-          legend: donutLegendOptions(),
+          legend: { display: false },
           tooltip: { 
             callbacks: { 
               label: function(ctx) { 
@@ -1150,9 +1287,8 @@ function renderSourceChart(data){
           }
         },
         responsive: true, 
-        maintainAspectRatio: true, 
-        aspectRatio: window.innerWidth > 768 ? 1.5 : 1.0, 
-        cutout: '60%' 
+        maintainAspectRatio: false, 
+        cutout: '62%' 
       },
       plugins: [{
         id: 'centerText',
@@ -1319,37 +1455,26 @@ function renderProvinceTable(data){
 
 /* ═══════════════════════════ ORGANIZATIONS ═══════════════════════════ */
 function renderOrganizations(){
-  let html = '';
-  ECO_DATA.orgs.forEach((o, i) => {
-    const count = ECO_DATA.programmes.filter(p => p.org_id === o.id).length;
-    
-    // Calculate total funding properly
-    let totalFund = 0;
-    ECO_DATA.programmes.forEach(p => {
-      if (p.org_id === o.id && p.funding_disclosed !== false) {
-        let val = p.funding;
-        if (typeof val === 'string') {
-          val = parseFloat(val.replace(/,/g, ''));
-        }
-        if (typeof val === 'number' && !isNaN(val) && isFinite(val)) {
-          totalFund += val;
-        }
-      }
-    });
-    totalFund = Math.round(totalFund * 100) / 100;
-    
-    html += `<div class="org-card floating-card" onclick="openOrgModal('${o.id}')" style="animation:floatInUp 0.5s ${i*0.06}s ease both;">
-      <img class="org-card-logo" src="images/${o.img}" alt="${o.name}" onerror="this.style.opacity=0.3">
-      <div class="org-card-name">${o.short}</div>
-      <div class="org-card-role">${o.role}</div>
-      ${count > 0 ? `<div class="org-card-meta">
-        <span>${count} programme${count > 1 ? 's' : ''}</span>
-        ${totalFund > 0 ? `<span class="org-card-sep">|</span><span>${fmtMoney(totalFund)}</span>` : ''}
-      </div>` : ''}
-    </div>`;
+  const list = ECO_DATA.orgs.map(o => {
+    const progs = ECO_DATA.programmes.filter(p => p.org_id === o.id);
+    const funding = progs.reduce((s, p) => s + (p.funding_disclosed !== false ? flNum(p.funding) : 0), 0);
+    return { o, count:progs.length, funding };
   });
-  const gridEl = document.getElementById('org-grid');
-  if (gridEl) gridEl.innerHTML = html || '<div style="text-align:center;padding:24px;color:var(--text-light)">No organizations loaded</div>';
+  const open = x => `type="button" onclick="openOrgModal('${x.o.id}')"`;
+  const logo = o => `<img src="images/${escHtml(o.img)}" alt="" onerror="this.style.visibility='hidden'">`;
+    // one list: orgs with tracked programmes first (by funding), then the rest A–Z
+  const tracked = list.filter(x => x.count).sort((a, b) => b.funding - a.funding);
+  const others  = list.filter(x => !x.count).sort((a, b) => a.o.short.localeCompare(b.o.short));
+  const all = [...tracked, ...others];
+  let html = all.length ? `
+    <div class="od-head"><span>Organization</span><span>Programmes</span><span>Disclosed funding</span></div>
+    ${all.map(x => `<button class="od-row" ${open(x)}>
+      <span class="od-org">${logo(x.o)}<span><b>${escHtml(x.o.short)}</b><small>${escHtml(x.o.role)}</small></span></span>
+      <span class="od-num">${x.count ? `${x.count}<small> prog</small>` : '—'}</span>
+      <span class="od-num">${x.funding ? fmtMoney(x.funding) : '—'}</span>
+    </button>`).join('')}` : '';
+  const el = document.getElementById('org-grid');
+  if (el) el.innerHTML = html || '<p>No organizations loaded</p>';
 
   renderOrgImpactChart();
 }
@@ -1359,77 +1484,15 @@ function renderOrganizations(){
    Replaces the earlier bubble chart, which got crowded/overlapping once
    several organizations had similar-sized values. ─── */
 function renderOrgImpactChart(){
-  const ctx = document.getElementById('orgImpactChart');
-  if (!ctx) return;
-  if (charts.orgImpact) charts.orgImpact.destroy();
-
-  const raw = ECO_DATA.orgs.map(o => {
+  const items = ECO_DATA.orgs.map(o => {
     const progs = ECO_DATA.programmes.filter(p => p.org_id === o.id);
-    let total = 0;
-    progs.forEach(p => {
-      if (p.funding_disclosed !== false) {
-        let val = p.funding;
-        if (typeof val === 'string') val = parseFloat(val.replace(/,/g, ''));
-        if (typeof val === 'number' && !isNaN(val) && isFinite(val)) total += val;
-      }
-    });
-    const provinces = new Set(progs.flatMap(p => p.geography || [])).size;
-    return { label: o.short, count: progs.length, funding: Math.round(total), provinces, color: getOrgColor(o.short) };
-  }).filter(p => p.count > 0);
-
-  if (!raw.length) return;
-
-  const points = raw.sort((a, b) => b.funding - a.funding);
-  const maxFunding = Math.max(1, ...points.map(p => p.funding));
-
-  charts.orgImpact = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: points.map(p => p.label),
-      datasets: [{
-        data: points.map(p => p.funding),
-        backgroundColor: points.map(p => p.color + 'cc'),
-        borderColor: points.map(p => p.color),
-        borderWidth: 1,
-        borderRadius: 6,
-        barPercentage: 0.68
-      }]
-    },
-    options: {
-      indexAxis: 'y',
-      layout: { padding: { right: 130 } },
-      plugins: {
-        legend: { display: false },
-        tooltip: {
-          callbacks: {
-            label: (c) => {
-              const p = points[c.dataIndex];
-              return `${fmtMoney(p.funding)} disclosed · ${p.count} programme(s) · ${p.provinces} province(s)`;
-            }
-          }
-        },
-        datalabels: {
-          display: true,
-          color: '#1a2540',
-          anchor: 'end',
-          align: 'end',
-          clip: false,
-          font: { family: 'Poppins', size: 9.5, weight: '600' },
-          formatter: (v, c) => {
-            const p = points[c.dataIndex];
-            return `${fmtMoney(v)} · ${p.count} prog · ${p.provinces} prov`;
-          }
-        }
-      },
-      scales: {
-        x: { beginAtZero: true, max: maxFunding * 1.05, grid: { color: 'rgba(26,107,181,0.07)' }, ticks: { font: { family: 'Poppins', size: 9 }, callback: v => fmtMoney(v) } },
-        y: { grid: { display: false }, ticks: { font: { family: 'Poppins', size: 10.5, weight: '600' } } }
-      },
-      responsive: true,
-      maintainAspectRatio: true,
-      aspectRatio: window.innerWidth > 768 ? 2.2 : 1.05
-    }
-  });
+    const funding = progs.reduce((s, p) => s + (p.funding_disclosed !== false ? flNum(p.funding) : 0), 0);
+    const prov = new Set(progs.flatMap(p => p.geography || [])).size;
+    return { name:o.short, size:funding, count:progs.length, color:getOrgColor(o.short),
+      legend:`${fmtMoney(funding)} | ${progs.length} prog`,
+      tip:[o.short, `Funding: ${fmtMoney(funding)}`, `Programmes: ${progs.length}`, `Provinces: ${prov}`] };
+  }).filter(x => x.count > 0);
+  flBubbles('orgImpactChart', items, window.innerWidth > 768 ? [600, 440] : [360, 380]);
 }
 
 function openOrgModal(id){
@@ -1672,67 +1735,15 @@ function renderDomainStatusHeatmap(data){
    A reliable native Chart.js chart (no extra plugin dependency) replacing
    the earlier treemap, which failed to render in some network environments. ─── */
 function renderDomainFundingRankChart(data){
-  const ctx = document.getElementById('domainFundingRankChart');
-  if (!ctx) return;
-  if (charts.domainFundingRank) charts.domainFundingRank.destroy();
-
-  const byDomain = {};
+  const flows = {};
   data.forEach(p => {
-    if (p.funding_disclosed === false) return;
-    let val = p.funding;
-    if (typeof val === 'string') val = parseFloat(val.replace(/,/g, ''));
-    if (typeof val !== 'number' || isNaN(val) || !isFinite(val) || val <= 0) return;
-    (p.domains && p.domains.length ? p.domains : ['Unspecified']).forEach(d => {
-      byDomain[d] = (byDomain[d] || 0) + val / (p.domains ? p.domains.length : 1);
-    });
+    const v = p.funding_disclosed !== false ? flNum(p.funding) : 0;
+    if (v <= 0) return;
+    const org = orgById(p.org_id)?.short || p.org_name || 'Other';
+    const doms = p.domains?.length ? p.domains : ['Unspecified'];
+    doms.forEach(d => { const k = org + '|' + d; flows[k] = (flows[k] || 0) + v / doms.length; });
   });
-
-  const labels = Object.keys(byDomain).sort((a, b) => byDomain[b] - byDomain[a]);
-  if (!labels.length) {
-    if (charts.domainFundingRank) charts.domainFundingRank.destroy();
-    return;
-  }
-  const values = labels.map(d => Math.round(byDomain[d]));
-  const maxVal = Math.max(...values);
-
-  charts.domainFundingRank = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels,
-      datasets: [{
-        data: values,
-        backgroundColor: labels.map((_, i) => SOURCE_COLORS[i % SOURCE_COLORS.length] + 'cc'),
-        borderColor: labels.map((_, i) => SOURCE_COLORS[i % SOURCE_COLORS.length]),
-        borderWidth: 1,
-        borderRadius: 6,
-        barPercentage: 0.7
-      }]
-    },
-    options: {
-      indexAxis: 'y',
-      layout: { padding: { right: 60 } },
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: (c) => fmtMoney(c.raw) } },
-        datalabels: {
-          display: true,
-          color: '#1a2540',
-          anchor: 'end',
-          align: 'end',
-          clip: false,
-          font: { family: 'Poppins', size: 9.5, weight: '700' },
-          formatter: (v) => fmtMoney(v)
-        }
-      },
-      scales: {
-        x: { beginAtZero: true, max: maxVal * 1.12, grid: { color: 'rgba(26,107,181,0.07)' }, ticks: { font: { family: 'Poppins', size: 9 }, callback: v => fmtMoney(v) } },
-        y: { grid: { display: false }, ticks: { font: { family: 'Poppins', size: 9.5 } } }
-      },
-      responsive: true,
-      maintainAspectRatio: true,
-      aspectRatio: window.innerWidth > 768 ? 1.5 : 1.05
-    }
-  });
+  flChord('domainFundingRankChart', Object.entries(flows).map(([k, v]) => [...k.split('|'), v]));
 }
 
 function renderProgrammes(){
@@ -1800,14 +1811,16 @@ function renderIndicatorMatrix(){
   if (ctx) {
     charts.feas = new Chart(ctx,{
       type:'bar',
-      data:{ labels:['Tracked & Disclosable','Partial / Conditional','Not Tracked'],
+      data:{ labels:[['Tracked &','Disclosable'],['Partial /','Conditional'],['Not','Tracked']],
         datasets:[{ data:[feasCount.tracked, feasCount.partial, feasCount.not_tracked],
           backgroundColor:['rgba(26,155,95,0.75)','rgba(200,168,0,0.75)','rgba(224,82,82,0.65)'],
           borderWidth:0, borderRadius:6 }]},
-      options:{ indexAxis:'y', plugins:{legend:{display:false}},
-        scales:{ x:{beginAtZero:true, grid:{color:'rgba(26,107,181,0.07)'}, ticks:{font:{family:'Poppins',size:9}}},
-                 y:{grid:{display:false}, ticks:{font:{family:'Poppins',size:10}}}},
-        responsive:true, maintainAspectRatio:true, aspectRatio: window.innerWidth>768?3.2:1.6 }
+      options:{ layout:{ padding:{ top:22 } },
+        plugins:{ legend:{display:false},
+          datalabels:{ display:true, anchor:'end', align:'top', color:'#1a2540', font:{family:'Poppins',size:12,weight:'700'}, formatter:v=>v } },
+        scales:{ y:{beginAtZero:true, grid:{color:'rgba(26,107,181,0.07)'}, ticks:{precision:0, font:{family:'Poppins',size:9}}},
+                 x:{grid:{display:false}, ticks:{font:{family:'Poppins',size:10}}}},
+        responsive:true, maintainAspectRatio:true, aspectRatio: window.innerWidth>768?1.8:1.2 }
     });
   }
 }
@@ -1822,63 +1835,15 @@ function renderIndicators(){
    scores a radar's overlapping polygons got hard to tell apart; a sorted
    horizontal bar reads unambiguously at a glance. ─── */
 function renderOutcomeReadinessChart(){
-  const ctx = document.getElementById('outcomeReadinessChart');
-  if (!ctx) return;
-  if (charts.outcomeReadiness) charts.outcomeReadiness.destroy();
-
-  const indicators = ECO_DATA.matrix.outcomeIndicators;
+  const indicators = ECO_DATA.matrix.outcomeIndicators || [];
   const statusMap = ECO_DATA.matrix.outcomeStatus;
-  const scoreOf = s => s === 'tracked' ? 100 : s === 'partial' ? 50 : 0;
-
-  const orgScores = ECO_DATA.orgs.map(o => {
+  const score = s => s === 'tracked' ? 100 : s === 'partial' ? 50 : 0;
+  const items = ECO_DATA.orgs.map(o => {
     const st = statusMap[o.id] || [];
-    const scores = (indicators || []).map((_, i) => scoreOf(st[i] || 'not_tracked'));
-    const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
-    return { label: o.short, avg, color: getOrgColor(o.short) };
-  }).filter(x => x.avg > 0);
-
-  if (!orgScores.length) return;
-
-  const top = orgScores.sort((a, b) => b.avg - a.avg).slice(0, 8);
-
-  charts.outcomeReadiness = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: top.map(t => t.label),
-      datasets: [{
-        data: top.map(t => t.avg),
-        backgroundColor: top.map(t => t.color + 'cc'),
-        borderColor: top.map(t => t.color),
-        borderWidth: 1,
-        borderRadius: 6,
-        barPercentage: 0.68
-      }]
-    },
-    options: {
-      indexAxis: 'y',
-      layout: { padding: { right: 40 } },
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: (c) => `${c.raw}% average readiness` } },
-        datalabels: {
-          display: true,
-          color: '#1a2540',
-          anchor: 'end',
-          align: 'end',
-          clip: false,
-          font: { family: 'Poppins', size: 9.5, weight: '700' },
-          formatter: (v) => `${v}%`
-        }
-      },
-      scales: {
-        x: { beginAtZero: true, max: 100, grid: { color: 'rgba(26,107,181,0.07)' }, ticks: { font: { family: 'Poppins', size: 9 }, callback: v => v + '%' } },
-        y: { grid: { display: false }, ticks: { font: { family: 'Poppins', size: 10 } } }
-      },
-      responsive: true,
-      maintainAspectRatio: true,
-      aspectRatio: window.innerWidth > 768 ? 1.5 : 1.05
-    }
-  });
+    const avg = indicators.length ? Math.round(indicators.reduce((s, _, i) => s + score(st[i]), 0) / indicators.length) : 0;
+    return { name:o.short, size:avg, color:getOrgColor(o.short), value:`${avg}%`, show:true, tip:[o.short, `${avg}% outcome readiness`] };
+  }).filter(x => x.size > 0).sort((a, b) => b.size - a.size).slice(0, 8);
+  flBubbles('outcomeReadinessChart', items, [400, 360]);
 }
 
 /* ─── MOBILE SIDEBAR TOGGLE ─── */
@@ -1918,3 +1883,120 @@ function applyAccessLevelRestrictions() {
 }
 
 document.addEventListener('DOMContentLoaded', applyAccessLevelRestrictions);
+/* ─── Flourish-style D3 charts ─── */
+function flNum(v){ const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : 0; }
+function flSvg(id, w, h){
+  const host = d3.select('#' + id); host.html('');
+  return host.append('svg').attr('viewBox', `0 0 ${w} ${h}`);
+}
+function flText(g, lines, size, anchor){
+  lines.forEach((t, i) => g.append('text').attr('text-anchor', anchor || 'start').attr('y', i * size * 1.25)
+    .attr('font-size', size).attr('font-weight', i ? 500 : 700).text(t));
+}
+function flTreemap(id, labels, values){
+  const svg = flSvg(id, 440, 300);
+  if (!labels.length) return;
+  const root = d3.hierarchy({ children: labels.map((name, i) => ({ name, v: values[i], c: SANKEY_DOMAIN_PALETTE[i % SANKEY_DOMAIN_PALETTE.length] })) })
+    .sum(d => d.v).sort((a, b) => b.value - a.value);
+  d3.treemap().size([440, 300]).paddingInner(3).round(true)(root);
+  const total = root.value || 1;
+  root.leaves().forEach(n => {
+    const w = n.x1 - n.x0, h = n.y1 - n.y0, d = n.data;
+    const g = svg.append('g').attr('transform', `translate(${n.x0},${n.y0})`);
+    g.append('rect').attr('width', w).attr('height', h).attr('rx', 4).attr('fill', d.c);
+    g.attr('class', 'fl-hit');
+    flHover(g, [d.name, `${d.v} programme${d.v === 1 ? '' : 's'} · ${Math.round(d.v / total * 100)}%`]);
+    if (w < 52 || h < 34) return;
+    const max = Math.floor((w - 12) / 6.2), lines = [''];
+    (SANKEY_DOMAIN_SHORT[d.name] || d.name).split(' ').forEach(word => {
+      const i = lines.length - 1, next = (lines[i] + ' ' + word).trim();
+      if (next.length <= max || !lines[i]) lines[i] = next; else lines.push(word);
+    });
+    const shown = lines.slice(0, Math.max(1, Math.floor((h - 26) / 14))).map(t => t.length > max ? t.slice(0, max - 1) + '…' : t);
+    const txt = g.append('g').attr('class', 'fl-white').attr('transform', 'translate(7,16)');
+    flText(txt, shown, 11);
+    txt.append('text').attr('y', shown.length * 14).attr('font-size', 11).text(`${d.v} · ${Math.round(d.v / total * 100)}%`);
+  });
+}
+function flBubbles(id, items, [w, h]){
+  const host = d3.select('#' + id); host.html('');
+  if (!items.length) return;
+  const wrap = host.append('div').attr('class', 'fl-bubbles');
+  const svg = wrap.append('svg').attr('viewBox', `0 0 ${w} ${h}`);
+  const legend = wrap.append('div').attr('class', 'fl-side');
+  const max = d3.max(items, d => d.size) || 1;
+  const ramp = d3.interpolateRgbBasis(['#8ad9bd', '#2fab85', '#17728a', '#0d4a82']);
+  const root = d3.hierarchy({ children: items })
+    .sum(d => d.children ? 0 : Math.max(d.size, max * 0.07)).sort((a, b) => b.value - a.value);
+  d3.pack().size([w, h]).padding(5)(root);
+  const defs = svg.append('defs'), nodes = [], rows = [];
+  const focus = i => {
+    nodes.forEach((s, k) => s.classed('fl-dim', i !== null && k !== i));
+    rows.forEach((s, k) => s.classed('fl-dim', i !== null && k !== i).classed('active', k === i));
+  };
+  root.leaves().forEach((n, i) => {
+    const d = n.data, color = d.color;
+    const grad = defs.append('radialGradient').attr('id', `${id}-g${i}`).attr('cx', '35%').attr('cy', '30%').attr('r', '75%');
+    grad.append('stop').attr('offset', '0%').attr('stop-color', d3.interpolateRgb(color, '#fff')(0.45));
+    grad.append('stop').attr('offset', '100%').attr('stop-color', d3.color(color).darker(0.5));
+    const g = svg.append('g').attr('class', 'fl-hit').attr('transform', `translate(${n.x},${n.y})`);
+    g.append('circle').attr('r', n.r).attr('fill', `url(#${id}-g${i})`);
+    const size = Math.max(9, Math.min(17, n.r / 4));
+    const lines = (d.show ? [d.value, d.name] : [d.name]).filter(t => t.length * size * 0.6 < n.r * 1.85);
+    if (n.r >= 16) flText(g.append('g').attr('class', 'fl-white').attr('transform', `translate(0,${size * (0.35 - (lines.length - 1) * 0.62)})`), lines, size, 'middle');
+    const row = legend.append('div').attr('class', 'fl-item');
+    row.append('i').style('background', color);
+    row.append('span').text(d.name);
+    if (d.legend || d.show) row.append('b').text(d.legend || d.value);
+    nodes.push(g); rows.push(row);
+    [g, row].forEach(el => flHover(el, d.tip, on => focus(on ? i : null)));
+  });
+}
+/* Shared tooltip: hover with a mouse, tap on touch screens */
+function flTip(){
+  let tip = d3.select('body > .fl-tip');
+  if (tip.empty()){
+    tip = d3.select('body').append('div').attr('class', 'fl-tip');
+    const hide = e => { if (!e.target.closest?.('.fl-hit, .fl-item')) { tip.classed('show', false); d3.selectAll('.fl-chart .fl-dim').classed('fl-dim', false); } };
+    document.addEventListener('pointerdown', hide);
+    document.addEventListener('scroll', () => tip.classed('show', false), true);
+  }
+  return tip;
+}
+function flHover(el, lines, onToggle){
+  const move = e => {
+    const tip = flTip().classed('show', true);
+    tip.selectAll('div').data(lines).join('div').text(t => t);
+    const r = tip.node().getBoundingClientRect();
+    tip.style('left', Math.max(8, Math.min(e.clientX + 12, window.innerWidth - r.width - 8)) + 'px')
+       .style('top', Math.max(8, e.clientY - r.height - 12) + 'px');
+    onToggle?.(true);
+  };
+  el.on('pointerenter pointermove pointerdown', move)
+    .on('pointerleave', e => { if (e.pointerType === 'mouse') { flTip().classed('show', false); onToggle?.(false); } });
+}
+function flChord(id, flows){
+  const svg = flSvg(id, 440, 400);
+  if (!flows.length) return;
+  const orgs = [...new Set(flows.map(f => f[0]))], doms = [...new Set(flows.map(f => f[1]))];
+  const names = [...orgs, ...doms], m = names.map(() => names.map(() => 0));
+  flows.forEach(([o, d, v]) => { const i = orgs.indexOf(o), k = orgs.length + doms.indexOf(d); m[i][k] = m[k][i] = v; });
+  const color = i => i < orgs.length ? getOrgColor(names[i]) : SANKEY_DOMAIN_PALETTE[(i - orgs.length) % SANKEY_DOMAIN_PALETTE.length];
+  const chords = d3.chord().padAngle(0.035).sortSubgroups(d3.descending)(m);
+  const g = svg.append('g').attr('transform', 'translate(220,200)'), R = 125;
+  const ribbons = g.append('g').selectAll('path').data(chords).join('path').attr('class', 'fl-ribbon')
+    .attr('d', d3.ribbon().radius(R - 2))
+    .attr('fill', c => color(Math.max(c.source.index, c.target.index)));
+  ribbons.each(function(c){ flHover(d3.select(this).classed('fl-hit', true), [`${names[c.source.index]} ↔ ${names[c.target.index]}`, fmtMoney(c.source.value)]); });
+  const focus = i => ribbons.classed('fl-dim', c => i !== null && c.source.index !== i && c.target.index !== i);
+  chords.groups.forEach(a => {
+    const i = a.index, name = names[i], mid = (a.startAngle + a.endAngle) / 2, flip = mid > Math.PI;
+    const part = g.append('g').attr('class', 'fl-hit');
+    flHover(part, [name, fmtMoney(a.value)], on => focus(on ? i : null));
+    part.append('path').attr('d', d3.arc()({ innerRadius:R, outerRadius:R + 10, startAngle:a.startAngle, endAngle:a.endAngle })).attr('fill', color(i));
+    const short = SANKEY_DOMAIN_SHORT[name] || name;
+    part.append('text').attr('class', 'fl-label').attr('dy', '.35em')
+      .attr('transform', `rotate(${mid * 180 / Math.PI - 90}) translate(${R + 15})${flip ? ' rotate(180)' : ''}`)
+      .attr('text-anchor', flip ? 'end' : 'start').text(short.length > 14 ? short.slice(0, 13) + '…' : short);
+  });
+}

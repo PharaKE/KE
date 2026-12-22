@@ -6,6 +6,7 @@
 <title>KE · My Profile</title>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/user.css">
+<link rel="stylesheet" href="css/sidebar-art.css">
 <link rel="stylesheet" href="css/logout.css">
 <link rel="icon" type="image/x-icon" href="images/favicon.ico">
 </head>
@@ -137,6 +138,33 @@
       <!-- PROFILE HERO -->
       <div class="profile-hero fade-in" id="profile-card" style="animation-delay:0.05s">
 
+        <!-- Artwork background (6 x 3) -->
+        <div class="hero-art" aria-hidden="true">
+          <div class="art-row art-top">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+          </div>
+          <div class="art-row art-mid">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+          </div>
+          <div class="art-row art-bottom">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+            <img src="images/artwork_1.png" alt="" loading="lazy">
+          </div>
+        </div>
+
         <!-- Profile Info (LEFT on desktop) -->
         <div class="profile-info">
           <div class="profile-name" id="profileName">Sophea Chan</div>
@@ -237,7 +265,7 @@
             </div>
             <div class="detail-row">
               <div class="detail-key">Access Level</div>
-              <div class="detail-val"><span class="ptag ptag-green" style="font-size:10px;padding:2px 9px;">Standard</span></div>
+              <div class="detail-val"><span class="ptag ptag-green">Standard</span></div>
             </div>
           </div>
           <button class="logout-btn" onclick="LogoutModal.show()">

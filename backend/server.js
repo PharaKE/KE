@@ -1036,7 +1036,7 @@ app.get('/api/chat/models', authenticateToken, async (req, res) => {
 // ── GET /api/all-data ─────────────────────────────────────────────────────────
 app.get('/api/all-data', async (req, res) => {
     try {
-        const [countriesResult, historicalResult, groupHistoricalResult] = await Promise.all([
+        const [countriesResult, historicalResult, groupHistoricalResult, editionsResult] = await Promise.all([
             pool.query(`
                 SELECT country, region, income,
                     index_score, economic, human_capital,
@@ -1056,6 +1056,14 @@ app.get('/api/all-data', async (req, res) => {
                 FROM gei_group_historical
                 ORDER BY group_type, group_name, year
             `),
+            pool.query(`
+                SELECT c.country, c.region, c.income, e.edition_year,
+                    e.index_score, e.economic, e.human_capital, e.connectedness,
+                    e.governance, e.market_potential, e.detail
+                FROM gei_country_editions e
+                JOIN gei_countries c ON c.id = e.country_id
+                ORDER BY e.edition_year DESC, c.country
+            `),
         ]);
  
         const response = {
@@ -1063,7 +1071,7 @@ app.get('/api/all-data', async (req, res) => {
             historical:    {},
             region_data:   {},
             income_data:   {},
-            years: ['2025','2024','2023','2022','2021','2020','2019',
+            years: ['2026','2025','2024','2023','2022','2021','2020','2019',
                     '2018','2017','2016','2015','2014','2013','2012','2011'],
             regions:       [],
             incomes:       [],
@@ -1106,6 +1114,16 @@ app.get('/api/all-data', async (req, res) => {
                 response.income_data[row.group_name][row.year.toString()] = parseFloat(row.avg_score);
             }
         });
+        response.editions = {};
+        editionsResult.rows.forEach(r => {
+        (response.editions[r.edition_year] ||= []).push({
+            country: r.country, region: r.region, income: r.income,
+            index_score: r.index_score, economic: r.economic,
+            human_capital: r.human_capital, connectedness: r.connectedness,
+            governance: r.governance, market_potential: r.market_potential, detail: r.detail,
+        });
+        });
+        response.edition_years = Object.keys(response.editions).sort().reverse(); // ['2026','2025']
  
         response.country_names = response.countries.map(c => c.country);
         res.json(response);
@@ -1942,7 +1960,42 @@ app.delete('/api/admin/images/:filename', authenticateToken, requireAdmin, async
   }
 });
 
+async function getLatestEditionYear(db = pool) {
+    const r = await db.query('SELECT MAX(edition_year) AS y FROM gei_country_editions');
+    return r.rows[0].y;
+}
 
+async function upsertEdition(db, countryId, year, r) {
+    await db.query(`
+        INSERT INTO gei_country_editions
+          (country_id, edition_year, index_score, economic, human_capital,
+           connectedness, governance, market_potential, detail)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+        ON CONFLICT (country_id, edition_year) DO UPDATE SET
+          index_score=EXCLUDED.index_score, economic=EXCLUDED.economic,
+          human_capital=EXCLUDED.human_capital, connectedness=EXCLUDED.connectedness,
+          governance=EXCLUDED.governance, market_potential=EXCLUDED.market_potential,
+          detail=COALESCE(EXCLUDED.detail, gei_country_editions.detail)`,
+        [countryId, year, r.index_score, r.economic, r.human_capital,
+         r.connectedness, r.governance, r.market_potential, r.detail]);
+}
+
+function parseCSV(text) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) {
+      if (ch === '"' && text[i+1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') q = false;
+      else cur += ch;
+    } else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (ch !== '\r') cur += ch;
+  }
+  if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim() !== ''));
+}
 
 // ══════════════════════════════════════════
 // ADMIN — GEI DATA MANAGEMENT
@@ -1981,36 +2034,48 @@ app.get('/api/admin/gei/group-historical', authenticateToken, requireAdmin, asyn
 
 // PUT /api/admin/gei/countries/:country — edit a GEI country row
 app.put('/api/admin/gei/countries/:country', authenticateToken, requireAdmin, async (req, res) => {
+    const client = await pool.connect();
     try {
         const { country } = req.params;
-        const { region, income, index_score, economic, human_capital,
+        const { edition_year, region, income, index_score, economic, human_capital,
                 connectedness, governance, market_potential, latitude, longitude, detail } = req.body;
 
-        const result = await pool.query(`
-            UPDATE gei_countries SET
-                region           = $1,
-                income           = $2,
-                index_score      = $3,
-                economic         = $4,
-                human_capital    = $5,
-                connectedness    = $6,
-                governance       = $7,
-                market_potential = $8,
-                latitude         = $9,
-                longitude        = $10,
-                detail           = $11,
-                updated_at       = NOW()
-            WHERE country = $12
-            RETURNING id, country, index_score
-        `, [region, income, index_score, economic, human_capital,
-            connectedness, governance, market_potential,
-            latitude, longitude, detail, country]);
+        await client.query('BEGIN');
+        const latest = await getLatestEditionYear(client);
+        const year = parseInt(edition_year) || latest;
 
-        if (result.rows.length === 0) return res.status(404).json({ error: 'Country not found' });
-        res.json({ message: 'Updated', row: result.rows[0] });
+        // Latest (or newer) edition → update gei_countries fully.
+        // Older edition → only touch static info, never overwrite current scores.
+        const result = year >= latest
+            ? await client.query(`
+                UPDATE gei_countries SET
+                    region=$1, income=$2, index_score=$3, economic=$4, human_capital=$5,
+                    connectedness=$6, governance=$7, market_potential=$8,
+                    latitude=$9, longitude=$10, detail=$11, updated_at=NOW()
+                WHERE country=$12 RETURNING id, country, index_score`,
+                [region, income, index_score, economic, human_capital,
+                 connectedness, governance, market_potential, latitude, longitude, detail, country])
+            : await client.query(`
+                UPDATE gei_countries SET region=$1, income=$2, latitude=$3, longitude=$4, updated_at=NOW()
+                WHERE country=$5 RETURNING id, country, index_score`,
+                [region, income, latitude, longitude, country]);
+
+        if (result.rows.length === 0) {
+            await client.query('ROLLBACK');
+            return res.status(404).json({ error: 'Country not found' });
+        }
+
+        await upsertEdition(client, result.rows[0].id, year,
+            { index_score, economic, human_capital, connectedness, governance, market_potential, detail });
+
+        await client.query('COMMIT');
+        res.json({ message: 'Updated', edition_year: year, row: result.rows[0] });
     } catch (error) {
+        await client.query('ROLLBACK');
         console.error('Admin GEI country update error:', error);
         res.status(500).json({ error: 'Internal server error' });
+    } finally {
+        client.release();
     }
 });
 
@@ -2495,13 +2560,11 @@ app.post('/api/admin/upload-csv-table', authenticateToken, requireAdmin, upload.
     if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
     
     const tableType = req.body.type;
-    const text = req.file.buffer.toString('utf-8');
-    const lines = text.trim().split('\n').filter(Boolean);
-    const headers = lines[0].split(',').map(h => h.trim().replace(/^"|"$/g, ''));
-    const rows = lines.slice(1).map(line => {
-      const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+    const parsed  = parseCSV(req.file.buffer.toString('utf-8'));
+    const headers = parsed[0].map(h => h.trim());
+    const rows = parsed.slice(1).map(cols => {
       const obj = {};
-      headers.forEach((h, i) => obj[h] = cols[i]);
+      headers.forEach((h, i) => obj[h] = (cols[i] ?? '').trim());
       return obj;
     });
 
@@ -2511,21 +2574,41 @@ app.post('/api/admin/upload-csv-table', authenticateToken, requireAdmin, upload.
 
     // GEI Tables
     if (tableType === 'gei_countries') {
-      for (const row of rows) {
-        await pool.query(`
-          INSERT INTO gei_countries (country, region, income, index_score, economic, human_capital, connectedness, governance, market_potential)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-          ON CONFLICT (country) DO UPDATE SET
+    const latest = await getLatestEditionYear();
+    const year = parseInt(req.body.year) || latest;
+    const n = v => Math.round(parseFloat(v)) || 0;   // columns are INTEGER
+
+    for (const row of rows) {
+        const s = { index_score: n(row.index_score), economic: n(row.economic),
+                    human_capital: n(row.human_capital), connectedness: n(row.connectedness),
+                    governance: n(row.governance), market_potential: n(row.market_potential),
+                    detail: row.detail || null };
+        let countryId;
+
+        if (year >= latest) {
+        const r = await pool.query(`
+            INSERT INTO gei_countries (country, region, income, index_score, economic,
+            human_capital, connectedness, governance, market_potential, detail)
+            VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+            ON CONFLICT (country) DO UPDATE SET
             region=EXCLUDED.region, income=EXCLUDED.income, index_score=EXCLUDED.index_score,
             economic=EXCLUDED.economic, human_capital=EXCLUDED.human_capital,
             connectedness=EXCLUDED.connectedness, governance=EXCLUDED.governance,
-            market_potential=EXCLUDED.market_potential
-        `, [row.country, row.region, row.income, parseFloat(row.index_score) || 0,
-            parseFloat(row.economic) || 0, parseFloat(row.human_capital) || 0,
-            parseFloat(row.connectedness) || 0, parseFloat(row.governance) || 0,
-            parseFloat(row.market_potential) || 0]);
+            market_potential=EXCLUDED.market_potential, detail=COALESCE(EXCLUDED.detail, gei_countries.detail),
+            updated_at=NOW()
+            RETURNING id`,
+            [row.country, row.region, row.income, s.index_score, s.economic, s.human_capital,
+            s.connectedness, s.governance, s.market_potential, s.detail]);
+        countryId = r.rows[0].id;
+        } else {
+        const r = await pool.query('SELECT id FROM gei_countries WHERE country = $1', [row.country]);
+        if (!r.rows.length) continue;        // older edition can't create new countries
+        countryId = r.rows[0].id;
+        }
+
+        await upsertEdition(pool, countryId, year, s);
         inserted++;
-      }
+    }
     }
     else if (tableType === 'gei_historical') {
       for (const row of rows) {

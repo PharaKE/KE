@@ -67,7 +67,7 @@ const dataLabelsPlugin = {
     const { ctx } = chart;
     
     // Only apply to bar charts that have the dataLabels flag
-    if (chart.config.type !== 'bar' || !chart.config.options.plugins.dataLabels?.display) return;
+    if (!['bar','line'].includes(chart.config.type) || !chart.config.options.plugins.dataLabels?.display) return;
     
     chart.data.datasets.forEach((dataset, datasetIndex) => {
       const meta = chart.getDatasetMeta(datasetIndex);
@@ -135,6 +135,67 @@ function checkAccessLevel() {
     }
 }
 
+// ─── MOBILE LEGEND — tidy grid under the chart (replaces Chart.js's uneven wrapping legend on phones) ───
+const MOBILE_MQ = window.matchMedia('(max-width: 768px)');
+Chart.defaults.plugins.legend.display = !MOBILE_MQ.matches;   // canvas legend off on mobile; the HTML one takes over
+
+const mobileLegendPlugin = {
+  id: 'mobileLegend',
+  beforeInit(chart) {
+    // remember whether the chart itself never wants a legend, then set the canvas legend for the current screen size
+    const o = chart.config.options || (chart.config.options = {});
+    o.plugins = o.plugins || {};
+    o.plugins.legend = o.plugins.legend || {};
+    chart.$noLegend = o.plugins.legend.display === false;
+    if (!chart.$noLegend) o.plugins.legend.display = !MOBILE_MQ.matches;
+  },
+  afterUpdate(chart) {
+    const wrap = chart.canvas.parentElement;
+    let el = chart.$mLegend;
+    if (!MOBILE_MQ.matches || chart.$noLegend || !wrap) { if (el) el.style.display = 'none'; return; }
+    if (!el) {
+      el = chart.$mLegend = document.createElement('div');
+      el.className = 'm-legend';
+      wrap.insertAdjacentElement('afterend', el);
+      el.addEventListener('click', e => {
+        const b = e.target.closest('[data-i]'); if (!b) return;
+        const i = +b.dataset.i;
+        if (['doughnut','pie'].includes(chart.config.type)) chart.toggleDataVisibility(i);
+        else chart.setDatasetVisibility(i, !chart.isDatasetVisible(i));
+        chart.update();
+      });
+    }
+    const type = chart.config.type;
+    const first = v => Array.isArray(v) ? v[0] : v;
+    const solid = v => { const x = first(v); return typeof x === 'string' ? x : '#6b8aaa'; };
+    let items;
+    if (['doughnut','pie','polarArea'].includes(type)) {
+      const ds = chart.data.datasets[0] || {};
+      items = (chart.data.labels || []).map((t, i) => ({ i, text: t, color: solid(Array.isArray(ds.backgroundColor) ? ds.backgroundColor[i % ds.backgroundColor.length] : ds.backgroundColor), off: !chart.getDataVisibility(i) }));
+    } else {
+      const strokeType = ['line','radar'].includes(type);
+      items = chart.data.datasets.map((ds, i) => ({ i, text: ds.label, color: solid(strokeType ? ds.borderColor : ds.backgroundColor), off: !chart.isDatasetVisible(i) }))
+        .filter(it => it.text !== undefined && it.text !== '');
+    }
+    if (!items.length) { el.style.display = 'none'; return; }
+    const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+    const longest = Math.max(...items.map(it => String(it.text).length));
+    el.style.display = 'grid';
+    el.style.gridTemplateColumns = `repeat(${items.length <= 3 && longest <= 18 ? items.length : 2}, minmax(0,1fr))`;
+    el.innerHTML = items.map(it =>
+      `<button type="button" data-i="${it.i}" class="${it.off ? 'off' : ''}"><i style="background:${it.color}"></i><span>${esc(it.text)}</span></button>`).join('');
+  },
+  afterDestroy(chart) { chart.$mLegend?.remove(); chart.$mLegend = null; }
+};
+Chart.register(mobileLegendPlugin);
+MOBILE_MQ.addEventListener?.('change', () => {
+  Object.values(charts).forEach(ch => {
+    if (ch.$noLegend) return;
+    ch.config.options.plugins.legend.display = !MOBILE_MQ.matches;
+    ch.update();
+  });
+});
+
 function chartDefaults(type, labels, datasets, extraOpts = {}) {
   const isDoughnut = type === 'doughnut';
   
@@ -161,6 +222,51 @@ function chartDefaults(type, labels, datasets, extraOpts = {}) {
       ...extraOpts
     }
   };
+}
+
+
+// ─── FLOURISH-STYLE CHART HELPERS ───
+const hexA = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; };
+const cityColor = (name, i) => CITY_COLORS[name] || [C_GREEN, C_BLUE, C_YELLOW][i % 3];
+const flourishLegend = { position:'bottom', labels:{ usePointStyle:true, pointStyle:'circle', boxWidth:8, boxHeight:8, padding:16, font:{ family:'Poppins', size:11, weight:'500' }, color:'#3a5070' } };
+const flourishTooltip = { backgroundColor:'#1a2540', titleFont:{ family:'Poppins', weight:'600', size:12 }, bodyFont:{ family:'Poppins', size:11 },
+  padding:10, cornerRadius:10, boxPadding:4, usePointStyle:true };
+function radarDataset(label, data, color, extra = {}) {
+  return { label, data, fill:true, backgroundColor:hexA(color, 0.2), borderColor:color, borderWidth:2.5, borderJoinStyle:'round',
+    pointBackgroundColor:'#fff', pointBorderColor:color, pointBorderWidth:2, pointRadius:4, pointHoverRadius:6, pointHoverBackgroundColor:color, ...extra };
+}
+function radarScale(max, fmt = v => v) {
+  return { r:{ beginAtZero:true, min:0, max,
+    grid:{ color:'rgba(26,37,64,0.09)', circular:false }, angleLines:{ color:'rgba(26,37,64,0.09)' },
+    ticks:{ display:true, backdropColor:'transparent', color:'#9aaabb', font:{ family:'Poppins', size:9 }, maxTicksLimit:5, callback:fmt },
+    pointLabels:{ color:'#1a2540', font:{ family:'Poppins', size:11.5, weight:'600' }, padding:8 } } };
+}
+function areaGradient(color, top = 0.42) {
+  return ctx => {
+    const { chart } = ctx, area = chart.chartArea;
+    if (!area) return hexA(color, 0.2);
+    const g = chart.ctx.createLinearGradient(0, area.top, 0, area.bottom);
+    g.addColorStop(0, hexA(color, top)); g.addColorStop(1, hexA(color, 0.02));
+    return g;
+  };
+}
+
+// Single-series smooth area line (Flourish style)
+function areaLineOptions(color, { rotate = false, max } = {}) {
+  return {
+    layout:{ padding:{ top:22, right:12 } },
+    interaction:{ mode:'index', intersect:false },
+    plugins:{ legend:{ display:false }, tooltip:flourishTooltip, dataLabels:{ display:true } },
+    scales:{
+      x:{ grid:{ display:false }, border:{ display:false },
+          ticks:{ autoSkip:false, maxRotation: rotate ? 90 : 45, minRotation: rotate ? 90 : 0, font:{ family:'Poppins', size:10, weight:'500' } } },
+      y:{ beginAtZero:true, ...(max ? { max } : {}), border:{ display:false }, grid:{ color:'rgba(26,37,64,0.06)' }, ticks:{ maxTicksLimit:5, font:{ size:10 }, color:'#9aaabb' } }
+    }
+  };
+}
+function areaLineDataset(label, data, color) {
+  return { label, data, borderColor:color, borderWidth:2.5, tension:0.42, fill:true, backgroundColor:areaGradient(color, 0.38),
+    pointBackgroundColor:'#fff', pointBorderColor:color, pointBorderWidth:2, pointRadius:4, pointHoverRadius:6 };
 }
 
 function destroyChart(id) {
@@ -337,7 +443,6 @@ function renderOverviewPage() {
     }
   ));
 
-  // Registration Chart
   // Registration Chart - WITH labels (stacked - shows total)
   destroyChart('registration');
   const ctx4 = document.getElementById('registrationChart').getContext('2d');
@@ -349,33 +454,27 @@ function renderOverviewPage() {
       { label:'No Answer',      data: overall.map(r => r['No Answer']||0), backgroundColor:C_YELLOW+'88', borderRadius:0 },
     ],
     { 
-      plugins: { dataLabels: { display: true } },
+      plugins: { legend: flourishLegend, tooltip: flourishTooltip, dataLabels: { display: true } },
       scales:{ x:{stacked:true,grid:{display:false}}, y:{stacked:true,beginAtZero:true,grid:{color:'rgba(26,107,181,0.07)'}} } 
     }
   ));
 
-  // Network Engagement Chart
-  // Network Engagement Chart - WITH labels
+  // Network Engagement by City — spider chart (share of each city's entrepreneurs, so cities compare fairly)
   destroyChart('networkEngagement');
   const ctx5 = document.getElementById('networkEngagementChart').getContext('2d');
-  charts['networkEngagement'] = new Chart(ctx5, chartDefaults('bar',
-    ['Phnom Penh','Siem Reap','Battambang'],
-    [
-      { label:'Mentorship Received', data: overall.map(r => r['Mentorship received']||0), backgroundColor:C_GREEN+'cc', borderRadius:0 },
-      { label:'Peer Exchange',       data: overall.map(r => r['Peer Exchange']||0),       backgroundColor:C_BLUE+'cc',  borderRadius:0 },
-      { label:'External Funding',    data: overall.map(r => r['External Funding Received']||0), backgroundColor:C_YELLOW+'cc', borderRadius:0 },
-    ],
-    { 
-      plugins: { dataLabels: { display: true } },
-      scales: { 
-        x: { grouped: true, grid: { display: false } }, 
-        y: { 
-          min: 0,
-          max: 120, 
-          beginAtZero: true, 
-          grid: { color: 'rgba(26,107,181,0.07)' } 
-        } 
-      } 
+  const engAxes = ['Mentorship','Peer Exchange','External Funding','ESO Support'];
+  const engRaw = overall.map(r => [
+    r['Mentorship received']||0, r['Peer Exchange']||0, r['External Funding Received']||0, esoFromCity(r.City)
+  ]);
+  const engPct = overall.map((r, i) => engRaw[i].map(v => r['Total Entrepreneurs'] ? Math.round(v / r['Total Entrepreneurs'] * 100) : 0));
+  const engMax = Math.min(100, Math.max(20, Math.ceil(Math.max(...engPct.flat()) / 20) * 20));
+  charts['networkEngagement'] = new Chart(ctx5, chartDefaults('radar',
+    engAxes,
+    overall.map((r, i) => radarDataset(r.City, engPct[i], cityColor(r.City, i))),
+    {
+      scales: radarScale(engMax, v => v + '%'),
+      plugins:{ legend:flourishLegend, dataLabels:{ display:false },
+        tooltip:{ ...flourishTooltip, callbacks:{ label: c => ` ${c.dataset.label}: ${c.parsed.r}%  (${engRaw[c.datasetIndex][c.dataIndex]} entrepreneurs)` } } }
     }
   ));
 
@@ -409,28 +508,10 @@ function renderOverviewPage() {
   const topSectors = Object.entries(sectorMap).sort((a,b)=>b[1]-a[1]).slice(0,8);
   destroyChart('sector');
   const ctx7 = document.getElementById('sectorChart').getContext('2d');
-  charts['sector'] = new Chart(ctx7, chartDefaults('bar',
+  charts['sector'] = new Chart(ctx7, chartDefaults('line',
     topSectors.map(s => truncate(s[0],22)),
-    [{ label:'Entrepreneurs', data:topSectors.map(s=>s[1]), backgroundColor: topSectors.map((_,i)=>[C_GREEN,C_BLUE,C_YELLOW,C_ORANGE,C_GREEN_L,C_BLUE_L,C_RED,'#9b59b6'][i%8]+'cc'), borderRadius:0 }],
-    {
-      indexAxis: 'x', // Sets bars to vertical orientation
-      plugins: { 
-        legend: { display: false },
-        dataLabels: { display: true }
-      },
-      scales: { 
-        x: { 
-          grid: { display: false }, 
-          ticks: { font: { size: 10 } } 
-        }, 
-        y: { 
-          min: 0,
-          max: 100,
-          beginAtZero: true, 
-          grid: { color: 'rgba(26,107,181,0.07)' } 
-        } 
-      }
-    }
+    [areaLineDataset('Entrepreneurs', topSectors.map(s=>s[1]), C_BLUE)],
+    areaLineOptions(C_BLUE)
   ));
 }
 
@@ -533,6 +614,9 @@ function snmInit(){
     snmRO = new ResizeObserver(() => { if (!snmUserMoved) snmFit(); else snmMap.invalidateSize(); });
     snmRO.observe(snmMap.getContainer());
   }
+  document.getElementById('snm-chip-meta')?.addEventListener('click', e => {
+    if (e.target.closest('[data-jump]')) document.getElementById('snm-panel')?.scrollIntoView({ behavior:'smooth', block:'start' });
+  });
   document.getElementById('snm-reset')?.addEventListener('click', () => { snmUserMoved = false; snmFit(); });
   document.querySelectorAll('.snm-seg button').forEach(b => b.addEventListener('click', () => {
     snmMetric = b.dataset.metric;
@@ -541,7 +625,7 @@ function snmInit(){
   }));
   document.getElementById('snm-panel')?.addEventListener('click', e => {
     if (e.target.closest('[data-back]')) return snmSelect(null);
-    const t = e.target.closest('[data-city]'); if (t) snmSelect(t.dataset.city);
+    const t = e.target.closest('[data-city]'); if (t && t.dataset.city !== snmSelected) snmSelect(t.dataset.city);
   });
 }
 
@@ -612,88 +696,94 @@ function snmSelect(key){
   snmPanel();
 }
 
-/* ─── detail panel ─── */
+/* ─── detail section (below the map, filtered by the selected province) ─── */
 function snmPanel(){
   const el = document.getElementById('snm-panel'); if (!el) return;
-  const { cities, total } = snmState, list = Object.values(cities).sort((a,b) => b.total - a.total);
+  const { cities, total } = snmState;
+  const list = Object.values(cities).sort((a,b) => b.total - a.total);
   const M = SNM_METRICS[snmMetric];
-  const bar = (pct, color) => `<div class="snm-bar"><span style="width:${Math.max(3, Math.min(100, pct))}%;background:${color}"></span></div>`;
-  const row = (label, val, pct, color, sub) => `<div class="snm-item"><div class="snm-item-top"><span class="snm-item-name">${snmEsc(label)}</span><em>${val}</em></div>${bar(pct, color)}${sub ? `<div class="snm-item-sub">${sub}</div>` : ''}</div>`;
+  const c = snmSelected ? cities[snmSelected] : null;
+  const sum = f => list.reduce((s,x) => s + f(x), 0);
+  const clamp = p => Math.max(2, Math.min(100, p));
 
-  if (!snmSelected || !cities[snmSelected]){
-    const sum = f => list.reduce((s,c) => s + f(c), 0);
-    el.innerHTML = `
-      <div class="snm-head"><div class="snm-eyebrow">Survey coverage</div><div class="snm-title">Cambodia</div>
-        <div class="snm-sub">Click a highlighted province to see its entrepreneurs, ESOs and funding. Grey provinces have no survey data yet.</div></div>
-      <div class="snm-stats">
-        <div class="snm-stat"><div class="k">Entrepreneurs</div><div class="v">${total}</div></div>
-        <div class="snm-stat"><div class="k">Cities</div><div class="v">${list.length}<small>/25</small></div></div>
-        <div class="snm-stat"><div class="k">Registered</div><div class="v">${snmPct(sum(c=>c.registered), total)}%</div></div>
+  const row  = (label, val, pct, sub, color) => `<div class="snd-row"><div class="snd-row-top"><span>${snmEsc(label)}</span><b>${val}</b></div>
+    <div class="snd-track"><i style="width:${clamp(pct)}%${color ? `;background:${color}` : ''}"></i></div>${sub ? `<small>${sub}</small>` : ''}</div>`;
+  const block = (title, body, cls = '') => `<div class="snd-block ${cls}"><h4>${title}</h4>${body}</div>`;
+  const kpi  = (k, v) => `<div class="snd-kpi"><span>${k}</span><b>${v}</b></div>`;
+  const chips = arr => `<div class="snd-chips">${arr.map(([l,v]) => `<span>${snmEsc(l)}<b>${v}</b></span>`).join('')}</div>`;
+
+  const pills = `<div class="snd-pills">
+    <button class="${!c ? 'on' : ''}" data-back>All Cambodia</button>
+    ${list.map(x => `<button class="${c && c.key === x.key ? 'on' : ''}" data-city="${x.key}">${snmEsc(x.name)}</button>`).join('')}</div>`;
+
+  let html;
+  if (!c){
+    const stages = [0,1,2].map(i => [list[0]?.stages[i][0] || '', sum(x => x.stages[i][1])]);
+    const maxStage = Math.max(1, ...stages.map(s => s[1]));
+    const sorted = [...list].sort((a,b) => M.get(b) - M.get(a));
+    html = `
+      <div class="snd-head"><div><div class="snd-eyebrow">Survey coverage</div><h3>All Cambodia</h3>
+        <p>Select a province on the map or below to filter this section.</p></div></div>
+      ${pills}
+      <div class="snd-kpis">
+        ${kpi('Entrepreneurs', total)}
+        ${kpi('Cities surveyed', `${list.length}<small> / 25</small>`)}
+        ${kpi('Registered', `${snmPct(sum(x => x.registered), total)}%`)}
+        ${kpi('ESO support', `${snmPct(sum(x => x.eso), total)}%`)}
       </div>
-      <div class="snm-section">Cities by ${M.label.toLowerCase()}</div>
-      ${[...list].sort((a,b) => M.get(b) - M.get(a)).map((c,i) => `
-        <button class="snm-city" data-city="${c.key}">
-          <span class="snm-rank">${i+1}</span>
-          <span class="snm-city-main"><span class="snm-item-top"><b>${snmEsc(c.name)}</b><em>${M.get(c)}</em></span>
-            ${bar(M.get(c) / snmState.max * 100, snmColor(0.25 + 0.75 * M.get(c) / snmState.max))}
-            <span class="snm-item-sub">Registered ${snmPct(c.registered,c.total)}% · Mentored ${c.mentor} · Funded ${c.funded}</span></span>
-        </button>`).join('')}
-      <div class="snm-section">Network engagement · all cities</div>
-      ${row('ESO support', `${snmPct(sum(c=>c.eso), total)}%`, snmPct(sum(c=>c.eso), total), C_GREEN)}
-      ${row('Mentorship received', `${snmPct(sum(c=>c.mentor), total)}%`, snmPct(sum(c=>c.mentor), total), C_BLUE)}
-      ${row('Peer exchange', `${snmPct(sum(c=>c.peer), total)}%`, snmPct(sum(c=>c.peer), total), C_ORANGE)}
-      ${row('External funding', `${snmPct(sum(c=>c.funded), total)}%`, snmPct(sum(c=>c.funded), total), C_YELLOW)}`;
-    return;
+      <div class="snd-grid">
+        ${block(`Cities by ${M.label.toLowerCase()}`, `<div class="snd-ranks">${sorted.map((x,i) => `
+          <button class="snd-city" data-city="${x.key}"><em>${i+1}</em><span>
+            <span class="snd-row-top"><span>${snmEsc(x.name)}</span><b>${M.get(x)}</b></span>
+            <span class="snd-track" style="display:block"><i style="width:${clamp(M.get(x) / snmState.max * 100)}%;background:${snmColor(0.25 + 0.75 * M.get(x) / snmState.max)}"></i></span>
+          </span></button>`).join('')}</div>`, 'wide')}
+        ${block('Network engagement', [
+          row('Mentorship received', `${snmPct(sum(x=>x.mentor), total)}%`, snmPct(sum(x=>x.mentor), total)),
+          row('Peer exchange',       `${snmPct(sum(x=>x.peer), total)}%`,   snmPct(sum(x=>x.peer), total)),
+          row('External funding',    `${snmPct(sum(x=>x.funded), total)}%`, snmPct(sum(x=>x.funded), total)),
+          row('ESO support',         `${snmPct(sum(x=>x.eso), total)}%`,    snmPct(sum(x=>x.eso), total))].join(''))}
+        ${block('Business stage', stages.map(([l,v]) => row(l, v, v / maxStage * 100, `${snmPct(v,total)}% of all`)).join(''))}
+      </div>`;
+  } else {
+    const maxStage = Math.max(1, ...c.stages.map(s => s[1]));
+    const maxNeed  = Math.max(1, ...c.support.map(s => Math.max(s.need, s.got)));
+    const maxProv  = Math.max(1, ...c.providers.map(p => p.v));
+    const maxFund  = Math.max(1, ...c.funding.map(p => p.v));
+    const maxBen   = Math.max(1, ...c.benefits.map(p => p.v));
+    html = `
+      <div class="snd-head"><div><div class="snd-eyebrow">Province detail</div><h3>${snmEsc(c.name)}</h3>
+        <p>${snmPct(c.total, total)}% of all surveyed entrepreneurs</p></div>
+        <button class="snd-back" data-back>← All Cambodia</button></div>
+      ${pills}
+      <div class="snd-kpis">
+        ${kpi('Entrepreneurs', c.total)}
+        ${kpi('Registered', `${snmPct(c.registered, c.total)}%`)}
+        ${kpi('ESO support', `${snmPct(c.eso, c.total)}%`)}
+        ${kpi('Externally funded', `${snmPct(c.funded, c.total)}%`)}
+      </div>
+      <div class="snd-grid">
+        ${block('Network engagement', [
+          row('Mentorship received', `${c.mentor} · ${snmPct(c.mentor,c.total)}%`, snmPct(c.mentor,c.total)),
+          row('Peer exchange',       `${c.peer} · ${snmPct(c.peer,c.total)}%`,     snmPct(c.peer,c.total)),
+          row('External funding',    `${c.funded} · ${snmPct(c.funded,c.total)}%`, snmPct(c.funded,c.total))].join(''))}
+        ${block('Business stage', c.stages.map(([l,v]) => row(l, v, v / maxStage * 100, `${snmPct(v,c.total)}% of city`)).join(''))}
+        ${c.providers.length ? block(`Top ESOs reaching ${snmEsc(c.name)}`, c.providers.map(p => row(p.label, `${p.v} reached`, p.v / maxProv * 100)).join('')) : ''}
+        ${c.support.length ? block('ESO support · received vs needed',
+          `<div class="snd-key"><span><i style="background:var(--green)"></i>Received</span><span><i style="background:rgba(26,37,64,.18)"></i>Needed</span></div>` +
+          c.support.map(s => `<div class="snd-row"><div class="snd-row-top"><span>${snmEsc(s.label)}</span><b>${s.got} / ${s.need}</b></div>
+            <div class="snd-track"><i class="need" style="width:${clamp(s.need/maxNeed*100)}%"></i><i class="got" style="width:${s.got/maxNeed*100}%"></i></div>
+            <small>${s.need > s.got ? `Gap of ${s.need - s.got}` : 'Need met'}</small></div>`).join('')) : ''}
+        ${c.funding.length ? block('External funding sources', c.funding.map(p => row(p.label, p.v, p.v / maxFund * 100)).join('')) : ''}
+        ${c.benefits.length ? block('Mentorship benefits', c.benefits.map(p => row(p.label, p.v, p.v / maxBen * 100)).join('')) : ''}
+      </div>`;
   }
+  el.innerHTML = html;
+  el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
 
-  const c = cities[snmSelected];
-  const maxStage = Math.max(1, ...c.stages.map(s => s[1]));
-  const maxNeed  = Math.max(1, ...c.support.map(s => Math.max(s.need, s.got)));
-  const maxProv  = Math.max(1, ...c.providers.map(p => p.v));
-  const maxFund  = Math.max(1, ...c.funding.map(p => p.v));
-  const maxBen   = Math.max(1, ...c.benefits.map(p => p.v));
-  el.innerHTML = `
-    <div class="snm-head">
-      <button class="snm-back" data-back>← All Cambodia</button>
-      <div class="snm-title">${snmEsc(c.name)}</div>
-      <div class="snm-sub">${snmPct(c.total, total)}% of all surveyed entrepreneurs</div>
-    </div>
-    <div class="snm-stats">
-      <div class="snm-stat"><div class="k">Entrepreneurs</div><div class="v">${c.total}</div></div>
-      <div class="snm-stat"><div class="k">Registered</div><div class="v">${snmPct(c.registered, c.total)}%</div></div>
-      <div class="snm-stat"><div class="k">ESO support</div><div class="v">${snmPct(c.eso, c.total)}%</div></div>
-    </div>
-
-    <div class="snm-section">Network engagement</div>
-    ${row('Mentorship received', `${c.mentor} · ${snmPct(c.mentor,c.total)}%`, snmPct(c.mentor,c.total), C_GREEN)}
-    ${row('Peer exchange', `${c.peer} · ${snmPct(c.peer,c.total)}%`, snmPct(c.peer,c.total), C_BLUE)}
-    ${row('External funding', `${c.funded} · ${snmPct(c.funded,c.total)}%`, snmPct(c.funded,c.total), C_YELLOW)}
-
-    <div class="snm-section">Business stage</div>
-    ${c.stages.map(([l,v]) => row(l, v, v / maxStage * 100, C_BLUE, `${snmPct(v,c.total)}% of city`)).join('')}
-
-    ${c.providers.length ? `<div class="snm-section">Top ESOs reaching ${snmEsc(c.name)}</div>
-    ${c.providers.map(p => row(p.label, `${p.v} reached`, p.v / maxProv * 100, C_GREEN)).join('')}` : ''}
-
-    ${c.support.length ? `<div class="snm-section">ESO support · received vs needed</div>
-    ${c.support.map(s => `<div class="snm-item"><div class="snm-item-top"><span class="snm-item-name">${snmEsc(s.label)}</span><em>${s.got} / ${s.need}</em></div>
-      <div class="snm-bar need"><span class="n" style="width:${Math.max(3,s.need/maxNeed*100)}%"></span><span class="g" style="width:${s.got/maxNeed*100}%"></span></div>
-      <div class="snm-item-sub">${s.need > s.got ? `Gap of ${s.need - s.got}` : 'Need met'}</div></div>`).join('')}
-    <div class="snm-key"><i class="g"></i>Received<i class="n"></i>Needed</div>` : ''}
-
-    ${c.funding.length ? `<div class="snm-section">External funding sources</div>
-    ${c.funding.map(p => row(p.label, p.v, p.v / maxFund * 100, C_YELLOW)).join('')}` : ''}
-
-    ${c.benefits.length ? `<div class="snm-section">Mentorship benefits</div>
-    ${c.benefits.map(p => row(p.label, p.v, p.v / maxBen * 100, C_ORANGE)).join('')}` : ''}
-
-    <div class="snm-section">Entrepreneur profile</div>
-    <div class="snm-profile">
-      ${c.sectors.length ? `<div><small>Top sectors</small><p>${c.sectors.map(([l,v]) => `${snmEsc(l)} <b>${v}</b>`).join(' · ')}</p></div>` : ''}
-      ${c.types.length ? `<div><small>Business types</small><p>${c.types.map(([l,v]) => `${snmEsc(l)} <b>${v}</b>`).join(' · ')}</p></div>` : ''}
-      ${c.genders.length ? `<div><small>Gender</small><p>${c.genders.map(([l,v]) => `${snmEsc(l)} <b>${v}</b>`).join(' · ')}</p></div>` : ''}
-    </div>`;
-  el.scrollTop = 0;
+  const meta = document.getElementById('snm-chip-meta');
+  if (meta) meta.innerHTML = c
+    ? `${snmEsc(c.name)} · <button class="snm-chip-link" data-jump>details ↓</button>`
+    : `${Object.keys(cities).length} cities surveyed`;
 }
 
 function esoFromCity(city) {
@@ -903,7 +993,7 @@ function renderFundingPage() {
       { label:'Not Funded',data: totalByType.map((t,i) => t - fundByType[i]), backgroundColor:C_RED+'44', borderRadius:0 },
     ],
     { 
-      plugins: { dataLabels: { display: true } },
+      plugins: { legend: flourishLegend, tooltip: flourishTooltip, dataLabels: { display: true } },
       scales:{ x:{stacked:true,grid:{display:false}}, y:{stacked:true,beginAtZero:true,grid:{color:'rgba(26,107,181,0.07)'}} } 
     }
   ));
@@ -911,15 +1001,15 @@ function renderFundingPage() {
   // Insights
   document.getElementById('funding-insights').innerHTML = `
     <div class="insight-item">
-      <div class="insight-item-title">🏦 Loans Dominate — But Equity is Emerging</div>
+      <div class="insight-item-title">Loans Dominate — But Equity is Emerging</div>
       <div class="insight-item-text">75 entrepreneurs received loans from BFIs, making it the primary funding channel. Equity investment (12) remains nascent but signals growing investor interest in the SME space.</div>
     </div>
     <div class="insight-item blue-accent">
-      <div class="insight-item-title">📍 Phnom Penh Leads All Funding Categories</div>
+      <div class="insight-item-title">Phnom Penh Leads All Funding Categories</div>
       <div class="insight-item-text">Phnom Penh entrepreneurs access more of every funding type, reflecting the capital's denser financial ecosystem. Battambang shows relatively strong grant uptake (21) vs its size.</div>
     </div>
     <div class="insight-item warn-accent">
-      <div class="insight-item-title">⚠️ Siem Reap Gap in Equity & Debt Finance</div>
+      <div class="insight-item-title">Siem Reap Gap in Equity & Debt Finance</div>
       <div class="insight-item-text">Siem Reap has 0 equity investments and 0 debt financing from investors, pointing to a critical gap in non-bank capital access for tourism-driven entrepreneurs.</div>
     </div>`;
 }
@@ -931,32 +1021,8 @@ function renderMentorshipPage() {
   const benefits = SNA.mentor_benefits;
   const overall  = SNA.sna_overall;
 
-  // Mentorship Benefits Overall (horizontal bar)
-  destroyChart('mentorBenefit');
-  const ctx1 = document.getElementById('mentorBenefitChart').getContext('2d');
-  charts['mentorBenefit'] = new Chart(ctx1, chartDefaults('bar',
-    benefits.map(r => truncate(r['Benefit'],28)),
-    [{ label:'Overall', data: benefits.map(r => r['Overall']||0), backgroundColor:[C_GREEN,C_BLUE,C_YELLOW,C_ORANGE,C_RED,C_GREEN_L,C_BLUE_L,'#9b59b6'].map(c=>c+'cc'), borderRadius:0 }],
-    {
-      indexAxis: 'x', // Sets bars to vertical orientation
-      plugins:{ 
-        legend:{display:false},
-        dataLabels: { display: true }
-      },
-      scales: { 
-        x: { 
-          grid: { display: false },
-          ticks: { font: { size: 10 } }
-        }, 
-        y: { 
-          min: 0,
-          max: 150,
-          beginAtZero: true,
-          grid: { color: 'rgba(26,107,181,0.07)' } 
-        } 
-      }
-    }
-  ));
+  // Mentorship Benefits Overall — Flourish "Hierarchy" bubble chart (circle packing)
+  renderBenefitBubbles('mentorBenefitChart', benefits);
 
   // Mentorship Benefits by City
   destroyChart('mentorCity');
@@ -971,29 +1037,8 @@ function renderMentorshipPage() {
     { scales:{ x:{grid:{display:false},ticks:{font:{size:9}}}, y:{beginAtZero:true,grid:{color:'rgba(26,107,181,0.07)'}} } }
   ));
 
-  // Network Compare (Mentorship vs Peer vs Funding by city)
-  // Network Compare - WITH labels
-  destroyChart('networkCompare');
-  const ctx3 = document.getElementById('networkCompareChart').getContext('2d');
-  charts['networkCompare'] = new Chart(ctx3, chartDefaults('bar',
-    ['Phnom Penh','Siem Reap','Battambang'],
-    [
-      { label:'Mentorship', data: overall.map(r => r['Mentorship received']||0), backgroundColor:C_GREEN+'cc', borderRadius:0 },
-      { label:'Peer Exchange', data: overall.map(r => r['Peer Exchange']||0), backgroundColor:C_BLUE+'cc', borderRadius:0 },
-      { label:'External Funding', data: overall.map(r => r['External Funding Received']||0), backgroundColor:C_YELLOW+'cc', borderRadius:0 },
-    ],
-    { 
-      plugins: { dataLabels: { display: true } },
-      scales: { 
-        x: { grid: { display: false } }, 
-        y: { 
-          min: 0,
-          max: 120,
-          grid: { color: 'rgba(26,107,181,0.07)' }
-        } 
-      } 
-    }
-  ));
+  // Mentorship vs Peer Exchange vs Funding — chord chart (cities ↔ support types)
+  renderSupportChord('networkCompareChart', overall);
 
   // Mentorship Rate by City (%) - Updated with better centering
   const mentorPcts = overall.map(r => Math.round((r['Mentorship received']||0) / r['Total Entrepreneurs'] * 100));
@@ -1024,19 +1069,19 @@ function renderMentorshipPage() {
   // Mentor insights
   document.getElementById('mentor-insights').innerHTML = `
     <div class="insight-item">
-      <div class="insight-item-title">🎯 Guidance & Expertise is the #1 Benefit</div>
+      <div class="insight-item-title">Guidance & Expertise is the #1 Benefit</div>
       <div class="insight-item-text">118 entrepreneurs cited guidance & expertise as the primary value of mentorship, followed by personal development (106) and problem solving (97).</div>
     </div>
     <div class="insight-item blue-accent">
-      <div class="insight-item-title">📊 Battambang Has Highest Mentorship Rate</div>
+      <div class="insight-item-title">Battambang Has Highest Mentorship Rate</div>
       <div class="insight-item-text">Despite having only 60 entrepreneurs, Battambang records a 68% mentorship uptake — the highest of the 3 cities — suggesting strong local mentor networks.</div>
     </div>
     <div class="insight-item blue-accent">
-      <div class="insight-item-title">🤝 Peer Exchange Nearly Matches Mentorship</div>
+      <div class="insight-item-title">Peer Exchange Nearly Matches Mentorship</div>
       <div class="insight-item-text">158 entrepreneurs engaged in peer exchange across all 3 cities, approaching the 160 who received formal mentorship — indicating robust informal knowledge networks.</div>
     </div>
     <div class="insight-item warn-accent">
-      <div class="insight-item-title">⚠️ Siem Reap Lags in Networking Benefits</div>
+      <div class="insight-item-title">Siem Reap Lags in Networking Benefits</div>
       <div class="insight-item-text">Siem Reap reports low networking opportunity benefits from mentorship (7), signalling a need for more ESO-facilitated connection events in the region.</div>
     </div>`;
 }
@@ -1223,6 +1268,250 @@ function renderLookerCard(item) {
       </div>
     </div>
   `;
+}
+
+
+// ══════════════════════════════════════
+// CHORD CHART (Flourish style, built with D3)
+// cities ↔ support types; ribbon width = number of entrepreneurs
+// ══════════════════════════════════════
+function renderSupportChord(containerId, overall) {
+  const host = document.getElementById(containerId);
+  if (!host || typeof d3 === 'undefined') return;
+
+  const cities = overall.map(r => r.City);
+  const types = [
+    { key:'Mentorship received',        name:'Mentorship',       color:C_GREEN  },
+    { key:'Peer Exchange',              name:'Peer Exchange',    color:C_BLUE   },
+    { key:'External Funding Received',  name:'External Funding', color:C_ORANGE },
+  ];
+  const cityShades = ['#1a2540', '#3a5070', '#7b93ad'];
+  const nC = cities.length, nT = types.length, N = nC + nT;
+  const nodes = [
+    ...cities.map((c, i) => ({ name:c, color:cityShades[i % cityShades.length], kind:'city' })),
+    ...types.map(t => ({ name:t.name, color:t.color, kind:'type' })),
+  ];
+  const matrix = Array.from({ length:N }, () => Array(N).fill(0));
+  overall.forEach((r, i) => types.forEach((t, j) => {
+    const v = +r[t.key] || 0; matrix[i][nC + j] = v; matrix[nC + j][i] = v;
+  }));
+
+  const tip = document.createElement('div'); tip.className = 'chord-tip';
+  const legend = document.getElementById('networkCompareLegend');
+  if (legend) legend.innerHTML = types.map(t => `<span><i style="background:${t.color}"></i>${t.name}</span>`).join('');
+
+  function draw() {
+    const W = host.clientWidth, H = host.clientHeight;
+    if (!W || !H) return;                              // page hidden — ResizeObserver redraws when shown
+    host.innerHTML = ''; host.appendChild(tip);
+    const small = W < 520;
+    const fs = small ? 10 : 12;
+    const margin = small ? 78 : 130;
+    const R = Math.max(60, Math.min(W / 2 - margin, H / 2 - 34));
+    const inner = R - (small ? 12 : 16), arcW = small ? 12 : 16;
+
+    const svg = d3.select(host).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Chord chart of mentorship, peer exchange and funding by city');
+    const defs = svg.append('defs');
+    const g = svg.append('g').attr('transform', `translate(${W/2},${H/2})`);
+
+    const chords = d3.chord().padAngle(small ? 0.07 : 0.05).sortSubgroups(d3.descending).sortChords(d3.descending)(matrix);
+    const arc = d3.arc().innerRadius(inner).outerRadius(inner + arcW).cornerRadius(3);
+    const ribbon = d3.ribbon().radius(inner - 3);
+    const mid = d => (d.startAngle + d.endAngle) / 2;
+    const pt = (a, r) => [Math.sin(a) * r, -Math.cos(a) * r];
+
+    // gradients: city shade → support colour
+    chords.forEach((c, i) => {
+      const cityIdx = c.source.index < nC ? c.source : c.target;
+      const typeIdx = c.source.index < nC ? c.target : c.source;
+      const p1 = pt(mid(cityIdx), inner), p2 = pt(mid(typeIdx), inner);
+      const gr = defs.append('linearGradient').attr('id', `${containerId}-g${i}`).attr('gradientUnits', 'userSpaceOnUse')
+        .attr('x1', p1[0]).attr('y1', p1[1]).attr('x2', p2[0]).attr('y2', p2[1]);
+      gr.append('stop').attr('offset', '0%').attr('stop-color', nodes[cityIdx.index].color).attr('stop-opacity', 0.55);
+      gr.append('stop').attr('offset', '100%').attr('stop-color', nodes[typeIdx.index].color).attr('stop-opacity', 0.9);
+      c._city = cityIdx.index; c._type = typeIdx.index; c._i = i;
+    });
+
+    const rib = g.append('g').selectAll('path').data(chords).join('path')
+      .attr('class', 'chord-ribbon').attr('d', ribbon).attr('fill', d => `url(#${containerId}-g${d._i})`)
+      .attr('stroke', d => nodes[d._type].color).attr('stroke-opacity', 0.25).attr('stroke-width', 0.8).attr('opacity', 0);
+
+    const arcs = g.append('g').selectAll('path').data(chords.groups).join('path')
+      .attr('class', 'chord-arc').attr('d', arc).attr('fill', d => nodes[d.index].color).attr('opacity', 0);
+
+    // labels
+    const lab = g.append('g').selectAll('text').data(chords.groups).join('text')
+      .attr('class', 'chord-label').attr('opacity', 0).attr('font-size', fs)
+      .attr('transform', d => { const [x, y] = pt(mid(d), inner + arcW + 12); return `translate(${x},${y})`; })
+      .attr('text-anchor', d => { const s = Math.sin(mid(d)); return Math.abs(s) < 0.2 ? 'middle' : (s > 0 ? 'start' : 'end'); })
+      .attr('dominant-baseline', d => { const c = Math.cos(mid(d)); return c > 0.85 ? 'auto' : (c < -0.85 ? 'hanging' : 'middle'); });
+    lab.append('tspan').attr('class', 'cl-name').attr('x', 0).text(d => nodes[d.index].name);
+    lab.append('tspan').attr('class', 'cl-val').attr('x', 0).attr('dy', '1.25em').text(d => d.value + (small ? '' : ' entrepreneurs'));
+
+    // centre text
+    const c1 = g.append('text').attr('class', 'chord-center-1').attr('y', -2).attr('font-size', small ? 15 : 20).text('Support Flow');
+    const c2 = g.append('text').attr('class', 'chord-center-2').attr('y', small ? 14 : 18).attr('font-size', small ? 9 : 11).text('hover to explore');
+
+    // entrance animation
+    rib.transition().duration(900).delay((d, i) => 150 + i * 60).attr('opacity', 0.85);
+    arcs.transition().duration(700).attr('opacity', 1);
+    lab.transition().duration(700).delay(300).attr('opacity', 1);
+
+    // interaction
+    const hostBox = () => host.getBoundingClientRect();
+    function showTip(html, ev) {
+      const b = hostBox(); tip.innerHTML = html; tip.style.opacity = 1;
+      tip.style.left = Math.max(70, Math.min(W - 70, ev.clientX - b.left)) + 'px';
+      tip.style.top  = (ev.clientY - b.top - 14) + 'px';
+    }
+    const reset = () => {
+      rib.attr('opacity', 0.85); arcs.attr('opacity', 1); lab.attr('opacity', 1);
+      c1.text('Support Flow'); c2.text('hover to explore'); tip.style.opacity = 0;
+    };
+    const dot = col => `<i style="background:${col}"></i>`;
+
+    rib.on('mousemove', (ev, d) => {
+      rib.attr('opacity', x => x === d ? 1 : 0.1);
+      arcs.attr('opacity', a => (a.index === d._city || a.index === d._type) ? 1 : 0.25);
+      lab.attr('opacity', a => (a.index === d._city || a.index === d._type) ? 1 : 0.25);
+      const v = matrix[d._city][d._type];
+      c1.text(v); c2.text(`${nodes[d._city].name} · ${nodes[d._type].name}`);
+      showTip(`${dot(nodes[d._type].color)}<b>${nodes[d._city].name}</b> → ${nodes[d._type].name}<br>${v} entrepreneurs`, ev);
+    }).on('mouseleave', reset);
+
+    arcs.on('mousemove', (ev, d) => {
+      const rel = x => x._city === d.index || x._type === d.index;
+      rib.attr('opacity', x => rel(x) ? 1 : 0.06);
+      arcs.attr('opacity', a => a.index === d.index || chords.some(x => rel(x) && (x._city === a.index || x._type === a.index)) ? 1 : 0.25);
+      lab.attr('opacity', a => a.index === d.index || chords.some(x => rel(x) && (x._city === a.index || x._type === a.index)) ? 1 : 0.25);
+      c1.text(d.value); c2.text(nodes[d.index].name);
+      const rows = (nodes[d.index].kind === 'city' ? types.map((t, j) => [t.name, t.color, matrix[d.index][nC + j]])
+                                                    : cities.map((c, i) => [c, cityShades[i % 3], matrix[i][d.index]]))
+        .map(r => `${dot(r[1])}${r[0]}: <b>${r[2]}</b>`).join('<br>');
+      showTip(`<b>${nodes[d.index].name}</b> — ${d.value} total<br>${rows}`, ev);
+    }).on('mouseleave', reset);
+  }
+
+  if (host._chordRO) host._chordRO.disconnect();
+  let last = 0;
+  host._chordRO = new ResizeObserver(() => {
+    const w = host.clientWidth; if (w === last) return; last = w;
+    requestAnimationFrame(draw);
+  });
+  host._chordRO.observe(host);
+  draw();
+}
+
+
+// ══════════════════════════════════════
+// BUBBLE (CIRCLE-PACKING) CHART — Flourish "Hierarchy" style, built with D3
+// bubble size = number of entrepreneurs; name is shortened inside the bubble, full name on hover
+// ══════════════════════════════════════
+function renderBenefitBubbles(containerId, benefits) {
+  const host = document.getElementById(containerId);
+  if (!host || typeof d3 === 'undefined') return;
+  const legendEl = document.getElementById('mentorBenefitLegend');
+
+  const NAME_CHARS = 13;                                   // ← max characters of the name shown inside a bubble
+  const palette = [C_GREEN, C_BLUE, C_ORANGE, C_GREEN_L, C_BLUE_L, C_YELLOW, '#7b5fc7', C_RED];
+  const items = benefits.map((r, i) => ({ name: r['Benefit'] || '', value: +r['Overall'] || 0, color: palette[i % palette.length] }))
+                        .filter(d => d.value > 0);
+  const total = d3.sum(items, d => d.value);
+  const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));
+
+  // ── Legend (ordered biggest → smallest, aligned in columns: dot | name | count | %) ──
+  const sorted = [...items].sort((a, b) => b.value - a.value);
+  if (legendEl) {
+    legendEl.innerHTML = sorted.map((d, i) =>
+      `<div class="bl-item" data-i="${i}" title="${esc(d.name)}">
+         <i style="background:${d.color}"></i>
+         <span class="bl-text">${esc(d.name)}</span>
+         <b class="bl-num">${d.value}</b>
+         <em class="bl-pct">${Math.round(d.value / total * 100)}%</em>
+       </div>`).join('');
+    legendEl.querySelectorAll('.bl-item').forEach(el => {
+      const item = sorted[+el.dataset.i];
+      el.addEventListener('mouseenter', () => host._hl && host._hl(item));
+      el.addEventListener('mouseleave', () => host._hl && host._hl(null));
+    });
+  }
+
+  const tip = document.createElement('div'); tip.className = 'chord-tip';
+
+  function draw() {
+    const W = host.clientWidth, H = host.clientHeight;
+    if (!W || !H) return;                                  // page hidden — ResizeObserver redraws when shown
+    host.innerHTML = ''; host.appendChild(tip);
+
+    const root = d3.hierarchy({ children: items }).sum(d => d.value).sort((a, b) => b.value - a.value);
+    d3.pack().size([W - 8, H - 8]).padding(W < 420 ? 3 : 6)(root);
+    const leaves = root.leaves();
+
+    const svg = d3.select(host).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('role', 'img')
+      .attr('aria-label', 'Bubble chart of mentorship benefits');
+    const defs = svg.append('defs');
+    const sh = defs.append('filter').attr('id', containerId + '-shadow').attr('x', '-30%').attr('y', '-30%').attr('width', '160%').attr('height', '160%');
+    sh.append('feDropShadow').attr('dx', 0).attr('dy', 5).attr('stdDeviation', 6).attr('flood-color', '#1a2540').attr('flood-opacity', 0.20);
+
+    leaves.forEach((d, i) => {
+      const g = defs.append('radialGradient').attr('id', `${containerId}-g${i}`).attr('cx', '32%').attr('cy', '28%').attr('r', '80%');
+      g.append('stop').attr('offset', '0%').attr('stop-color', d3.color(d.data.color).brighter(0.9));
+      g.append('stop').attr('offset', '100%').attr('stop-color', d.data.color);
+    });
+
+    const node = svg.append('g').attr('transform', 'translate(4,4)').selectAll('g').data(leaves).join('g')
+      .attr('transform', d => `translate(${d.x},${d.y})`).style('cursor', 'pointer');
+
+    const body = node.append('g').attr('class', 'bubble-body');
+    body.append('circle').attr('r', 0).attr('fill', (d, i) => `url(#${containerId}-g${i})`)
+      .attr('stroke', '#fff').attr('stroke-width', 2).attr('filter', `url(#${containerId}-shadow)`)
+      .transition().duration(900).delay((d, i) => i * 70).ease(d3.easeBackOut.overshoot(1.4)).attr('r', d => d.r);
+
+    // labels — smaller type so even small bubbles can show part of their name
+    const label = body.append('text').attr('class', 'bubble-label').attr('text-anchor', 'middle').attr('opacity', 0);
+    label.each(function (d) {
+      const t = d3.select(this), r = d.r;
+      const fsV = Math.max(9, Math.min(20, r / 3.2));                  // number size
+      const fsN = Math.max(6.5, Math.min(10.5, r / 6));                // name size
+      const fits = Math.floor((r * 1.75) / (fsN * 0.56));              // characters that fit across the bubble
+      const showName = r >= 18 && fits >= 3;                           // small bubbles now show a short name too
+      const n = Math.min(NAME_CHARS, fits);
+      const short = d.data.name.length > n ? d.data.name.slice(0, Math.max(2, n - 1)).trim() + '…' : d.data.name;
+      t.append('tspan').attr('class', 'bl-val').attr('x', 0).attr('dy', showName ? '-0.05em' : '0.35em').attr('font-size', fsV).text(d.data.value);
+      if (showName) t.append('tspan').attr('class', 'bl-name').attr('x', 0).attr('dy', '1.3em').attr('font-size', fsN).text(short);
+    });
+    label.transition().duration(500).delay((d, i) => 500 + i * 70).attr('opacity', 1);
+
+    // highlight (shared by bubble hover and legend hover)
+    host._hl = item => {
+      node.style('opacity', d => !item || d.data === item ? 1 : 0.3);
+      node.selectAll('.bubble-body').transition().duration(150).attr('transform', d => item && d.data === item ? 'scale(1.07)' : 'scale(1)');
+      if (legendEl) legendEl.querySelectorAll('.bl-item').forEach(el => {
+        const on = item && sorted[+el.dataset.i] === item;
+        el.classList.toggle('active', !!on); el.classList.toggle('dim', !!item && !on);
+      });
+    };
+
+    const box = () => host.getBoundingClientRect();
+    node.on('mousemove', function (ev, d) {
+      const b = box();
+      host._hl(d.data);
+      tip.innerHTML = `<i style="background:${d.data.color}"></i><b>${esc(d.data.name)}</b><br>${d.data.value} entrepreneurs · ${Math.round(d.data.value / total * 100)}% of benefits`;
+      tip.style.opacity = 1;
+      tip.style.left = Math.max(90, Math.min(W - 90, ev.clientX - b.left)) + 'px';
+      tip.style.top  = (ev.clientY - b.top - 14) + 'px';
+    }).on('mouseleave', () => { host._hl(null); tip.style.opacity = 0; });
+  }
+
+  if (host._bubbleRO) host._bubbleRO.disconnect();
+  let last = 0;
+  host._bubbleRO = new ResizeObserver(() => {
+    const w = host.clientWidth; if (w === last) return; last = w;
+    requestAnimationFrame(draw);
+  });
+  host._bubbleRO.observe(host);
+  draw();
 }
 
 // ─── UTILS ───

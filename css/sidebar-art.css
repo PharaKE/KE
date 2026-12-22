@@ -1,0 +1,79 @@
+/* Shared sidebar artwork. Link this AFTER each page's own CSS. */
+
+/* .nav-sidebar is the chatbot page. :where() keeps its mobile position:fixed working */
+:where(.nav-sidebar) { position: relative; }
+.sidebar,
+.nav-sidebar { isolation: isolate; }
+
+.sidebar::before,
+.nav-sidebar::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;                 /* behind the menu text */
+  pointer-events: none;
+  /* rows alternate: half + full + half, then 2 full */
+  background-image:
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png");
+  background-position:
+    -42.6% 0px,
+    50% 0px,
+    142.6% 0px,
+    3.7% 125px,
+    96.3% 125px,
+    -42.6% 250px,
+    50% 250px,
+    142.6% 250px,
+    3.7% 375px,
+    96.3% 375px,
+    -42.6% 500px,
+    50% 500px,
+    142.6% 500px,
+    3.7% 625px,
+    96.3% 625px,
+    -42.6% 750px,
+    50% 750px,
+    142.6% 750px,
+    3.7% 875px,
+    96.3% 875px,
+    -42.6% 1000px,
+    50% 1000px,
+    142.6% 1000px,
+    3.7% 1125px,
+    96.3% 1125px;
+  background-repeat: no-repeat;
+  background-size: 46% auto;   /* artwork size (% of sidebar width) */
+  opacity: .12;                /* lower = fainter, higher = stronger */
+}
+
+/* Admin page: collapsed sidebar shows a simple small pattern */
+.sidebar.collapsed::before {
+  background-image: url("../images/artwork_2.png");
+  background-position: top center;
+  background-repeat: repeat;
+  background-size: 72px auto;
+}

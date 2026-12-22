@@ -23,8 +23,9 @@
 }
 
 * { margin:0; padding:0; box-sizing:border-box; }
-html { scroll-behavior:smooth; }
-body { font-family:'Poppins',sans-serif; background:var(--bg); color:var(--text-dark); overflow-x:hidden; }
+html { scroll-behavior:smooth; overflow-x:hidden; max-width:100%; }
+body { font-family:'Poppins',sans-serif; background:var(--bg); color:var(--text-dark); overflow-x:hidden; max-width:100%; overscroll-behavior-x:none; }
+@supports (overflow:clip) { html, body { overflow-x:clip; } }
 body::before {
   content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
   background:linear-gradient(135deg,#e8f5ef 0%,#e8f0fb 50%,#f0f8e8 100%);
@@ -191,21 +192,22 @@ body.access-standard .nav-item[data-requires="pro"] {
     width: clamp(200px, 25vw, 200px);
     opacity: 1;
     top: 15%;
-    right: 1%;
+    right: 5%;
   }
   
   .bg-artwork-secondary {
     width: clamp(200px, 25vw, 200px);
     opacity: 1;
     top: 45%;
-    left: 1%;
+    left: 3%;
   }
   
   .bg-artwork-third {
     width: clamp(130px, 28vw, 150px);
     top: 75%;
     opacity: 1;
-    right:1%;
+    left: auto;
+    right: 6%;
   }
 }
 
@@ -301,6 +303,19 @@ body.access-standard .nav-item[data-requires="pro"] {
   content: ''; position: absolute; inset: 0; border-radius: 10px;
   background: linear-gradient(135deg, rgba(26,155,95,0.06) 0%, rgba(26,107,181,0.06) 100%);
   pointer-events: none;
+}
+
+
+/* ── Hero artwork background ──
+   Rows are built by js/user.js (buildHeroArt): top & bottom rows are cut in half
+   by the card edge, every row in between is shifted half a step (contrast). ── */
+.hero-art {
+  position:absolute; inset:0; z-index:-1; pointer-events:none;
+  border-radius:10px; overflow:hidden;
+}
+.hero-art img {
+  position:absolute; object-fit:contain; display:block;
+  user-select:none; -webkit-user-drag:none;
 }
 
 /* ── Avatar Section ── */
@@ -447,14 +462,33 @@ body.access-standard .nav-item[data-requires="pro"] {
 .profile-info { position: relative; z-index: 1; }
 .profile-name { font-size:24px; font-weight:900; color:var(--text-dark); margin-bottom:4px; line-height:1.2; }
 .profile-role { font-size:13px; color:var(--text-mid); margin-bottom:12px; font-weight:500; }
-.profile-tags { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; }
+.profile-tags {
+  display:inline-flex; flex-wrap:wrap; align-items:center; gap:0;
+  margin-bottom:16px; padding:7px 6px;
+  background:
+    linear-gradient(90deg, rgba(26,155,95,0.16) 0%, rgba(26,107,181,0.12) 100%),
+    rgba(255,255,255,0.88);
+  backdrop-filter:blur(10px);
+  border:1px solid rgba(26,107,181,0.14);
+  border-left:4px solid var(--green);
+  border-radius:4px;
+  box-shadow:0 4px 14px rgba(13,74,130,0.12), inset 0 1px 0 rgba(255,255,255,0.9);
+}
 .ptag {
-  display:inline-flex; align-items:center; padding:3px 11px; border-radius:10px;
+  display:inline-flex; align-items:center; padding:3px 14px; border-radius:0;
   font-size:11px; font-weight:700; letter-spacing:0.2px;
 }
+/* thin divider between tags */
+.profile-tags .ptag + .ptag { position:relative; }
+.profile-tags .ptag + .ptag::before {
+  content:''; position:absolute; left:0; top:15%; bottom:15%; width:1px;
+  background:linear-gradient(to bottom, transparent, rgba(26,107,181,0.35), transparent);
+}
 .ptag-green { background:none; color:var(--green-dark); border:1px solid rgba(26,155,95,0.20); }
-.ptag-blue  { background:none; color:var(--blue-dark);  border:1px solid rgba(26,107,181,0.18); }
+.ptag-blue  { background:none; color:var(--blue-dark);  border:none; font-size:11px; font-weight:700; }
+.ptag-purple { background:none; color:#6d3fb5; border:none; }
 .ptag-gray  { background:none; color:var(--text-mid);  border:1px solid rgba(107,138,170,0.18); }
+.profile-tags .ptag-green, .profile-tags .ptag-gray { border:none; }
 .profile-meta { display:flex; flex-wrap:wrap; gap:14px; margin-bottom:18px; }
 .pmeta-item { display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--text-light); }
 .pmeta-item svg { stroke:var(--text-light); flex-shrink:0; }
@@ -487,6 +521,7 @@ body.access-standard .nav-item[data-requires="pro"] {
   text-transform:uppercase; letter-spacing:0.8px; flex-shrink:0;
 }
 .detail-val { font-size:13px; font-weight:600; color:var(--text-dark); text-align:right; }
+.detail-val .ptag { font-size:13px; font-weight:600; padding:0; border:none; letter-spacing:0; }
 
 .logout-btn {
   width:100%; padding:10px 18px; border-radius:10px;

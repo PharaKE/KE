@@ -46,11 +46,7 @@ body {
   background: radial-gradient(circle, rgba(200,184,0,.06) 0%, transparent 70%);
   animation: orb3 22s ease-in-out infinite;
 }
-.bg-grid {
-  position: absolute; inset: 0;
-  background-image: radial-gradient(circle, rgba(26,107,181,.07) 1px, transparent 1px);
-  background-size: 28px 28px;
-}
+
 @keyframes orb1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(28px,-22px)} }
 @keyframes orb2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-22px,28px)} }
 @keyframes orb3 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(18px,-28px)} }

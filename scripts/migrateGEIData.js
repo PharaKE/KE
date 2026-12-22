@@ -1,5 +1,16 @@
-// GEI Data Migration Script v2
-// Matches refactored schema (3 tables, no lookup FKs)
+// GEI Data Migration Script v3
+// Matches refactored schema (3 tables) + new gei_country_editions table
+//
+// Loads MULTIPLE editions so the Overview page can compare years:
+//   - 2025 edition  (data/gei_data_2025.json)
+//   - 2026 edition  (data/gei_data_2026.json)   <- loaded LAST, so gei_countries = latest (2026)
+//
+// gei_countries          -> latest edition (2026) + static info (region, income, lat/lng)
+// gei_country_editions   -> one snapshot per country per edition year (2025 AND 2026)
+// gei_historical         -> yearly index score per country (2011-2026)
+// gei_group_historical   -> yearly region / income averages (2011-2026)
+//
+// Safe to re-run: everything is an upsert.
 //
 // Run: node scripts/migrateGEIData.js
 
@@ -16,6 +27,13 @@ const pool = new Pool({
     password: process.env.DB_PASSWORD,
     port:     process.env.DB_PORT,
 });
+
+// ORDER MATTERS: oldest first, newest last.
+// The last edition upserted into gei_countries becomes the "current" one.
+const EDITIONS = [
+    { year: 2025, file: 'gei_data_2025.json' },
+    { year: 2026, file: 'gei_data_2026.json' },
+];
 
 // Coordinates keyed by country name
 const countryCoords = {
@@ -75,104 +93,178 @@ const countryCoords = {
     'Vanuatu': [-15.38, 166.96], 'Vietnam': [14.06, 108.28],
 };
 
+// Creates the edition table if you haven't run migrations/002_gei_editions.sql yet
+async function ensureEditionsTable(client) {
+    await client.query(`
+        CREATE TABLE IF NOT EXISTS gei_country_editions (
+            id               SERIAL PRIMARY KEY,
+            country_id       INTEGER NOT NULL REFERENCES gei_countries(id) ON DELETE CASCADE,
+            edition_year     INTEGER NOT NULL,
+            index_score      INTEGER CHECK (index_score      BETWEEN 0 AND 100),
+            economic         INTEGER CHECK (economic         BETWEEN 0 AND 100),
+            human_capital    INTEGER CHECK (human_capital    BETWEEN 0 AND 100),
+            connectedness    INTEGER CHECK (connectedness    BETWEEN 0 AND 100),
+            governance       INTEGER CHECK (governance       BETWEEN 0 AND 100),
+            market_potential INTEGER CHECK (market_potential BETWEEN 0 AND 100),
+            detail           TEXT,
+            created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            UNIQUE (country_id, edition_year)
+        )
+    `);
+    await client.query(
+        `CREATE INDEX IF NOT EXISTS idx_gei_editions_year ON gei_country_editions(edition_year)`
+    );
+}
+
+async function migrateEdition(client, { year, file }) {
+    const filePath = path.join(__dirname, '../data', file);
+    const data = JSON.parse(await fs.readFile(filePath, 'utf8'));
+
+    console.log(`\n=== Edition ${year}  (${file}) ===`);
+
+    // ── 1. Countries (static info + latest scores) AND edition snapshot ───────
+    console.log(`Inserting ${data.countries.length} countries + ${year} edition snapshot...`);
+    const countryIds = {};
+
+    for (const country of data.countries) {
+        const coords = countryCoords[country.country] || [null, null];
+
+        // gei_countries always ends up holding the LAST edition processed (2026)
+        const result = await client.query(
+            `INSERT INTO gei_countries
+             (country, region, income, latitude, longitude,
+              index_score, economic, human_capital, connectedness,
+              governance, market_potential, detail)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
+             ON CONFLICT (country) DO UPDATE SET
+               region           = EXCLUDED.region,
+               income           = EXCLUDED.income,
+               latitude         = EXCLUDED.latitude,
+               longitude        = EXCLUDED.longitude,
+               index_score      = EXCLUDED.index_score,
+               economic         = EXCLUDED.economic,
+               human_capital    = EXCLUDED.human_capital,
+               connectedness    = EXCLUDED.connectedness,
+               governance       = EXCLUDED.governance,
+               market_potential = EXCLUDED.market_potential,
+               detail           = EXCLUDED.detail,
+               updated_at       = CURRENT_TIMESTAMP
+             RETURNING id`,
+            [
+                country.country,
+                country.region,
+                country.income,
+                coords[0],
+                coords[1],
+                country.index_score,
+                country.economic,
+                country.human_capital,
+                country.connectedness,
+                country.governance,
+                country.market_potential,
+                country.detail,
+            ]
+        );
+        const countryId = result.rows[0].id;
+        countryIds[country.country] = countryId;
+
+        // Per-edition snapshot (this is what the Overview year filter reads)
+        await client.query(
+            `INSERT INTO gei_country_editions
+             (country_id, edition_year, index_score, economic, human_capital,
+              connectedness, governance, market_potential, detail)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
+             ON CONFLICT (country_id, edition_year) DO UPDATE SET
+               index_score      = EXCLUDED.index_score,
+               economic         = EXCLUDED.economic,
+               human_capital    = EXCLUDED.human_capital,
+               connectedness    = EXCLUDED.connectedness,
+               governance       = EXCLUDED.governance,
+               market_potential = EXCLUDED.market_potential,
+               detail           = EXCLUDED.detail`,
+            [
+                countryId,
+                year,
+                country.index_score,
+                country.economic,
+                country.human_capital,
+                country.connectedness,
+                country.governance,
+                country.market_potential,
+                country.detail,
+            ]
+        );
+    }
+
+    // ── 2. Country historical scores ──────────────────────────────────────────
+    console.log('Inserting country historical scores...');
+    for (const [countryName, yearlyData] of Object.entries(data.historical)) {
+        const countryId = countryIds[countryName];
+        if (!countryId) continue;
+
+        for (const [yr, score] of Object.entries(yearlyData)) {
+            await client.query(
+                `INSERT INTO gei_historical (country_id, year, index_score)
+                 VALUES ($1, $2, $3)
+                 ON CONFLICT (country_id, year) DO UPDATE SET index_score = EXCLUDED.index_score`,
+                [countryId, parseInt(yr), score]
+            );
+        }
+    }
+
+    // ── 3. Group historical scores (regions + incomes → one table) ────────────
+    console.log('Inserting region historical scores...');
+    for (const [regionName, yearlyData] of Object.entries(data.region_data)) {
+        for (const [yr, score] of Object.entries(yearlyData)) {
+            await client.query(
+                `INSERT INTO gei_group_historical (group_type, group_name, year, avg_score)
+                 VALUES ('region', $1, $2, $3)
+                 ON CONFLICT (group_type, group_name, year) DO UPDATE SET avg_score = EXCLUDED.avg_score`,
+                [regionName, parseInt(yr), score]
+            );
+        }
+    }
+
+    console.log('Inserting income historical scores...');
+    for (const [incomeName, yearlyData] of Object.entries(data.income_data)) {
+        for (const [yr, score] of Object.entries(yearlyData)) {
+            await client.query(
+                `INSERT INTO gei_group_historical (group_type, group_name, year, avg_score)
+                 VALUES ('income', $1, $2, $3)
+                 ON CONFLICT (group_type, group_name, year) DO UPDATE SET avg_score = EXCLUDED.avg_score`,
+                [incomeName, parseInt(yr), score]
+            );
+        }
+    }
+}
+
 async function migrateData() {
     const client = await pool.connect();
 
     try {
-        console.log('Starting GEI migration (v2 schema — 3 tables)...\n');
+        console.log('Starting GEI migration (v3 — multi-edition)...');
         await client.query('BEGIN');
 
-        const data = JSON.parse(
-            await fs.readFile(path.join(__dirname, '../data/gei_data.json'), 'utf8')
-        );
+        await ensureEditionsTable(client);
 
-        // ── 1. Countries (region + income + coords all in one INSERT) ──────────
-        console.log(`Inserting ${data.countries.length} countries...`);
-        const countryIds = {};
-
-        for (const country of data.countries) {
-            const coords = countryCoords[country.country] || [null, null];
-            const result = await client.query(
-                `INSERT INTO gei_countries
-                 (country, region, income, latitude, longitude,
-                  index_score, economic, human_capital, connectedness,
-                  governance, market_potential, detail)
-                 VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
-                 ON CONFLICT (country) DO UPDATE SET
-                   region           = EXCLUDED.region,
-                   income           = EXCLUDED.income,
-                   latitude         = EXCLUDED.latitude,
-                   longitude        = EXCLUDED.longitude,
-                   index_score      = EXCLUDED.index_score,
-                   economic         = EXCLUDED.economic,
-                   human_capital    = EXCLUDED.human_capital,
-                   connectedness    = EXCLUDED.connectedness,
-                   governance       = EXCLUDED.governance,
-                   market_potential = EXCLUDED.market_potential,
-                   detail           = EXCLUDED.detail,
-                   updated_at       = CURRENT_TIMESTAMP
-                 RETURNING id`,
-                [
-                    country.country,
-                    country.region,
-                    country.income,
-                    coords[0],
-                    coords[1],
-                    country.index_score,
-                    country.economic,
-                    country.human_capital,
-                    country.connectedness,
-                    country.governance,
-                    country.market_potential,
-                    country.detail,
-                ]
-            );
-            countryIds[country.country] = result.rows[0].id;
-        }
-
-        // ── 2. Country historical scores ──────────────────────────────────────
-        console.log('Inserting country historical scores...');
-        for (const [countryName, yearlyData] of Object.entries(data.historical)) {
-            const countryId = countryIds[countryName];
-            if (!countryId) continue;
-
-            for (const [year, score] of Object.entries(yearlyData)) {
-                await client.query(
-                    `INSERT INTO gei_historical (country_id, year, index_score)
-                     VALUES ($1, $2, $3)
-                     ON CONFLICT (country_id, year) DO UPDATE SET index_score = EXCLUDED.index_score`,
-                    [countryId, parseInt(year), score]
-                );
-            }
-        }
-
-        // ── 3. Group historical scores (regions + incomes → one table) ────────
-        console.log('Inserting region historical scores...');
-        for (const [regionName, yearlyData] of Object.entries(data.region_data)) {
-            for (const [year, score] of Object.entries(yearlyData)) {
-                await client.query(
-                    `INSERT INTO gei_group_historical (group_type, group_name, year, avg_score)
-                     VALUES ('region', $1, $2, $3)
-                     ON CONFLICT (group_type, group_name, year) DO UPDATE SET avg_score = EXCLUDED.avg_score`,
-                    [regionName, parseInt(year), score]
-                );
-            }
-        }
-
-        console.log('Inserting income historical scores...');
-        for (const [incomeName, yearlyData] of Object.entries(data.income_data)) {
-            for (const [year, score] of Object.entries(yearlyData)) {
-                await client.query(
-                    `INSERT INTO gei_group_historical (group_type, group_name, year, avg_score)
-                     VALUES ('income', $1, $2, $3)
-                     ON CONFLICT (group_type, group_name, year) DO UPDATE SET avg_score = EXCLUDED.avg_score`,
-                    [incomeName, parseInt(year), score]
-                );
-            }
+        // Oldest → newest. Last one (2026) becomes the "current" data in gei_countries.
+        for (const edition of EDITIONS) {
+            await migrateEdition(client, edition);
         }
 
         await client.query('COMMIT');
-        console.log('\n✓ GEI migration complete! (7 tables → 3 tables)');
+
+        // Quick sanity report
+        const check = await client.query(
+            `SELECT edition_year, COUNT(*) AS countries
+             FROM gei_country_editions
+             GROUP BY edition_year
+             ORDER BY edition_year DESC`
+        );
+        console.log('\n✓ GEI migration complete!');
+        check.rows.forEach(r =>
+            console.log(`   Edition ${r.edition_year}: ${r.countries} countries`)
+        );
 
     } catch (error) {
         await client.query('ROLLBACK');

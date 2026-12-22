@@ -206,6 +206,21 @@ body.access-standard .nav-item[data-requires="pro"] {
 .hero-stat-lbl { font-size:10px; font-weight:500; color:rgba(255,255,255,0.55); margin-top:3px; }
 .hero-stat-div { width:1px; height:36px; background:rgba(255,255,255,0.15); flex-shrink:0; }
 
+/* Building artwork (white, translucent, texture kept) */
+.hero-building {
+  position:absolute; right:24px; bottom:0; z-index:1;
+  height:100%; max-height:300px; width:auto; max-width:48%;
+  object-fit:contain; object-position:right bottom;
+  /* greyscale + lift keeps the tonal texture; screen blend makes dark
+     tones melt into the banner while light tones glow white */
+  filter:grayscale(1) brightness(2) contrast(0.9);
+  mix-blend-mode:screen;
+  opacity:0.30;
+  -webkit-mask-image:linear-gradient(to right, transparent 0%, #000 35%);
+          mask-image:linear-gradient(to right, transparent 0%, #000 35%);
+  pointer-events:none; user-select:none;
+}
+
 /* Decoration */
 .hero-decoration {
   position:absolute; right:0; top:0; bottom:0; width:280px; overflow:hidden; z-index:1;
@@ -286,27 +301,31 @@ body.access-standard .nav-item[data-requires="pro"] {
   50% { transform: translate(-50%, -50%) rotate(-1deg) scale(1.05); }
 }
 
-/* Reduce opacity on mobile for better performance and visibility */
+/* Mobile artwork: fixed + kept inside the screen so it can't widen the page */
 @media (max-width: 768px) {
+  .bg-artwork { position: fixed; max-width: 45vw; }
+
   .bg-artwork-main {
     width: clamp(200px, 25vw, 200px);
     opacity: 1;
     top: 15%;
-    right: 1%;
+    right: 24px;
+    left: auto;
   }
-  
+
   .bg-artwork-secondary {
     width: clamp(200px, 25vw, 200px);
     opacity: 1;
     top: 45%;
-    left: 1%;
+    left: 24px;
   }
-  
+
   .bg-artwork-third {
     width: clamp(130px, 28vw, 150px);
     top: 75%;
     opacity: 1;
-    right:1%;
+    right: 24px;
+    left: auto;
   }
 }
 
@@ -365,15 +384,30 @@ body.access-standard .nav-item[data-requires="pro"] {
 .report-cover-btn:hover { background:#fff; transform:scale(1.03); }
 
 /* Badges on covers */
+/* Bookmark ribbon: hangs from the top edge of the cover.
+   Shape lives on ::before so the drop-shadow isn't clipped away. */
 .year-badge {
-  position:absolute; top:12px; right:12px;
-  background:var(--glass); color:var(--text-dark); backdrop-filter:blur(6px);
-  font-size:11px; font-weight:800; padding:4px 11px; border-radius:10px;
-  letter-spacing:0.5px;
+  position:absolute; top:-2px; right:16px; z-index:3;
+  width:42px; padding:12px 0 20px;
+  text-align:center; color:#fff;
+  font-size:11px; font-weight:800; letter-spacing:0.4px; line-height:1;
+  filter:drop-shadow(0 4px 6px rgba(13,52,96,0.30));
+  pointer-events:none;
 }
-.year-badge.new {
-  background:var(--glass);
+.year-badge::before {
+  content:''; position:absolute; inset:0; z-index:-1;
+  background:var(--grad-main);               /* same as .report-read-btn */
+  clip-path:polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
 }
+/* Soft inner highlight so it reads like a ribbon, not a flat tab */
+.year-badge::after {
+  content:''; position:absolute; top:0; bottom:9px; left:0; width:35%; z-index:-1;
+  background:linear-gradient(90deg, rgba(255,255,255,0.18), rgba(255,255,255,0));
+  clip-path:polygon(0 0, 100% 0, 100% 100%, 0 calc(100% + 9px));
+}
+.year-badge.annual::before { background:linear-gradient(135deg,#1a9b5f,#1a6bb5); }
+.year-badge.global::before { background:linear-gradient(135deg,#6c4be8,#1a6bb5); }
+.year-badge.new { padding-top:12px; }
 .featured-badge {
   position:absolute; top:12px; left:12px;
   background:linear-gradient(135deg,#f5c518,#e09000);
@@ -594,6 +628,7 @@ body.access-standard .nav-item[data-requires="pro"] {
   .hero-banner { margin:14px 16px 0; padding:24px 22px; }
   .hero-title { font-size:22px; }
   .hero-decoration { display:none; }
+  .hero-building { opacity:0.14; max-width:70%; }
   .top-nav { display:none; }
   .search-box input { width:110px; }
 }
@@ -601,4 +636,15 @@ body.access-standard .nav-item[data-requires="pro"] {
   .hero-stats { gap:0; }
   .hero-stat { padding:0 12px; }
   .hero-stat-num { font-size:20px; }
+}
+
+
+/* Mobile overflow safety net */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+canvas { max-width: 100%; }
+#app { overflow-x: clip; }   /* clip, not hidden, so the sticky top bar keeps working */
+
+@media (max-width: 768px) {
+  .main, .page, .glass-card, .kpi-card { min-width: 0; max-width: 100%; }
+  .filter-select { font-size: 16px; }  /* stops iPhone auto-zooming on dropdowns */
 }

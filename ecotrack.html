@@ -7,17 +7,19 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
 <link rel="stylesheet" href="css/ecotrack.css">
+<link rel="stylesheet" href="css/sidebar-art.css">
 <link rel="stylesheet" href="css/logout.css">
 <link rel="icon" type="image/x-icon" href="images/favicon.ico">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<!-- Sankey chart plugin (renders "flow" diagrams on top of Chart.js) -->
-<script src="https://cdn.jsdelivr.net/npm/chartjs-chart-sankey@0.13.0/dist/chartjs-chart-sankey.min.js"></script>
+<!-- Sankey: d3 + d3-sankey (custom SVG, Flourish-style) -->
+<script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/d3-sankey@0.12.3/dist/d3-sankey.min.js"></script>
 <!-- Treemap chart plugin -->
 <!-- Data label plugin, used selectively (off by default) to label individual bubbles/segments -->
 <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels@2.2.0/dist/chartjs-plugin-datalabels.min.js"></script>
 </head>
-<body>
+<body class="has-filters">
 <!-- LOADER -->
 <div class="loader-overlay" id="loader">
   <div class="loader-spinner"></div>
@@ -28,7 +30,8 @@
 <img src="images/artwork_1.png" alt="" class="bg-artwork bg-artwork-third">
 <img src="images/artwork_2.png" alt="" class="bg-artwork bg-artwork-secondary">
 <div id="app">
-<div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
+  <div class="filter-backdrop" id="filterBackdrop" onclick="closeFilterSheet()"></div>
   <!-- logout modal -->
   <div class="logout-overlay" id="logoutOverlay" onclick="LogoutModal.close()">
     <div class="logout-modal" onclick="event.stopPropagation()">
@@ -162,6 +165,7 @@
       <button class="mobile-menu-btn" id="mobileMenuBtn" onclick="toggleMobileSidebar()" aria-label="Menu">
         <span></span><span></span><span></span>
       </button>
+      
       <div class="topbar-title">Ecosystem <span>Builder</span> Tracking</div>
       <nav class="top-nav" id="topNav" role="navigation" aria-label="Page navigation">
         <button class="top-nav-item active" onclick="showPage('fundraising')" data-page="fundraising">
@@ -185,6 +189,16 @@
           Indicators
         </button>
       </nav>
+
+      <div class="topbar-right">
+        <button class="filter-toggle-btn" id="mobileFilterBtn" onclick="openCurrentPageFilterSheet()" aria-label="Filters" aria-haspopup="dialog" aria-expanded="false">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/>
+          </svg>
+          <span class="filter-toggle-btn-label">Filters</span>
+          <span class="filter-badge" id="filterBadge"></span>
+        </button>
+      </div>
     </div>
     <!-- ══════════════ PAGE: OVERVIEW ══════════════ -->
     <div class="page fade-in" id="page-overview">
@@ -225,19 +239,19 @@
       <div class="grid-2 fade-in stagger-3">
         <div class="glass-card">
           <div class="card-title"><div class="card-title-dot blue"></div>Programmes by Domain</div>
-          <canvas id="domainChart" height="130"></canvas>
+          <div id="domainChart" class="fl-chart"></div>
         </div>
         <div class="glass-card">
           <div class="card-title"><div class="card-title-dot yellow"></div>Programme Status Breakdown</div>
-          <canvas id="statusChart" height="130"></canvas>
+          <div class="status-box"><div><canvas id="statusChart"></canvas></div></div>
         </div>
       </div>
       <div class="glass-card full-width fade-in">
         <div class="card-title"><div class="card-title-dot blue"></div>Programme Flow — Organization → Domain → Status</div>
-        <div class="section-sub" style="margin:-4px 0 8px">Reading left to right · thin/duplicate branches are grouped into "Other" to keep this readable</div>
+        <div class="section-sub" style="margin:-4px 0 8px">Reading left to right · hover a node or ribbon to trace it · thin branches are grouped into "Other"</div>
         <div class="chart-scroll-wrap">
           <div class="chart-scroll-inner sankey-inner">
-            <canvas id="flowSankeyChart" height="150"></canvas>
+            <div class="flow-sankey" id="flowSankey"></div>
           </div>
         </div>
       </div>
@@ -261,28 +275,35 @@
     <div class="page active fade-in" id="page-fundraising">
       <div class="section-title"><span>Fundraising</span> &amp; Funding Map</div>
       <div class="section-sub">Estimated funding flows by geography · Province colour gradient = allocated funding</div>
-      <div class="filters-row">
-        <div class="filter-group">
-          <div class="filter-label">Domain</div>
-          <select class="filter-select" id="fr-filter-domain" onchange="applyFundraisingFilters()"><option value="">All Domains</option></select>
+      <div class="filter-sheet" id="fr-sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <span>Filters</span>
+          <button type="button" class="sheet-close" onclick="closeFilterSheet()">✕</button>
         </div>
-        <div class="filter-group">
-          <div class="filter-label">Status</div>
-          <select class="filter-select" id="fr-filter-status" onchange="applyFundraisingFilters()">
-            <option value="">All Statuses</option>
-            <option value="Ongoing">Ongoing</option>
-            <option value="Planned">Planned</option>
-            <option value="Completed">Completed</option>
-            <option value="Paused">Paused</option>
-          </select>
+        <div class="filters-row">
+          <div class="filter-group">
+            <div class="filter-label">Domain</div>
+            <select class="filter-select" id="fr-filter-domain" onchange="applyFundraisingFilters()"><option value="">All Domains</option></select>
+          </div>
+          <div class="filter-group">
+            <div class="filter-label">Status</div>
+            <select class="filter-select" id="fr-filter-status" onchange="applyFundraisingFilters()">
+              <option value="">All Statuses</option>
+              <option value="Ongoing">Ongoing</option>
+              <option value="Planned">Planned</option>
+              <option value="Completed">Completed</option>
+              <option value="Paused">Paused</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <div class="filter-label">Organization</div>
+            <select class="filter-select" id="fr-filter-org" onchange="applyFundraisingFilters()"><option value="">All Organizations</option></select>
+          </div>
         </div>
-        <div class="filter-group">
-          <div class="filter-label">Organization</div>
-          <select class="filter-select" id="fr-filter-org" onchange="applyFundraisingFilters()"><option value="">All Organizations</option></select>
-        </div>
-        <div class="filter-group">
-          <div class="filter-label">&nbsp;</div>
-          <button class="filter-btn" onclick="resetFundraisingFilters()">↺ Reset</button>
+        <div class="sheet-foot">
+          <button type="button" class="filter-btn filter-btn-ghost" data-filter-reset onclick="resetFundraisingFilters()">↺ Reset</button>
+          <button type="button" class="filter-btn" onclick="closeFilterSheet()">Show results</button>
         </div>
       </div>
       <div class="kpi-grid fade-in stagger-1">
@@ -317,7 +338,7 @@
           <div class="map-stage">
             <div id="funding-map"></div>
             <div class="map-overlay map-tl">
-              <div class="map-chip"><small>Total mapped funding</small><b id="map-chip-total">—</b><span id="map-chip-meta"></span></div>
+              <div class="map-chip"><small id="map-chip-label">Total mapped funding</small><b id="map-chip-total">—</b><span id="map-chip-meta"></span><button type="button" class="map-chip-go" id="map-chip-go" hidden>View details ↓</button></div>
             </div>
             <div class="map-overlay map-tr">
               <div class="map-seg"><button class="active" data-metric="funding">Funding</button><button data-metric="count">Programmes</button></div>
@@ -331,8 +352,12 @@
               </div>
             </div>
           </div>
-          <aside class="map-panel" id="map-panel"></aside>
         </div>
+      </div>
+      <!-- Province insights: separate section, filters itself when a province is clicked on the map -->
+      <div class="glass-card full-width fade-in" id="province-insights">
+        <div class="card-title"><div class="card-title-dot blue"></div>Province Insights</div>
+        <div class="pv" id="map-panel"></div>
       </div>
       <div class="grid-2 fade-in stagger-3">
         <div class="glass-card">
@@ -354,25 +379,16 @@
           <canvas id="domainFundingPolarChart" height="130"></canvas>
         </div>
       </div>
-      <div class="glass-card full-width fade-in">
-        <div class="card-title"><div class="card-title-dot green"></div>Funding Ranked by Province</div>
-        <div class="table-container" style="max-height:340px;overflow-y:auto">
-          <table class="data-table">
-            <thead><tr><th>#</th><th>Province</th><th>Programmes</th><th>Estimated Funding</th></tr></thead>
-            <tbody id="province-table-body"></tbody>
-          </table>
-        </div>
-      </div>
     </div>
     <!-- ══════════════ PAGE: ORGANIZATIONS ══════════════ -->
     <div class="page fade-in" id="page-organizations">
       <div class="section-title"><span>Ecosystem Builder</span> Directory</div>
-      <div class="section-sub">Participating organizations from the EBN one to one consultations · Click a card for engagement details</div>
-      <div class="org-grid" id="org-grid"></div>
+      <div class="section-sub">Participating organizations from the EBN one to one consultations · Select an organization for engagement details</div>
+      <div class="org-dir" id="org-grid"></div>
       <div class="glass-card full-width fade-in" style="margin-top:13px">
         <div class="card-title"><div class="card-title-dot blue"></div>Organization Impact — Programmes × Funding × Reach</div>
-        <div class="section-sub" style="margin:-4px 0 8px">Ranked by disclosed funding · label shows programmes tracked &amp; provinces reached</div>
-        <canvas id="orgImpactChart" height="150"></canvas>
+        <div class="section-sub" style="margin:-4px 0 8px">Bigger, darker circles mean more disclosed funding · hover or tap for details</div>
+        <div id="orgImpactChart" class="fl-chart"></div>
       </div>
       <div class="glass-card full-width fade-in" style="margin-top:13px">
         <div class="card-title"><div class="card-title-dot yellow"></div>Reporting Responsibility, Frequency &amp; Platform Use</div>
@@ -385,50 +401,57 @@
     <div class="page fade-in" id="page-programmes">
       <div class="section-title"><span>Programme</span> Directory</div>
       <div class="section-sub">Output indicator level records = name, funding, timeline, domains, geography, status &amp; disaggregation</div>
-      <div class="filters-row" style="margin-bottom:14px">
-      <div class="filter-group">
-        <div class="filter-label">Domain</div>
-        <select class="filter-select" id="pg-filter-domain" onchange="setDomainTab(this.value)" style="min-width:180px">
-          <option value="">All Domains</option>
-          <option value="Agribusiness">Agribusiness</option>
-          <option value="Digital Economy & Fintech">Digital & Fintech</option>
-          <option value="Tourism & Hospitality">Tourism</option>
-          <option value="Manufacturing & Light Industry">Manufacturing</option>
-          <option value="Green & Climate-Smart Business">Green Business</option>
-          <option value="Women Economic Empowerment">Women's Empowerment</option>
-          <option value="Handicraft & Creative Industry">Handicraft</option>
-          <option value="Food Processing">Food Processing</option>
-          <option value="Financial Services & Access to Finance">Finance Access</option>
-          <option value="Renewable Energy">Renewable Energy</option>
-        </select>
-      </div>
-  <div class="filter-group">
-    <div class="filter-label">Search Programme</div>
-    <input type="text" class="filter-select" id="pg-filter-search" placeholder="Type programme name..." oninput="applyProgrammeFilters()" style="min-width:200px;background-image:none;padding-right:11px">
-  </div>
-</div>
-      <div class="filters-row">
-        <div class="filter-group">
-          <div class="filter-label">Organization</div>
-          <select class="filter-select" id="pg-filter-org" onchange="applyProgrammeFilters()"><option value="">All Organizations</option></select>
+      <div class="filter-sheet" id="pg-sheet">
+        <div class="sheet-handle"></div>
+        <div class="sheet-head">
+          <span>Filters</span>
+          <button type="button" class="sheet-close" onclick="closeFilterSheet()">✕</button>
         </div>
-        <div class="filter-group">
-          <div class="filter-label">Status</div>
-          <select class="filter-select" id="pg-filter-status" onchange="applyProgrammeFilters()">
-            <option value="">All Statuses</option>
-            <option value="Ongoing">Ongoing</option>
-            <option value="Planned">Planned</option>
-            <option value="Completed">Completed</option>
-            <option value="Paused">Paused</option>
-          </select>
+        <div class="filters-row" style="margin-bottom:14px">
+          <div class="filter-group">
+            <div class="filter-label">Domain</div>
+            <select class="filter-select" id="pg-filter-domain" onchange="setDomainTab(this.value)" style="min-width:180px">
+              <option value="">All Domains</option>
+              <option value="Agribusiness">Agribusiness</option>
+              <option value="Digital Economy & Fintech">Digital & Fintech</option>
+              <option value="Tourism & Hospitality">Tourism</option>
+              <option value="Manufacturing & Light Industry">Manufacturing</option>
+              <option value="Green & Climate-Smart Business">Green Business</option>
+              <option value="Women Economic Empowerment">Women's Empowerment</option>
+              <option value="Handicraft & Creative Industry">Handicraft</option>
+              <option value="Food Processing">Food Processing</option>
+              <option value="Financial Services & Access to Finance">Finance Access</option>
+              <option value="Renewable Energy">Renewable Energy</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <div class="filter-label">Search Programme</div>
+            <input type="text" class="filter-select" id="pg-filter-search" placeholder="Type programme name..." oninput="applyProgrammeFilters()" style="min-width:200px;background-image:none;padding-right:11px">
+          </div>
         </div>
-        <div class="filter-group">
-          <div class="filter-label">Geography</div>
-          <select class="filter-select" id="pg-filter-geo" onchange="applyProgrammeFilters()"><option value="">All Provinces</option></select>
+        <div class="filters-row">
+          <div class="filter-group">
+            <div class="filter-label">Organization</div>
+            <select class="filter-select" id="pg-filter-org" onchange="applyProgrammeFilters()"><option value="">All Organizations</option></select>
+          </div>
+          <div class="filter-group">
+            <div class="filter-label">Status</div>
+            <select class="filter-select" id="pg-filter-status" onchange="applyProgrammeFilters()">
+              <option value="">All Statuses</option>
+              <option value="Ongoing">Ongoing</option>
+              <option value="Planned">Planned</option>
+              <option value="Completed">Completed</option>
+              <option value="Paused">Paused</option>
+            </select>
+          </div>
+          <div class="filter-group">
+            <div class="filter-label">Geography</div>
+            <select class="filter-select" id="pg-filter-geo" onchange="applyProgrammeFilters()"><option value="">All Provinces</option></select>
+          </div>
         </div>
-        <div class="filter-group">
-          <div class="filter-label">&nbsp;</div>
-          <button class="filter-btn" onclick="resetProgrammeFilters()">↺ Reset</button>
+        <div class="sheet-foot">
+          <button type="button" class="filter-btn filter-btn-ghost" data-filter-reset onclick="resetProgrammeFilters()">↺ Reset</button>
+          <button type="button" class="filter-btn" onclick="closeFilterSheet()">Show results</button>
         </div>
       </div>
       <div class="grid-2 fade-in">
@@ -439,8 +462,8 @@
         </div>
         <div class="glass-card">
           <div class="card-title"><div class="card-title-dot green"></div>Funding Footprint by Domain</div>
-          <div class="section-sub" style="margin:-4px 0 8px">Ranked by disclosed funding</div>
-          <canvas id="domainFundingRankChart" height="140"></canvas>
+          <div class="section-sub" style="margin:-4px 0 8px">Disclosed funding flowing between organizations and domains · hover or tap an arc</div>
+          <div id="domainFundingRankChart" class="fl-chart"></div>
         </div>
       </div>
       <div class="glass-card full-width fade-in">
@@ -546,8 +569,8 @@
         </div>
         <div class="glass-card">
           <div class="card-title"><div class="card-title-dot green"></div>Outcome Readiness by Organization</div>
-          <div class="section-sub" style="margin:-4px 0 8px">Average % of outcome indicators tracked or partially tracked</div>
-          <canvas id="outcomeReadinessChart" height="120"></canvas>
+          <div class="section-sub" style="margin:-4px 0 8px">Average % of outcome indicators tracked (partial counts half) · bigger circle = more ready</div>
+          <div id="outcomeReadinessChart" class="fl-chart"></div>
         </div>
       </div>
       <div class="glass-card full-width fade-in">

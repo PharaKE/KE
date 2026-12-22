@@ -580,6 +580,7 @@ function exportUsersCSV() {
 ═══════════════════════════════════════════════════════════════════ */
 let _geiData = [];
 let _snaData = [];
+let _geiEditions = {};      // NEW
 let _geiHistRows = [];    // ← ADD THIS
 let _geiGroupRows = [];   // ← ADD THIS
 
@@ -594,6 +595,14 @@ async function loadGEIData() {
     ]);
 
     _geiData = gei.countries || [];
+    _geiEditions = gei.editions || {};
+    const ySel = document.getElementById('gei-edition-year');
+    if (ySel) {
+      const years = gei.edition_years || [];
+      const prev = ySel.value;
+      ySel.innerHTML = years.map(y => `<option value="${y}">${y}</option>`).join('');
+      ySel.value = years.includes(prev) ? prev : (years[0] || '');
+    }
     _snaData = Array.isArray(sna) ? sna : [];
     const latestYear = snaYears.years?.[0] || '—';
 
@@ -613,11 +622,17 @@ async function loadGEIData() {
   }
 }
 
+function getGEIRowsForYear() {
+  const y = document.getElementById('gei-edition-year')?.value;
+  const base = Object.fromEntries(_geiData.map(c => [c.country, c]));
+  return (_geiEditions[y] || _geiData).map(r => ({ ...base[r.country], ...r }));
+}
+
 
 function renderGEITable(filter = '') {
   const rows = filter
-    ? _geiData.filter(c => (c.country + c.region + c.income).toLowerCase().includes(filter))
-    : _geiData;
+    ? getGEIRowsForYear().filter(c => (c.country + c.region + c.income).toLowerCase().includes(filter))
+    : getGEIRowsForYear();
 
   const scoreClass = s => s >= 70 ? 'score-high' : s >= 45 ? 'score-mid' : 'score-low';
 
@@ -706,9 +721,10 @@ function renderGEIGroupTable(rows) {
 }
 
 function openEditGEICountry(country) {
-  const c = _geiData.find(x => x.country === country);
+  const c = getGEIRowsForYear().find(x => x.country === country);
+  
   if (!c) return;
-  openModal(`Edit Country — ${escapeHtml(c.country)}`, `
+  openModal(`Edit Country — ${escapeHtml(c.country)} (${document.getElementById('gei-edition-year').value})`, `
     <div class="form-grid">
       <div class="form-group"><label class="form-label">Country</label><input class="form-input" id="ec-country" value="${escapeHtml(c.country || '')}" disabled style="opacity:0.6"></div>
       <div class="form-group"><label class="form-label">Region</label><input class="form-input" id="ec-region" value="${escapeHtml(c.region || '')}"></div>
@@ -727,6 +743,7 @@ function openEditGEICountry(country) {
       await apiCall(`/admin/gei/countries/${encodeURIComponent(country)}`, {
         method: 'PUT',
         body: JSON.stringify({
+          edition_year:     document.getElementById('gei-edition-year').value,
           region:           document.getElementById('ec-region').value.trim(),
           income:           document.getElementById('ec-income').value.trim(),
           index_score:      parseInt(document.getElementById('ec-score').value) || null,
@@ -1694,7 +1711,7 @@ function downloadTemplate(tableName) {
     gei_countries: {
       filename: 'gei_countries_template.csv',
       headers: ['country', 'region', 'income', 'index_score', 'economic', 'human_capital', 'connectedness', 'governance', 'market_potential'],
-      example: ['Cambodia', 'Southeast Asia', 'Lower middle income', '58.5', '65.2', '48.3', '52.1', '61.4', '54.7']
+      example: ['Cambodia', 'East Asia & Pacific', 'Lower middle income', '58.5', '65.2', '48.3', '52.1', '61.4', '54.7']
     },
     gei_historical: {
       filename: 'gei_historical_template.csv',
@@ -1767,6 +1784,7 @@ async function uploadGEICSV() {
   const fd = new FormData();
   fd.append('file', file);
   fd.append('type', 'gei_countries');
+  fd.append('year', document.getElementById('gei-upload-year').value);
   try {
     const result = await apiUpload('/admin/upload-csv-table', fd);
     showToast(`GEI Countries: ${result.inserted} rows inserted/updated`);

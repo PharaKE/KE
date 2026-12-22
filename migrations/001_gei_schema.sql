@@ -75,4 +75,20 @@ CREATE TABLE IF NOT EXISTS gei_group_historical (
 CREATE INDEX IF NOT EXISTS idx_gei_group_historical_type_name ON gei_group_historical(group_type, group_name);
 CREATE INDEX IF NOT EXISTS idx_gei_group_historical_year      ON gei_group_historical(year);
 
+CREATE TABLE IF NOT EXISTS gei_country_editions (
+    id               SERIAL PRIMARY KEY,
+    country_id       INTEGER NOT NULL REFERENCES gei_countries(id) ON DELETE CASCADE,
+    edition_year     INTEGER NOT NULL,
+    index_score      INTEGER CHECK (index_score      BETWEEN 0 AND 100),
+    economic         INTEGER CHECK (economic         BETWEEN 0 AND 100),
+    human_capital    INTEGER CHECK (human_capital    BETWEEN 0 AND 100),
+    connectedness    INTEGER CHECK (connectedness    BETWEEN 0 AND 100),
+    governance       INTEGER CHECK (governance       BETWEEN 0 AND 100),
+    market_potential INTEGER CHECK (market_potential BETWEEN 0 AND 100),
+    detail           TEXT,
+    created_at       TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (country_id, edition_year)
+);
+CREATE INDEX IF NOT EXISTS idx_gei_editions_year ON gei_country_editions(edition_year);
+
 COMMIT;

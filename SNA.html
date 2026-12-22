@@ -7,10 +7,12 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/SNA.css">
 <link rel="stylesheet" href="css/logout.css">
+<link rel="stylesheet" href="css/sidebar-art.css">
 <link rel="icon" type="image/x-icon" href="images/favicon.ico">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
 </head>
 <body>
 
@@ -212,27 +214,25 @@
       <div class="fade-in stagger-2">
         <div class="glass-card full-width">
           <div class="card-title"><div class="card-title-dot blue"></div>City-by-City Breakdown</div>
-          <div class="snm-shell">
-            <div class="snm-stage">
-              <div id="cambodia-map"></div>
-              <div class="snm-overlay snm-tl">
-                <div class="snm-chip"><small>Entrepreneurs surveyed</small><b id="snm-chip-total">—</b><span id="snm-chip-meta"></span></div>
-              </div>
-              <div class="snm-overlay snm-tr">
-                <div class="snm-seg"><button class="active" data-metric="total">Entrepreneurs</button><button data-metric="mentor">Mentored</button><button data-metric="funded">Funded</button></div>
-                <button class="snm-reset" id="snm-reset" title="Reset view">⤢</button>
-              </div>
-              <div class="snm-overlay snm-bl">
-                <div class="snm-legend">
-                  <div class="snm-legend-title" id="snm-legend-title">Entrepreneurs</div>
-                  <div class="snm-legend-grad"></div>
-                  <div class="snm-legend-labels"><span id="snm-legend-min">0</span><span id="snm-legend-max">—</span></div>
-                  <div class="snm-legend-none"><i></i>No survey data yet</div>
-                </div>
+          <div class="snm-toolbar">
+            <div class="snm-seg"><button class="active" data-metric="total">Entrepreneurs</button><button data-metric="mentor">Mentored</button><button data-metric="funded">Funded</button></div>
+            <button class="snm-reset" id="snm-reset" title="Reset view">⤢ <span>Reset view</span></button>
+          </div>
+          <div class="snm-stage">
+            <div id="cambodia-map"></div>
+            <div class="snm-overlay snm-tl">
+              <div class="snm-chip"><small>Entrepreneurs surveyed</small><b id="snm-chip-total">—</b><span id="snm-chip-meta"></span></div>
+            </div>
+            <div class="snm-overlay snm-bl">
+              <div class="snm-legend">
+                <div class="snm-legend-title" id="snm-legend-title">Entrepreneurs</div>
+                <div class="snm-legend-grad"></div>
+                <div class="snm-legend-labels"><span id="snm-legend-min">0</span><span id="snm-legend-max">—</span></div>
+                <div class="snm-legend-none"><i></i>No survey data yet</div>
               </div>
             </div>
-            <aside class="snm-panel" id="snm-panel"></aside>
           </div>
+          <section class="snd" id="snm-panel" aria-live="polite"></section>
         </div>
       </div>
 
@@ -256,7 +256,7 @@
         </div>
         <div class="glass-card">
           <div class="card-title"><div class="card-title-dot blue"></div>Network Engagement by City</div>
-          <div class="chart-wrap"><canvas id="networkEngagementChart"></canvas></div>
+          <div class="chart-wrap tall"><canvas id="networkEngagementChart"></canvas></div>
         </div>
       </div>
 
@@ -428,7 +428,10 @@
       <div class="grid-2 fade-in stagger-2">
         <div class="glass-card">
           <div class="card-title"><div class="card-title-dot green"></div>Mentorship Benefits — Overall</div>
-          <div class="chart-wrap tall"><canvas id="mentorBenefitChart"></canvas></div>
+          <div class="bubble-layout">
+            <div class="chart-wrap tall bubble-wrap" id="mentorBenefitChart"></div>
+            <div class="bubble-legend" id="mentorBenefitLegend"></div>
+          </div>
         </div>
         <div class="glass-card">
           <div class="card-title"><div class="card-title-dot blue"></div>Mentorship Benefits — By City</div>
@@ -438,7 +441,8 @@
 
       <div class="glass-card full-width fade-in">
         <div class="card-title"><div class="card-title-dot yellow"></div>Mentorship vs Peer Exchange vs Funding — City Comparison</div>
-        <div class="chart-wrap"><canvas id="networkCompareChart"></canvas></div>
+        <div class="chart-wrap tall chord-wrap" id="networkCompareChart"></div>
+        <div class="chord-legend" id="networkCompareLegend"></div>
       </div>
 
       <div class="grid-2 fade-in">

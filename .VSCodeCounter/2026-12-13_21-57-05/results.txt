@@ -1,0 +1,103 @@
+Date : 2026-12-13 21:57:05
+Directory : c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2
+Total : 63 files,  49581 codes, 2189 comments, 3116 blanks, all 54886 lines
+
+Languages
++------------------+------------+------------+------------+------------+------------+
+| language         | files      | code       | comment    | blank      | total      |
++------------------+------------+------------+------------+------------+------------+
+| JSON             |          6 |     20,228 |          0 |          2 |     20,230 |
+| JavaScript       |         17 |     12,487 |        897 |      1,550 |     14,934 |
+| PostCSS          |         14 |      9,968 |        835 |        972 |     11,775 |
+| HTML             |         12 |      5,481 |        254 |        398 |      6,133 |
+| MS SQL           |          6 |        793 |        152 |         70 |      1,015 |
+| Python           |          1 |        342 |         47 |         62 |        451 |
+| Markdown         |          3 |        175 |          0 |         57 |        232 |
+| YAML             |          1 |         77 |          4 |          5 |         86 |
+| pip requirements |          2 |         22 |          0 |          0 |         22 |
+| Ignore           |          1 |          8 |          0 |          0 |          8 |
++------------------+------------+------------+------------+------------+------------+
+
+Directories
++----------------------------------------------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| path                                                                                                                                         | files      | code       | comment    | blank      | total      |
++----------------------------------------------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+| .                                                                                                                                            |         63 |     49,581 |      2,189 |      3,116 |     54,886 |
+| . (Files)                                                                                                                                    |         21 |      8,707 |        258 |        462 |      9,427 |
+| backend                                                                                                                                      |          3 |      3,115 |        273 |        455 |      3,843 |
+| css                                                                                                                                          |         14 |      9,968 |        835 |        972 |     11,775 |
+| data                                                                                                                                         |          3 |     17,273 |          0 |          0 |     17,273 |
+| js                                                                                                                                           |         13 |      9,232 |        620 |      1,100 |     10,952 |
+| migrations                                                                                                                                   |          6 |        793 |        152 |         70 |      1,015 |
+| scripts                                                                                                                                      |          3 |        493 |         51 |         57 |        601 |
++----------------------------------------------------------------------------------------------------------------------------------------------+------------+------------+------------+------------+------------+
+
+Files
++----------------------------------------------------------------------------------------------------------------------------------------------+------------------+------------+------------+------------+------------+
+| filename                                                                                                                                     | language         | code       | comment    | blank      | total      |
++----------------------------------------------------------------------------------------------------------------------------------------------+------------------+------------+------------+------------+------------+
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\.dockerignore                             | Ignore           |          8 |          0 |          0 |          8 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\GEI.html                                  | HTML             |        686 |         24 |         37 |        747 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\SNA.html                                  | HTML             |        468 |         32 |         43 |        543 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\Setup Instructions.md                     | Markdown         |         41 |          0 |          8 |         49 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\aboutke.html                              | HTML             |        415 |         21 |         32 |        468 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\aboutsc.html                              | HTML             |        354 |         24 |         16 |        394 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\admin.html                                | HTML             |      1,018 |         42 |        101 |      1,161 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\backend\ke_rag_backend.py                 | Python           |        342 |         47 |         62 |        451 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\backend\requirements.txt                  | pip requirements |         11 |          0 |          0 |         11 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\backend\server.js                         | JavaScript       |      2,762 |        226 |        393 |      3,381 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\cambodia-provinces.json                   | JSON             |          1 |          0 |          0 |          1 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\chatbot.html                              | HTML             |        222 |         19 |         31 |        272 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\SNA.css                               | PostCSS          |      1,322 |        108 |        132 |      1,562 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\aboutke.css                           | PostCSS          |        702 |         39 |         59 |        800 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\aboutsc.css                           | PostCSS          |        688 |         26 |         55 |        769 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\admin.css                             | PostCSS          |        752 |         65 |         75 |        892 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\chatbot.css                           | PostCSS          |        565 |         38 |         54 |        657 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\ecotrack.css                          | PostCSS          |      1,298 |        145 |        118 |      1,561 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\gei.css                               | PostCSS          |        898 |        121 |         97 |      1,116 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\index.css                             | PostCSS          |        903 |         53 |         86 |      1,042 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\kumu_eda.css                          | PostCSS          |        510 |         44 |         50 |        604 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\login.css                             | PostCSS          |        461 |         63 |         60 |        584 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\logout.css                            | PostCSS          |        143 |         13 |         23 |        179 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\report.css                            | PostCSS          |        512 |         51 |         56 |        619 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\term.css                              | PostCSS          |        532 |         28 |         34 |        594 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\css\user.css                              | PostCSS          |        682 |         41 |         73 |        796 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\data\SNA_2024_cleaned.json                | JSON             |      8,533 |          0 |          0 |      8,533 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\data\gei_data_2025.json                   | JSON             |          1 |          0 |          0 |          1 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\data\gei_data_2026.json                   | JSON             |      8,739 |          0 |          0 |      8,739 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\docker-compose.yml                        | YAML             |         77 |          4 |          5 |         86 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\dockerizing.md                            | Markdown         |         11 |          0 |          6 |         17 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\ecotrack.html                             | HTML             |        605 |         16 |          2 |        623 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\index.html                                | HTML             |        482 |         20 |         24 |        526 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\SNA.js                                 | JavaScript       |      1,154 |         53 |         79 |      1,286 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\aboutke.js                             | JavaScript       |         44 |         10 |         12 |         66 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\aboutsc.js                             | JavaScript       |         67 |         11 |         18 |         96 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\admin.js                               | JavaScript       |      3,157 |        116 |        261 |      3,534 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\chatbot.js                             | JavaScript       |        727 |         64 |        150 |        941 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\ecotrack.js                            | JavaScript       |      1,630 |        118 |        197 |      1,945 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\gei.js                                 | JavaScript       |        981 |         51 |        112 |      1,144 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\index.js                               | JavaScript       |        418 |         45 |         61 |        524 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\login.js                               | JavaScript       |        340 |         29 |         69 |        438 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\logout.js                              | JavaScript       |         82 |         42 |         17 |        141 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\report.js                              | JavaScript       |        220 |         23 |         37 |        280 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\term.js                                | JavaScript       |         99 |         15 |         17 |        131 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\js\user.js                                | JavaScript       |        313 |         43 |         70 |        426 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\login.html                                | HTML             |        245 |          8 |         38 |        291 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\001_gei_schema.sql             | MS SQL           |         57 |         28 |          9 |         94 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\002_sna_schema.sql             | MS SQL           |        103 |         36 |         11 |        150 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\003_login_schema.sql           | MS SQL           |         44 |         15 |          5 |         64 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\004_chatbot_schema.sql         | MS SQL           |         61 |         27 |         13 |        101 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\005_content_schema.sql         | MS SQL           |        278 |         22 |         11 |        311 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\migrations\006_ecosystem_track_schema.sql | MS SQL           |        250 |         24 |         21 |        295 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\package-lock.json                         | JSON             |      2,913 |          0 |          1 |      2,914 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\package.json                              | JSON             |         41 |          0 |          1 |         42 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\readme.md                                 | Markdown         |        123 |          0 |         43 |        166 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\report.html                               | HTML             |        212 |         11 |         17 |        240 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\requirements.txt                          | pip requirements |         11 |          0 |          0 |         11 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\scripts\migrateGEIData.js                 | JavaScript       |        229 |         26 |         24 |        279 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\scripts\migrateSNAData.js                 | JavaScript       |        220 |         25 |         24 |        269 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\scripts\seed_admin.js                     | JavaScript       |         44 |          0 |          9 |         53 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\term.html                                 | HTML             |        437 |         17 |         35 |        489 |
+| c:\M_E_Research\Startup_Support_System_Main\Web_Deployment\KE IT deployment\ESS_KE_Swisscontact_V2\user.html                                 | HTML             |        337 |         20 |         22 |        379 |
+| Total                                                                                                                                        |                  |     49,581 |      2,189 |      3,116 |     54,886 |
++----------------------------------------------------------------------------------------------------------------------------------------------+------------------+------------+------------+------------+------------+
