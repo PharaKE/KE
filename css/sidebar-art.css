@@ -38,42 +38,74 @@
     url("../images/artwork_2.png"),
     url("../images/artwork_2.png"),
     url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
+    url("../images/artwork_2.png"),
     url("../images/artwork_2.png");
   background-position:
-    -42.6% 0px,
-    50% 0px,
-    142.6% 0px,
-    3.7% 125px,
-    96.3% 125px,
-    -42.6% 250px,
-    50% 250px,
-    142.6% 250px,
-    3.7% 375px,
-    96.3% 375px,
-    -42.6% 500px,
-    50% 500px,
-    142.6% 500px,
-    3.7% 625px,
-    96.3% 625px,
-    -42.6% 750px,
-    50% 750px,
-    142.6% 750px,
-    3.7% 875px,
-    96.3% 875px,
-    -42.6% 1000px,
-    50% 1000px,
-    142.6% 1000px,
-    3.7% 1125px,
-    96.3% 1125px;
+    -42.6% calc(0px + var(--rise)),
+    50% calc(0px + var(--rise)),
+    142.6% calc(0px + var(--rise)),
+    3.7% calc(125px + var(--rise)),
+    96.3% calc(125px + var(--rise)),
+    -42.6% calc(250px + var(--rise)),
+    50% calc(250px + var(--rise)),
+    142.6% calc(250px + var(--rise)),
+    3.7% calc(375px + var(--rise)),
+    96.3% calc(375px + var(--rise)),
+    -42.6% calc(500px + var(--rise)),
+    50% calc(500px + var(--rise)),
+    142.6% calc(500px + var(--rise)),
+    3.7% calc(625px + var(--rise)),
+    96.3% calc(625px + var(--rise)),
+    -42.6% calc(750px + var(--rise)),
+    50% calc(750px + var(--rise)),
+    142.6% calc(750px + var(--rise)),
+    3.7% calc(875px + var(--rise)),
+    96.3% calc(875px + var(--rise)),
+    -42.6% calc(1000px + var(--rise)),
+    50% calc(1000px + var(--rise)),
+    142.6% calc(1000px + var(--rise)),
+    3.7% calc(1125px + var(--rise)),
+    96.3% calc(1125px + var(--rise)),
+    -42.6% calc(1250px + var(--rise)),
+    50% calc(1250px + var(--rise)),
+    142.6% calc(1250px + var(--rise)),
+    3.7% calc(1375px + var(--rise)),
+    96.3% calc(1375px + var(--rise));
   background-repeat: no-repeat;
   background-size: 46% auto;   /* artwork size (% of sidebar width) */
-  opacity: .12;                /* lower = fainter, higher = stronger */
+  opacity: .3;                /* lower = fainter, higher = stronger */
+
+  /* fade out at the top, fade back in at the bottom */
+  -webkit-mask-image: linear-gradient(transparent, #000 15%, #000 85%, transparent);
+          mask-image: linear-gradient(transparent, #000 15%, #000 85%, transparent);
+  animation: art-rise 10s linear infinite;   /* smaller = faster */
 }
 
 /* Admin page: collapsed sidebar shows a simple small pattern */
 .sidebar.collapsed::before {
   background-image: url("../images/artwork_2.png");
-  background-position: top center;
+  background-position: center var(--rise);
   background-repeat: repeat;
-  background-size: 72px auto;
+  background-size: 72px var(--tile);
+  --tile: 72px;                /* 72 x (image height / image width) */
+  animation: art-rise-small 6s linear infinite;
+}
+
+/* ── Float upward ── */
+@property --rise {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+/* 250px = one full pattern repeat, so the loop has no jump */
+@keyframes art-rise { to { --rise: -250px; } }
+@keyframes art-rise-small { to { --rise: -72px; } }   /* match --tile */
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar::before,
+  .nav-sidebar::before { animation: none; }
 }
