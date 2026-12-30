@@ -1324,3 +1324,6 @@ html { scrollbar-gutter:stable; }      /* page scrollbar appearing can't shift t
   #page-insights .finding-card { padding-right:88px; }
   .finding-art { right:10px; width:66px; height:66px; }
 }
+
+.mob-nav-item { color: var(--text-mid); }
+.mob-nav-item.active { color: var(--green-dark); }

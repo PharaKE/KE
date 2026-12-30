@@ -7,11 +7,11 @@
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/gei.css">
 <link rel="stylesheet" href="css/sidebar-art.css">
-<link rel="stylesheet" href="css/logout.css">
 <link rel="icon" type="image/x-icon" href="images/favicon.ico">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/topojson/3.0.2/topojson.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined" rel="stylesheet">
 </head>
 <body>
 
@@ -30,32 +30,6 @@
 <div class="sidebar-overlay" id="sidebarOverlay" onclick="toggleMobileSidebar()"></div>
 <div class="filter-backdrop" id="filterBackdrop" onclick="closeFilterSheet()"></div>
 
-  <!-- logout model-->
-  <div class="logout-overlay" id="logoutOverlay" onclick="LogoutModal.close()">
-    <div class="logout-modal" onclick="event.stopPropagation()">
-      <div class="logout-modal-icon">
-        <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-          <polyline points="16 17 21 12 16 7"/>
-          <line x1="21" y1="12" x2="9" y2="12"/>
-        </svg>
-      </div>
-      <h3 class="logout-modal-title">Sign Out?</h3>
-      <p class="logout-modal-text">Are you sure you want to sign out of the platform?</p>
-      <div class="logout-modal-actions">
-        <button class="logout-btn-cancel" onclick="LogoutModal.close()">Cancel</button>
-        <button class="logout-btn-confirm" onclick="LogoutModal.confirm()">
-          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-            <polyline points="16 17 21 12 16 7"/>
-            <line x1="21" y1="12" x2="9" y2="12"/>
-          </svg>
-          Sign Out
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- SIDEBAR — System / Main Navigation (future systems added here) -->
   <aside class="sidebar" id="sidebar">
     <div class="sidebar-logo">
@@ -69,67 +43,38 @@
       </button>
     </div>
     <nav class="sidebar-nav">
-      <div class="nav-section">Systems</div>
-      <!-- Active system indicator -->
-      <div class="nav-item" onclick="window.location.href='ecotrack.html'">
-        <span class="icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M3 3v18h18"/>
-          <path d="m19 9-5 5-4-4-3 3"/>
-          <circle cx="19" cy="9" r="2"/>
-        </svg>
-        </span>
-        Ecosystem Tracking
+      <div class="nav-section">Entrepreneur Index</div>
+      <div class="nav-item active" data-page="overview" onclick="showPage('overview')">
+        <span class="icon"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px">dashboard</span></span>
+        Overview
       </div>
-      <div class="nav-item active" onclick="window.location.href='GEI.html'">
-        <span class="icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-        </span>
-        Entrepreneur Index
+      <div class="nav-item" data-page="comparison" onclick="showPage('comparison')">
+        <span class="icon"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px">compare_arrows</span></span>
+        Compare
       </div>
-      <div class="nav-item" onclick="window.location.href='SNA.html'">
-        <span class="icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
-        </span>
-        Social Network Analysis
+      <div class="nav-item" data-page="country-detail" onclick="showPage('country-detail')">
+        <span class="icon"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px">flag</span></span>
+        Country
       </div>
-      <div class="nav-item" onclick="window.location.href='report.html'">
-        <span class="icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-        </span>
-        Reports &amp; Research
+      <div class="nav-item" data-page="insights" onclick="showPage('insights')">
+        <span class="icon"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px">lightbulb</span></span>
+        Insights
       </div>
-      <div class="nav-item" onclick="window.location.href='chatbot.html'">
-        <span class="icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        </span>
-        AI Chatbot
+      <div class="nav-item" data-page="cambodia" onclick="showPage('cambodia')">
+        <span class="icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24" width="24" fill="currentColor"><path d="M8,13.65V6h3v7.65l-1.5-1.4L8,13.65Zm5,1.5V2h3V12.15l-3,3ZM3,18.6V10H6v5.6l-3,3Zm0,2.45L9.45,14.6L13,17.65l5.6-5.6H17v-2h5v5H20v-1.6l-6.9,6.9L9.55,17.3L5.8,21.05H3Z"/></svg></span>
+        Cambodia Focus
       </div>
-      <div class="nav-section">Account</div>
-      <div class="nav-item" onclick="window.location.href='user.html'">
-        <span class="icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-        </span>
-        My Profile
-      </div>
-      <div class="nav-item" onclick="LogoutModal.show()">
-        <span class="icon">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" 
-              viewBox="0 0 24 24" fill="none" stroke="currentColor" 
-              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
-            <polyline points="16 17 21 12 16 7"/>
-            <line x1="21" y1="12" x2="9" y2="12"/>
-          </svg>
-        </span>
-        Log Out
+      <div class="nav-section" style="margin-top:14px">Main Menu</div>
+      <div class="nav-item" onclick="window.location.href='index.html'">
+        <span class="icon"><span class="material-symbols-outlined" aria-hidden="true" style="font-size:18px">arrow_back</span></span>
+        Back to Main Page
       </div>
     </nav>
     <div class="sidebar-artwork">
       <img src="images/artwork_3.png" alt="" class="sidebar-artwork-img">
     </div>
     <div class="sidebar-footer">
-      <p>© 2026 All rights reserved <br>◉ Khmer Enterprise & Swisscontact</p>
+      <p>© 2026 All rights reserved <br>◉ Khmer Enterprise</p>
     </div>
   </aside>
 
@@ -143,41 +88,9 @@
       <div class="topbar-title">Global <span>Entrepreneurship</span> Index</div>
 
       <!-- TOP NAV — PC/Laptop only -->
-      <nav class="top-nav" id="topNav" role="navigation" aria-label="Page navigation">
+      
 
-        <button class="top-nav-item active" onclick="showPage('overview')" data-page="overview">
-          <!-- Globe icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-          Overview
-        </button>
-
-        <button class="top-nav-item" onclick="showPage('comparison')" data-page="comparison">
-          <!-- Bar chart comparison icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="2" y="5" width="4" height="16" rx="1"/><rect x="10" y="10" width="4" height="11" rx="1"/><rect x="18" y="3" width="4" height="18" rx="1"/></svg>
-          Compare
-        </button>
-
-        <button class="top-nav-item" onclick="showPage('country-detail')" data-page="country-detail">
-          <!-- Search/Magnify icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          Country
-        </button>
-
-        <button class="top-nav-item" onclick="showPage('insights')" data-page="insights">
-          <!-- FileText icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-          Insights
-        </button>
-
-        <button class="top-nav-item" onclick="showPage('cambodia')" data-page="cambodia">
-          <!-- Navigation/focus icon -->
-          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-          Cambodia Focus
-        </button>
-
-      </nav>
-
-      <div class="topbar-right">
+      <div class="topbar-right" style="margin-left:auto">
         <button type="button" class="filter-toggle-btn" id="filterToggleBtn" onclick="openFilterSheet()" aria-label="Open filters">
           <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></svg>
           <span class="filter-toggle-btn-label">Filters</span>
@@ -448,27 +361,27 @@
         </div>
         <div class="pillar-grid fade-in">
           <div class="pillar-card">
-            <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+            <div class="pillar-icon"><img src="icons/GEI_economic.png" alt="" width="40" height="40"></div>
             <div class="pillar-name">Economic & Financial</div>
             <div class="pillar-value" id="p-eco">—</div>
           </div>
           <div class="pillar-card">
-            <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+            <div class="pillar-icon"><img src="icons/GEI_human_capital.png" alt="" width="50" height="40"></div>
             <div class="pillar-name">Human Capital</div>
             <div class="pillar-value" id="p-hum">—</div>
           </div>
           <div class="pillar-card">
-            <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
+            <div class="pillar-icon"><img src="icons/GEI_connectedness.png" alt="" width="40" height="40"></div>
             <div class="pillar-name">Connectedness</div>
             <div class="pillar-value" id="p-con">—</div>
           </div>
           <div class="pillar-card">
-            <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark-icon lucide-landmark"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg></div>
+            <div class="pillar-icon"><img src="icons/GEI_governance.png" alt="" width="50" height="40"></div>
             <div class="pillar-name">Governance</div>
             <div class="pillar-value" id="p-gov">—</div>
           </div>
           <div class="pillar-card">
-            <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+            <div class="pillar-icon"><img src="icons/GEI_market.png" alt="" width="40" height="40"></div>
             <div class="pillar-name">Market Potential</div>
             <div class="pillar-value" id="p-mkt">—</div>
           </div>
@@ -650,31 +563,31 @@
 
       <div class="pillar-grid fade-in">
         <div class="pillar-card">
-          <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--green-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+          <div class="pillar-icon"><img src="icons/GEI_economic.png" alt="" width="40" height="40"></div>
           <div class="pillar-name">Economic & Financial</div>
           <div class="pillar-value" id="cam-p-economic" style="color:var(--green-dark)">51</div>
           <div style="font-size:9px;color:var(--text-light);margin-top:3px">Strongest Pillar</div>
         </div>
         <div class="pillar-card">
-          <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+          <div class="pillar-icon"><img src="icons/GEI_human_capital.png" alt="" width="45" height="40"></div>
           <div class="pillar-name">Human Capital</div>
           <div class="pillar-value" id="cam-p-human_capital" style="color:var(--blue-dark)">37</div>
           <div style="font-size:9px;color:var(--text-light);margin-top:3px">Below Average</div>
         </div>
         <div class="pillar-card">
-          <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg></div>
+          <div class="pillar-icon"><img src="icons/GEI_connectedness.png" alt="" width="40" height="40"></div>
           <div class="pillar-name">Connectedness</div>
           <div class="pillar-value" id="cam-p-connectedness" style="color:var(--blue-dark)">43</div>
           <div style="font-size:9px;color:var(--text-light);margin-top:3px">Improving</div>
         </div>
         <div class="pillar-card">
-          <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--red)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-landmark-icon lucide-landmark"><path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/></svg></div>
+          <div class="pillar-icon"><img src="icons/GEI_governance.png" alt="" width="50" height="40"></div>
           <div class="pillar-name">Governance</div>
           <div class="pillar-value" id="cam-p-governance" style="color:#e05252">17</div>
           <div style="font-size:9px;color:#e05252;margin-top:3px">Critical Gap</div>
         </div>
         <div class="pillar-card">
-          <div class="pillar-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--blue-dark)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg></div>
+          <div class="pillar-icon"><img src="icons/GEI_market.png" alt="" width="40" height="40"></div>
           <div class="pillar-name">Market Potential</div>
           <div class="pillar-value" id="cam-p-market_potential" style="color:var(--blue-dark)">38</div>
           <div style="font-size:9px;color:var(--text-light);margin-top:3px">Growing</div>
@@ -734,39 +647,28 @@
 <!-- MOBILE BOTTOM NAV — proper SVG icons -->
 <nav class="mobile-bottom-nav" id="mobileBottomNav">
   <button class="mob-nav-item active" onclick="showPage('overview')" data-page="overview">
-    <span class="mob-nav-icon">
-      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
-    </span>
+    <span class="mob-nav-icon"><span class="material-symbols-outlined" aria-hidden="true">dashboard</span></span>
     <span class="mob-nav-label">Overview</span>
   </button>
   <button class="mob-nav-item" onclick="showPage('comparison')" data-page="comparison">
-    <span class="mob-nav-icon">
-      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="2" y="5" width="4" height="16" rx="1"/><rect x="10" y="10" width="4" height="11" rx="1"/><rect x="18" y="3" width="4" height="18" rx="1"/></svg>
-    </span>
+    <span class="mob-nav-icon"><span class="material-symbols-outlined" aria-hidden="true">compare_arrows</span></span>
     <span class="mob-nav-label">Compare</span>
   </button>
   <button class="mob-nav-item" onclick="showPage('country-detail')" data-page="country-detail">
-    <span class="mob-nav-icon">
-      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-    </span>
+    <span class="mob-nav-icon"><span class="material-symbols-outlined" aria-hidden="true">flag</span></span>
     <span class="mob-nav-label">Country</span>
   </button>
   <button class="mob-nav-item" onclick="showPage('insights')" data-page="insights">
-    <span class="mob-nav-icon">
-      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
-    </span>
+    <span class="mob-nav-icon"><span class="material-symbols-outlined" aria-hidden="true">lightbulb</span></span>
     <span class="mob-nav-label">Insights</span>
   </button>
   <button class="mob-nav-item" onclick="showPage('cambodia')" data-page="cambodia">
-    <span class="mob-nav-icon">
-      <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
-    </span>
+    <span class="mob-nav-icon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" height="24" width="24" fill="currentColor"><path d="M8,13.65V6h3v7.65l-1.5-1.4L8,13.65Zm5,1.5V2h3V12.15l-3,3ZM3,18.6V10H6v5.6l-3,3Zm0,2.45L9.45,14.6L13,17.65l5.6-5.6H17v-2h5v5H20v-1.6l-6.9,6.9L9.55,17.3L5.8,21.05H3Z"/></svg></span>
     <span class="mob-nav-label">Cambodia</span>
   </button>
 </nav>
 
 <script src="js/world-countries.js"></script>
 <script src="js/gei.js"></script>
-<script src="js/logout.js"></script>
 </body>
 </html>

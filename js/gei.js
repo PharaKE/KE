@@ -4,7 +4,63 @@
    ═══════════════════════════════ */
 
 // ─── CONSTANTS ───
-const API_BASE_URL = window.__ENV?.API_BASE_URL || `${window.location.origin}/api`;
+// Country coordinates [lat, lng] for map dots
+const countryCoords = {
+    'Albania': [41.15, 20.17], 'Algeria': [28.03, 1.66], 'Angola': [-11.20, 17.87],
+    'Argentina': [-38.42, -63.62], 'Armenia': [40.07, 45.04], 'Australia': [-25.27, 133.78],
+    'Austria': [47.52, 14.55], 'Azerbaijan': [40.14, 47.58],
+    'Bangladesh': [23.68, 90.36], 'Barbados': [13.19, -59.54], 'Belarus': [53.71, 27.97],
+    'Belgium': [50.50, 4.47], 'Belize': [17.19, -88.50], 'Benin': [9.31, 2.32],
+    'Bosnia and Herzegovina': [43.92, 17.68], 'Botswana': [-22.33, 24.68],
+    'Brazil': [-14.24, -51.93], 'Brunei Darussalam': [4.54, 114.73], 'Bulgaria': [42.73, 25.48],
+    'Burkina Faso': [12.36, -1.53], 'Burundi': [-3.37, 29.92],
+    'Cabo Verde': [14.93, -23.51], 'Cambodia': [12.57, 104.99],
+    'Cameroon': [7.37, 12.35], 'Canada': [56.13, -106.35], 'Chad': [15.45, 18.73],
+    'Chile': [-35.68, -71.54], 'China': [35.86, 104.19], 'Colombia': [4.57, -74.30],
+    'Congo, Democratic Republic of': [-4.04, 21.76], 'Costa Rica': [9.75, -83.75],
+    'Croatia': [45.10, 15.20], 'Cyprus': [35.13, 33.43], 'Czech Republic': [49.82, 15.47],
+    "Côte d'Ivoire": [7.54, -5.55],
+    'Denmark': [56.26, 9.50], 'Djibouti': [11.83, 42.59],
+    'Dominican Republic': [18.74, -70.16], 'Ecuador': [-1.83, -78.18],
+    'Egypt, Arab Republic of': [26.82, 30.80], 'El Salvador': [13.79, -88.90],
+    'Estonia': [58.60, 25.01], 'Eswatini': [-26.52, 31.47], 'Ethiopia': [9.14, 40.49],
+    'Fiji': [-17.71, 178.07], 'Finland': [61.92, 25.75], 'France': [46.23, 2.21],
+    'Georgia': [42.32, 43.36], 'Germany': [51.17, 10.45], 'Ghana': [7.95, -1.02],
+    'Greece': [39.07, 21.82], 'Guatemala': [15.78, -90.23], 'Guinea': [9.95, -11.19],
+    'Guyana': [4.86, -58.93],
+    'Hong Kong (SAR, China)': [22.32, 114.17], 'Hungary': [47.16, 19.50],
+    'Iceland': [64.96, -19.02], 'India': [20.59, 78.96], 'Indonesia': [-0.79, 113.92],
+    'Iran, Islamic Republic of': [32.43, 53.69], 'Ireland': [53.41, -8.24],
+    'Israel': [31.05, 34.85], 'Italy': [41.87, 12.57], 'Jamaica': [18.11, -77.30],
+    'Japan': [36.20, 138.25], 'Jordan': [30.59, 36.24],
+    'Kazakhstan': [48.02, 66.92], 'Kenya': [-0.02, 37.91], 'Korea, Republic of': [35.91, 127.77],
+    'Kuwait': [29.31, 47.48], 'Kyrgyz Republic': [41.20, 74.77],
+    'Laos': [19.86, 102.50], 'Latvia': [56.88, 24.60], 'Lesotho': [-29.61, 28.23],
+    'Lithuania': [55.17, 23.88], 'Luxembourg': [49.82, 6.13],
+    'Macau (SAR, China)': [22.17, 113.55], 'Madagascar': [-18.77, 46.87],
+    'Malaysia': [4.21, 101.98], 'Mali': [17.57, -3.99], 'Malta': [35.94, 14.37],
+    'Mauritania': [21.01, -10.94], 'Mauritius': [-20.35, 57.55], 'Mexico': [23.63, -102.55],
+    'Moldova': [47.41, 28.37], 'Mongolia': [46.86, 103.85], 'Montenegro': [42.71, 19.37],
+    'Morocco': [31.79, -7.09], 'Mozambique': [-18.67, 35.53],
+    'Namibia': [-22.96, 18.49], 'Nepal': [28.39, 84.12], 'Netherlands': [52.13, 5.29],
+    'New Zealand': [-40.90, 174.89], 'Nicaragua': [12.87, -85.21], 'Niger': [17.61, 8.08],
+    'North Macedonia': [41.61, 21.75], 'Norway': [60.47, 8.47],
+    'Oman': [21.51, 55.92], 'Pakistan': [30.38, 69.35], 'Panama': [8.54, -80.78],
+    'Paraguay': [-23.44, -58.44], 'Peru': [-9.19, -75.02], 'Philippines': [12.88, 121.77],
+    'Poland': [51.92, 19.15], 'Portugal': [39.40, -8.22], 'Romania': [45.94, 24.97],
+    'Russian Federation': [61.52, 105.32], 'Rwanda': [-1.94, 29.87],
+    'Samoa': [-13.76, -172.10], 'Saudi Arabia': [23.89, 45.08], 'Senegal': [14.50, -14.45],
+    'Serbia': [44.02, 21.01], 'Singapore': [1.35, 103.82], 'Slovak Republic': [48.67, 19.70],
+    'Slovenia': [46.15, 14.99], 'South Africa': [-30.56, 22.94], 'Spain': [40.46, -3.75],
+    'Sri Lanka': [7.87, 80.77], 'Suriname': [3.92, -56.03], 'Sweden': [60.13, 18.64],
+    'Switzerland': [46.82, 8.23], 'Tajikistan': [38.86, 71.28], 'Tanzania': [-6.37, 34.89],
+    'Thailand': [15.87, 100.99], 'Timor-Leste': [-8.87, 125.73], 'Togo': [8.62, 0.82],
+    'Tunisia': [33.89, 9.54], 'Turkey': [38.96, 35.24], 'Uganda': [1.37, 32.29],
+    'Ukraine': [48.38, 31.17], 'United Arab Emirates': [23.42, 53.85],
+    'United Kingdom': [55.38, -3.44], 'United States of America': [37.09, -95.71],
+    'Uruguay': [-32.52, -55.77], 'Uzbekistan': [41.38, 64.59],
+    'Vanuatu': [-15.38, 166.96], 'Vietnam': [14.06, 108.28],
+};
 let GEI = null;
 const YEARS = ['2011','2012','2013','2014','2015','2016','2017','2018','2019','2020','2021','2022','2023','2024','2025','2026'];
 const PILLARS = ['economic','human_capital','connectedness','governance','market_potential'];
@@ -19,23 +75,6 @@ const INCOME_COLORS = {
   'Low income':            { base:'#c86432', shades:['#8a4020','#c86432','#e08050','#eda880','#f5c8a8'] }
 };
 
-function checkAccessLevel() {
-    const token = localStorage.getItem('ess_token');
-    if (!token) {
-        window.location.href = 'login.html';
-        return false;
-    }
-    try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        const accessLevel = payload.accessLevel || 'standard';
-        // GEI is accessible to both standard and pro users
-        window.userAccessLevel = accessLevel;
-        return true;
-    } catch (e) {
-        window.location.href = 'login.html';
-        return false;
-    }
-}
 
 function getIncomeColor(income, score) {
   const ic = INCOME_COLORS[income] || INCOME_COLORS['Low income'];
@@ -60,8 +99,8 @@ function showPage(name) {
   document.getElementById('page-' + name).classList.add('active');
   
   // Sync top nav (PC)
-  document.querySelectorAll('.top-nav-item').forEach(b => b.classList.remove('active'));
-  const topNav = document.querySelector(`.top-nav-item[data-page="${name}"]`);
+  document.querySelectorAll('.nav-item[data-page]').forEach(b => b.classList.remove('active'));
+  const topNav = document.querySelector(`.nav-item[data-page="${name}"]`);
   if (topNav) topNav.classList.add('active');
   
   // Sync bottom nav (Mobile)
@@ -82,27 +121,37 @@ function showPage(name) {
 // ─── DATA LOAD ───
 async function loadData() {
   try {
-    const res = await fetch(`${API_BASE_URL}/all-data`, { credentials: 'include' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    GEI = await res.json();
-    
-    // Load coordinates separately for map
-    if (!GEI.coordinates) {
-      const coordRes = await fetch(`${API_BASE_URL}/coordinates`, { credentials: 'include' });
-      if (coordRes.ok) {
-        GEI.coordinates = await coordRes.json();
-      }
-    }
-    
+    const years = ['2026', '2025'];   // newest first
+    const files = await Promise.all(years.map(async y => {
+      const res = await fetch(`data/gei_data_${y}.json`);
+      if (!res.ok) throw new Error(`gei_data_${y}.json: HTTP ${res.status}`);
+      return res.json();
+    }));
+    GEI = buildData(years, files);
     document.getElementById('loader').style.display = 'none';
     initAll();
   } catch(e) {
     console.error('Failed to load data:', e);
-    document.getElementById('loader').innerHTML = 
+    document.getElementById('loader').innerHTML =
       '<div style="color:red;font-size:16px;text-align:center;padding:20px">' +
       '⚠️ Could not load data.<br>' +
-      '<small>Make sure the backend server is running on port 3000</small></div>';
+      '<small>Open this site through a local web server and check the data/ folder</small></div>';
   }
+}
+
+function buildData(years, files) {
+  const editions = {}, historical = {};
+  years.forEach((y, i) => editions[y] = [...files[i].countries].sort((a, b) => b.index_score - a.index_score));
+  // oldest first, so newer files win where they overlap
+  [...files].reverse().forEach(f => Object.entries(f.historical || {}).forEach(([name, scores]) =>
+    historical[name] = { ...historical[name], ...scores }));
+  const all = Object.values(editions).flat();
+  const unique = key => [...new Set(all.map(c => c[key]).filter(Boolean))].sort();
+  return {
+    countries: editions[years[0]], editions, edition_years: years, historical,
+    regions: unique('region'), incomes: unique('income'), country_names: unique('country'),
+    coordinates: countryCoords
+  };
 }
 
 function initAll() {
@@ -1454,8 +1503,6 @@ function toggleMobileSidebar() {
 
 // ─── BOOT ───
 window.addEventListener('load', () => {
-    // Add access check here
-    if (!checkAccessLevel()) return;
     
     loadData();
     setTimeout(() => { if(GEI) showCountryDetail(); }, 1200);
@@ -1477,51 +1524,8 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// Add this function to check access level and hide/show nav items
-function applyAccessLevelRestrictions() {
-    const token = localStorage.getItem('ess_token');
-    if (!token) return;
-    
-    // Decode JWT to get access_level
-    try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        const accessLevel = payload.accessLevel || 'standard';
-        
-        // Elements to hide for Standard users
-        const proOnlyNavItems = [
-            { selector: '.nav-item[onclick*="SNA.html"], .ns-item[href*="SNA.html"]', name: 'SNA' },
-            { selector: '.nav-item[onclick*="chatbot.html"], .ns-item[href*="chatbot.html"]', name: 'Chatbot' },
-        ];
-        
-        // For kumu_eda.html - hide EDA and Looker sections for Standard users
-        if (window.location.pathname.includes('kumu_eda.html')) {
-            const edaSection = document.getElementById('section-eda');
-            const lookerSection = document.getElementById('section-looker');
-            if (accessLevel === 'standard') {
-                if (edaSection) edaSection.style.display = 'none';
-                if (lookerSection) lookerSection.style.display = 'none';
-            }
-        }
-        
-        // Hide nav items for Standard users
-        if (accessLevel === 'standard') {
-            proOnlyNavItems.forEach(item => {
-                document.querySelectorAll(item.selector).forEach(el => {
-                    el.style.display = 'none';
-                });
-            });
-        }
-        
-        // Store access level for other checks
-        window.userAccessLevel = accessLevel;
-        
-    } catch (e) {
-        console.error('Failed to decode token:', e);
-    }
-}
 
-// Call on page load
-document.addEventListener('DOMContentLoaded', applyAccessLevelRestrictions);
+
 
 // ═══════════════════════════════════════════════
 // FILTER PANEL — button in the top bar opens it
