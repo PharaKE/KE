@@ -73,8 +73,8 @@ let yt;
 
 const controls = document.createElement('div');
 controls.className = 'cp-controls';
-controls.innerHTML = '<button data-step="-1">‹ Previous</button><button data-seek="-15">↺ 15s</button><button data-seek="15">15s ↻</button><span></span><button data-step="1">Next ›</button>';
-link.textContent = '▶ Watch on YouTube';
+controls.innerHTML = '<button data-step="-1" aria-label="Previous">‹<i> Previous</i></button><button data-seek="-15">↺ 15s</button><button data-seek="15">15s ↻</button><span></span><button data-step="1" aria-label="Next"><i>Next </i>›</button>';
+link.innerHTML = '▶\uFE0E <i>Watch on </i>YouTube';   // \uFE0E stops phones showing an emoji
 controls.appendChild(link);
 player.appendChild(controls);
 
@@ -95,9 +95,11 @@ document.addEventListener('click', e => {
   player.showModal();
 });
 controls.addEventListener('click', e => {
-  const step = e.target.dataset.step;
+  const button = e.target.closest('button');
+  if (!button) return;
+  const step = button.dataset.step;
   if (step) play(current + Number(step));
-  const seek = Number(e.target.dataset.seek);
+  const seek = Number(button.dataset.seek);
   if (seek && yt && yt.getCurrentTime) yt.seekTo(Math.max(0, yt.getCurrentTime() + seek), true);
 });
 player.querySelector('.cp-bar button').onclick = () => player.close();
