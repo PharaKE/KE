@@ -82,6 +82,8 @@
 .cp-controls { display:flex; flex-wrap:wrap; align-items:center; gap:10px; padding:14px 18px; }
 .cp-controls button, #cp-player .cp-controls a { margin:0; padding:10px 18px; border-radius:30px; border:1px solid rgba(255,255,255,.22); background:transparent; color:#fff; font:600 13px 'Poppins',sans-serif; text-decoration:none; cursor:pointer; }
 .cp-controls button:hover, #cp-player .cp-bar button:hover { background:rgba(255,255,255,.22); }
+.cp-controls button[data-seek],
+.cp-controls button[data-seek]:hover { border:0; background:transparent; }
 .cp-controls span { font-size:13px; opacity:.7; }
 #cp-player .cp-controls a { margin-left:auto; background:#e62117; border-color:#e62117; }
 .cp-controls i { font-style:normal; }

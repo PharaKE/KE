@@ -100,8 +100,10 @@ function render() {
 
 [...items, ...arcs].forEach(el => {
   const i = Number(el.dataset.i);
+  if (el.matches('.cv-item')) {
   el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') { hovered = i; render(); } });
   el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') { hovered = null; render(); } });
+  }
   el.addEventListener('click', e => { e.stopPropagation(); pinned = pinned === i ? null : i; render(); });
 });
 items.forEach((el, i) => el.addEventListener('keydown', e => {
