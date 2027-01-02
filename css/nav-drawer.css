@@ -44,7 +44,7 @@
   .nav .nav-links .nav-link:hover { color:#fff; background:rgba(255,255,255,.06); border-left-color:#2ecc8a; }
   .nav .nav-links .nav-link.active { color:#fff; background:rgba(26,155,95,.18); border-left-color:#2ecc8a; }
   .nav .nav-links .nav-cta { width:auto; margin:12px 18px 0; justify-content:center; }
-  .nav .nav-links .lang-toggle { align-self:flex-start; margin:16px 18px 10px; }
+  .nav .nav-links .lang-toggle { align-self:flex-start; margin:20px 18px 10px; }
 }
 @media (prefers-reduced-motion:reduce) { .nav .nav-links, .nav-drawer-overlay { transition:none !important; } }
 
