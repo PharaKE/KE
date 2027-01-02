@@ -34,7 +34,7 @@
 #cp-player a { display:inline-block; margin-top:10px; font-weight:600; color:var(--blue); }
 @media (max-width:800px) { .cp-div { grid-template-columns:1fr; } .cp-div:nth-of-type(even) .cp-collage { order:0; } .cp-collage img { height:140px; } }
 /* ══════════════ PROFESSIONAL REFRESH ══════════════ */
-.cp p, .cp .sector-desc { text-align:justify; hyphens:auto; }
+.cp p, .cp .sector-desc { text-align:justify; hyphens:manual; }
 .cp-hero { background:linear-gradient(180deg,#eef5fc,#fff 60%); }
 .cp-hero > div > p { max-width:760px; margin:18px auto 0; text-align-last:center; }
 .cp-grid.sectors-grid { grid-template-columns:repeat(2,1fr); gap:24px; margin-top:44px; }
