@@ -17,7 +17,7 @@ function toggleMenu() {
 }
 
 /* ── Language toggle ── */
-let currentLang = localStorage.getItem('ke-lang') || 'en';
+let currentLang = localStorage.getItem('ke-lang') || 'kh';
 
 function applyLanguage(lang) {
   currentLang = lang;

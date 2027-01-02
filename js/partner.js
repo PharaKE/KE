@@ -21,10 +21,20 @@ const CFG = {
   maxSpread: 22,       // most extra space added between two partners
   tall: 1,   // tall = stretch to fill the portrait page;         
   showBudget: false,   // true = hover tooltip and detail card also show budget figures (hidden: budgets are confidential)
+  labels: {
+    Local: 'ក្នុងស្រុក',
+    International: 'អន្តរជាតិ',
+    'Public Authority': 'អាជ្ញាធរសាធារណៈ'
+  },
   desc: {
     Local: 'Business associations, incubators, enterprises and other organisations based in Cambodia. They bring close knowledge of local entrepreneurs and the realities they face.',
     International: 'Development organisations and global networks working across borders. They contribute experience, methods and connections drawn from other markets.',
     'Public Authority': 'Ministries, universities and other public institutions. They provide the policy environment and institutional reach that allow initiatives to scale.'
+  },
+  descKh: {
+    Local: 'សមាគមធុរកិច្ច អ្នកជួយបណ្តុះអាជីវកម្ម សហគ្រាស និងអង្គការផ្សេងៗទៀតដែលមានមូលដ្ឋាននៅកម្ពុជា។ ពួកគេនាំមកនូវចំណេះដឹងស៊ីជម្រៅអំពីសហគ្រិនក្នុងស្រុក និងស្ថានភាពជាក់ស្តែងដែលសហគ្រិនទាំងនោះកំពុងជួបប្រទះ។',
+    International: 'អង្គការអភិវឌ្ឍន៍ និងបណ្តាញសកលលោកដែលធ្វើការឆ្លងប្រទេស។ ពួកគេរួមចំណែកបទពិសោធន៍ វិធីសាស្ត្រ និងទំនាក់ទំនងដែលទទួលបានពីទីផ្សារផ្សេងៗ។',
+    'Public Authority': 'ក្រសួង សាកលវិទ្យាល័យ និងស្ថាប័នសាធារណៈផ្សេងៗទៀត។ ពួកគេផ្តល់បរិយាកាសគោលនយោបាយ និងវិសាលភាពស្ថាប័នដែលអនុញ្ញាតឱ្យគំនិតផ្តួចផ្តើមនានាអាចពង្រីកខ្លួនបាន។'
   }
 };
 const usd = n => '$' + Math.round(n).toLocaleString('en-US');
@@ -127,7 +137,7 @@ D.nodes.forEach(n => {
 /* ---- legend (all types stay visible) ---- */
 CFG.order.slice().reverse().forEach(t => {
   const li = document.createElement('li');
-  li.innerHTML = `<svg viewBox="-14 -14 28 28" width="34" height="34" fill="${CFG.colors[t]}">${shp(t, 11)}</svg><span><b>${t}</b><small>${CFG.desc[t]}</small></span>`;
+  li.innerHTML = `<svg viewBox="-14 -14 28 28" width="34" height="34" fill="${CFG.colors[t]}">${shp(t, 11)}</svg><span><b data-en="${t}" data-kh="${CFG.labels[t]}">${t}</b><small data-en="${CFG.desc[t]}" data-kh="${CFG.descKh[t]}">${CFG.desc[t]}</small></span>`;
   $('#legend').appendChild(li);
 });
 
